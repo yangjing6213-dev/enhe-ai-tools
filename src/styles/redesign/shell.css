@@ -650,7 +650,35 @@
   overflow-y: auto;
   padding: 88px var(--enhe-space-5) var(--enhe-space-7);
   background: var(--enhe-page-bg);
+  color: var(--enhe-text);
   box-shadow: var(--enhe-shadow-panel);
+}
+
+@media (width < 768px) {
+  .redesign-mobile-drawer {
+    top: calc(68px + env(safe-area-inset-top, 0px));
+    right: 0;
+    bottom: auto;
+    width: min(280px, calc(100vw - 72px));
+    max-height: calc(100dvh - 92px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    padding: 68px calc(16px + env(safe-area-inset-right, 0px)) 16px calc(16px + env(safe-area-inset-left, 0px));
+    border: 1px solid var(--enhe-border);
+    border-radius: 16px;
+    background: var(--enhe-surface, var(--enhe-page-bg));
+    color: var(--enhe-text);
+  }
+
+  .redesign-drawer-close {
+    top: 12px;
+    right: 12px;
+    color: var(--enhe-text);
+  }
+
+  .redesign-mobile-nav-dropdown > summary,
+  .redesign-mobile-nav a,
+  .redesign-mobile-account a {
+    color: var(--enhe-text);
+  }
 }
 
 .redesign-drawer-close {
@@ -663,6 +691,10 @@
   border-radius: var(--enhe-button-r);
   background: var(--enhe-page-bg);
   cursor: pointer;
+}
+
+.redesign-mobile-drawer .redesign-drawer-close:focus-visible {
+  position: absolute;
 }
 
 .redesign-mobile-nav {
