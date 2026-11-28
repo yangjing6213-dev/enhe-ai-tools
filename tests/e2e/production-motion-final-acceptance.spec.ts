@@ -819,12 +819,19 @@ for (const route of routes) {
           .map((marker) => html.indexOf(marker))
           .sort((left, right) => left - right),
       );
+      await expect(page.locator(".redesign-home-products")).toBeHidden();
+      const mobileCards = page.locator(".redesign-home-mobile-cards a");
+      await expect(mobileCards).toHaveCount(3);
+      const expectedMobileHrefs = route.path === "/en"
+        ? ["/en/software", "/en/forum", "/en/ai-news"]
+        : ["/software", "/forum", "/ai-news"];
+      for (const [index, href] of expectedMobileHrefs.entries()) {
+        await expect(mobileCards.nth(index)).toHaveAttribute("href", href);
+      }
       await expect(currentProduct(page)).toHaveAttribute(
         "data-product-id",
         "ultimate-edition",
       );
-      await expect(currentProduct(page)).toBeVisible();
-      await expect(currentProduct(page).getByRole("link")).toBeVisible();
     } else {
       await expect(
         page.locator(".redesign-software-category-button"),
