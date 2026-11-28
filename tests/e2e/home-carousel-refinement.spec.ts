@@ -161,10 +161,21 @@ for (const route of ["/", "/en"]) {
 
 for (const route of ["/", "/en"]) {
   for (const width of [320, 768, 1440]) {
-    test(`product layout stays fixed and navigation works on ${route} at ${width}px`, async ({ page }) => {
+    test(`homepage layout and navigation work on ${route} at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 1000 });
       await page.goto(route);
       await page.addStyleTag({ content: "html { scroll-behavior: auto !important }" });
+      if (width < 768) {
+        await expect(page.locator(".redesign-home-products")).toBeHidden();
+        await expect(page.locator(".redesign-home-features")).toBeHidden();
+        const cards = page.locator(".redesign-home-mobile-cards a");
+        await expect(cards).toHaveCount(3);
+        await expect(cards.first()).toHaveAttribute("href", route === "/en" ? "/en/software" : "/software");
+        await cards.first().click();
+        await expect(page).toHaveURL(route === "/en" ? /\/en\/software$/ : /\/software$/);
+        return;
+      }
+
       const stage = page.locator(".redesign-home-product-stage");
       await stage.focus();
       const geometry = () => stage.evaluate(node => {
@@ -179,15 +190,6 @@ for (const route of ["/", "/en"]) {
         await page.keyboard.press("ArrowRight");
         expect(await geometry()).toEqual(before);
         await expect(stage.locator('[data-product-current="true"] img')).toHaveCSS("object-fit", "contain");
-      }
-      if (width < 768) {
-        await expect(page.locator(".redesign-home-features")).toBeHidden();
-        const cards = page.locator(".redesign-home-mobile-cards a");
-        await expect(cards).toHaveCount(3);
-        await expect(cards.first()).toHaveAttribute("href", route === "/en" ? "/en/software" : "/software");
-        await cards.first().click();
-        await expect(page).toHaveURL(route === "/en" ? /\/en\/software$/ : /\/software$/);
-        return;
       }
       const folders = page.locator(".redesign-home-features .folder-float");
       await expect(folders).toHaveCount(4);
@@ -213,18 +215,10 @@ for (const route of ["/", "/en"]) {
   }
 }
 
-test("product indicators select the matching borderless product without mobile overflow", async ({ page }) => {
+test("mobile homepage hides featured products without causing horizontal overflow", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  const stage = page.locator(".redesign-home-product-stage");
-  await stage.scrollIntoViewIfNeeded();
-  const indicators = stage.locator(".redesign-home-product-indicators button");
-  await expect(indicators).toHaveCount(5);
-
-  await indicators.nth(4).click();
-  await expect(stage.locator('[data-product-current="true"]')).toHaveAttribute("data-product-id", "faceswap-studio");
-  await expect(indicators.nth(4)).toHaveAttribute("aria-current", "true");
-  await expect(stage.locator('[data-product-current="true"] .redesign-home-product-media-frame')).toHaveCSS("border-radius", "0px");
+  await expect(page.locator(".redesign-home-products")).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 });
 

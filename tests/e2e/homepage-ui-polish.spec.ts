@@ -156,6 +156,9 @@ test("homepage polish stays readable, responsive, and interactive without extern
     }
 
     const productHeading = page.locator(".redesign-home-products-heading h2");
+    if (width < 768) {
+      await expect(page.locator(".redesign-home-products")).toBeHidden();
+    }
     await expect(productHeading).toHaveCSS("text-align", "center");
     if (width === 1440) {
       const logo = (await page.locator(".redesign-brand-mark--dark").boundingBox())!;
@@ -185,27 +188,29 @@ test("homepage polish stays readable, responsive, and interactive without extern
     await expect(page.locator(".redesign-home-product-counter")).toHaveCount(0);
     await expect(page.locator(".redesign-home-product-stage [aria-live='polite'][aria-atomic='true']")).toHaveCount(1);
 
-    const productArrowAlignment = await page.evaluate(() => {
-      const controls = document.querySelector<HTMLElement>(".redesign-home-product-controls");
-      const card = document.querySelector<HTMLElement>(".redesign-home-product-media-frame");
-      const arrows = controls?.querySelectorAll<HTMLElement>(".redesign-home-product-control");
-      const previous = arrows?.[0];
-      const next = arrows?.[1];
-      if (!previous || !next || !card) throw new Error("The product card or side arrows are missing.");
-      const previousRect = previous.getBoundingClientRect();
-      const nextRect = next.getBoundingClientRect();
-      const cardRect = card.getBoundingClientRect();
-      return Math.abs(
-        previousRect.top + previousRect.height / 2 - (cardRect.top + cardRect.height / 2),
-      ) <= 8 && previousRect.right <= cardRect.left && nextRect.left >= cardRect.right;
-    });
-    expect(productArrowAlignment, `product arrows sit outside and center on the cover at ${width}px`).toBe(true);
-    const currentProductTitle = page.locator('[data-product-current="true"] .redesign-home-product-detail h3');
-    const initialProductTitle = await currentProductTitle.textContent();
-    await page.locator(".redesign-home-product-control").nth(1).click();
-    await expect.poll(() => currentProductTitle.textContent()).not.toBe(initialProductTitle);
-    await page.locator(".redesign-home-product-control").nth(0).click();
-    await expect.poll(() => currentProductTitle.textContent()).toBe(initialProductTitle);
+    if (width >= 768) {
+      const productArrowAlignment = await page.evaluate(() => {
+        const controls = document.querySelector<HTMLElement>(".redesign-home-product-controls");
+        const card = document.querySelector<HTMLElement>(".redesign-home-product-media-frame");
+        const arrows = controls?.querySelectorAll<HTMLElement>(".redesign-home-product-control");
+        const previous = arrows?.[0];
+        const next = arrows?.[1];
+        if (!previous || !next || !card) throw new Error("The product card or side arrows are missing.");
+        const previousRect = previous.getBoundingClientRect();
+        const nextRect = next.getBoundingClientRect();
+        const cardRect = card.getBoundingClientRect();
+        return Math.abs(
+          previousRect.top + previousRect.height / 2 - (cardRect.top + cardRect.height / 2),
+        ) <= 8 && previousRect.right <= cardRect.left && nextRect.left >= cardRect.right;
+      });
+      expect(productArrowAlignment, `product arrows sit outside and center on the cover at ${width}px`).toBe(true);
+      const currentProductTitle = page.locator('[data-product-current="true"] .redesign-home-product-detail h3');
+      const initialProductTitle = await currentProductTitle.textContent();
+      await page.locator(".redesign-home-product-control").nth(1).click();
+      await expect.poll(() => currentProductTitle.textContent()).not.toBe(initialProductTitle);
+      await page.locator(".redesign-home-product-control").nth(0).click();
+      await expect.poll(() => currentProductTitle.textContent()).toBe(initialProductTitle);
+    }
 
     const reviews = page.locator(".redesign-home-reviews");
     await reviews.scrollIntoViewIfNeeded();

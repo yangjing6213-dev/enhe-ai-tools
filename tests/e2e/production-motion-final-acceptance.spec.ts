@@ -499,7 +499,13 @@ async function exerciseHome(
   page: Page,
   route: FormalRoute,
   modality: Modality,
+  viewportWidth: number,
 ) {
+  if (viewportWidth < 768) {
+    await expect(page.locator(".redesign-home-products")).toBeHidden();
+    return;
+  }
+
   const stage = page.locator(".redesign-home-product-stage");
   await stage.scrollIntoViewIfNeeded();
   await expect(currentProduct(page)).toHaveAttribute(
@@ -594,7 +600,7 @@ for (const route of routes) {
 
 
         if (route.kind === "home") {
-          await exerciseHome(page, route, modality);
+          await exerciseHome(page, route, modality, viewport.width);
         } else {
           if (!hasProductCatalogTestDatabase) {
             await openSoftwareInteractionRoute(page, route.path);
@@ -691,26 +697,16 @@ for (const route of routes.filter(({ kind }) => kind === "software")) {
   });
 }
 
-test("support stays put when narrowed mobile controls are clear and remains usable", async ({ page }) => {
+test("support stays usable while mobile homepage recommendations are hidden", async ({ page }) => {
   await page.setViewportSize({ width: 483, height: 844 });
   await openFormalRoute(page, "/");
   await page.evaluate(() => document.fonts.ready);
+  await expect(page.locator(".redesign-home-products")).toBeHidden();
   const support = page.getByRole("button", { name: "打开快捷入口", exact: true });
   await expect(support).toBeVisible();
   const resting = await support.boundingBox();
   expect(resting).not.toBeNull();
-  const readStage = () => page.locator(".redesign-home-product-stage").evaluate((element) => {
-    const rect = element.getBoundingClientRect();
-    return { x: rect.x, top: rect.y + scrollY, width: rect.width, height: rect.height };
-  });
-  const stageBefore = await readStage();
-
-  await expectSupportClearOf(page, support, ".redesign-home-product-control", "mobile control avoidance");
   expect((await support.boundingBox())!.y).toBeCloseTo(resting!.y, 1);
-  const stageAfter = await readStage();
-  for (const key of ["x", "top", "width", "height"] as const) {
-    expect(stageAfter[key]).toBeCloseTo(stageBefore[key], 1);
-  }
 
   await support.click();
   const quickLinks = page.getByRole("navigation", { name: "快捷入口" });
@@ -735,13 +731,12 @@ for (const supportWidth of [483, 484] as const) {
         exact: true,
       });
       await expect(support).toBeVisible();
+      if (route.kind === "home") {
+        await expect(page.locator(".redesign-home-products")).toBeHidden();
+      }
       const targets =
         route.kind === "home"
-          ? [
-              ".redesign-home-cta",
-              ".redesign-home-product-control",
-              "footer summary",
-            ]
+          ? [".redesign-home-cta", "footer summary"]
           : ["footer summary"];
 
       for (const selector of targets) {
@@ -844,7 +839,7 @@ for (const route of routes) {
 
 for (const route of homeSsrRoutes) {
   for (const viewport of homeSsrViewports) {
-    test(`home SSR fallback exposes canonical products on ${route.path} at ${viewport.width}px`, async ({
+    test(`home SSR keeps canonical products and mobile visibility rules on ${route.path} at ${viewport.width}px`, async ({
       browser,
     }) => {
       const context = await browser.newContext({
@@ -869,11 +864,19 @@ for (const route of homeSsrRoutes) {
 
       const fallback = page.locator("noscript ol");
       const items = fallback.locator("li[data-product-id]");
-      await expect(fallback).toBeVisible();
+      if (viewport.width >= 768) {
+        await expect(fallback).toBeVisible();
+      }
       await expect(items).toHaveCount(HOME_PRODUCTS.length);
       expect(await items.evaluateAll((elements) =>
         elements.map((element) => element.getAttribute("data-product-id")),
       )).toEqual(productIds);
+
+      if (viewport.width < 768) {
+        await expect(page.locator(".redesign-home-products")).toBeHidden();
+        await context.close();
+        return;
+      }
 
       for (const [index, product] of HOME_PRODUCTS.entries()) {
         const item = items.nth(index);
@@ -918,7 +921,7 @@ for (const route of homeSsrRoutes) {
     });
   }
 
-  test(`home hydration keeps one interactive product surface on ${route.path}`, async ({
+  test(`desktop home hydration keeps one interactive product surface on ${route.path}`, async ({
     page,
   }) => {
     const errors = monitorErrors(page);
@@ -929,7 +932,7 @@ for (const route of homeSsrRoutes) {
         hydrationMessages.push(message.text());
       }
     });
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize({ width: 1440, height: 900 });
     await openFormalRoute(page, route.path);
 
     await expect(page.locator("noscript li")).toHaveCount(0);
@@ -1160,41 +1163,26 @@ for (const route of categorySupportRoutes) {
   });
 }
 
-test("home product stage and mobile navigation preserve latest state across navigation", async ({
+test("mobile navigation preserves locale state while homepage recommendations stay hidden", async ({
   page,
 }) => {
   const errors = monitorErrors(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await openFormalRoute(page, "/");
-  const stage = page.locator(".redesign-home-product-stage");
-  const next = page.getByRole("button", { name: "下一个推荐" });
-  const previous = page.getByRole("button", { name: "上一个推荐" });
-  await stage.scrollIntoViewIfNeeded();
-
-  await next.click();
-  await next.click();
-  await previous.click();
-  await next.click();
+  await expect(page.locator(".redesign-home-products")).toBeHidden();
   const menuTrigger = page.getByRole("button", { name: "菜单", exact: true });
   await menuTrigger.click();
   const drawer = page.locator(".redesign-mobile-drawer");
   await expect(drawer).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(drawer).toBeHidden();
-  await next.click();
-  await expect(currentProduct(page)).toHaveAttribute("data-product-id", "lumi-os");
-  await waitForRelevantAnimations(page);
-  await expect(page.locator('[data-product-previous="true"]')).toHaveCount(0);
 
   await Promise.all([
     page.waitForURL((url) => url.pathname === "/en"),
     page.locator('.redesign-mobile-actions .redesign-language-switch a[lang="en"]').click(),
   ]);
-  await page.goBack({ waitUntil: "domcontentloaded" });
   await expect(page).toHaveURL(/\/en$/);
-  await expect(currentProduct(page)).toHaveCount(1);
-  await expect(currentProduct(page)).toHaveAttribute("data-product-id", "ultimate-edition");
-  await expect(page.locator('[data-product-previous="true"]')).toHaveCount(0);
+  await expect(page.locator(".redesign-home-products")).toBeHidden();
   expect(await page.evaluate(() => document.body.style.overflow)).toBe("");
   expect(errors.consoleErrors).toEqual([]);
   expect(errors.pageErrors).toEqual([]);
@@ -1329,7 +1317,7 @@ test("category layer survives 30 rapid interruption rounds", async ({ page }) =>
 
 test("product stage survives 30 rapid latest-intent rounds", async ({ page }) => {
   const errors = monitorErrors(page);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await openFormalRoute(page, "/");
   const stage = page.locator(".redesign-home-product-stage");
   const next = page.getByRole("button", { name: "下一个推荐" });
@@ -1465,31 +1453,21 @@ test("mobile navigation survives 30 rapid close and resize rounds", async ({ pag
   expect(errors.pageErrors).toEqual([]);
 });
 
-test("cross-module flow survives 20 rapid product and drawer rounds", async ({ page }) => {
+test("mobile drawer survives 20 rapid open and close rounds while homepage recommendations stay hidden", async ({ page }) => {
   const errors = monitorErrors(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await openFormalRoute(page, "/");
-  const stage = page.locator(".redesign-home-product-stage");
-  const next = page.getByRole("button", { name: "下一个推荐" });
+  await expect(page.locator(".redesign-home-products")).toBeHidden();
   const trigger = page.getByRole("button", { name: "菜单", exact: true });
   const drawer = page.locator(".redesign-mobile-drawer");
-  await stage.scrollIntoViewIfNeeded();
 
   for (let run = 0; run < 20; run += 1) {
-    await next.dispatchEvent("click", { detail: 1 });
-    await trigger.dispatchEvent("click", { detail: 1 });
+    await trigger.click();
     await expect(drawer).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(drawer).toBeHidden();
-    await expect(currentProduct(page)).toHaveCount(1);
-    await expect(currentProduct(page)).toHaveAttribute(
-      "data-product-id",
-      productIds[(run + 1) % productIds.length],
-    );
   }
 
-  await waitForRelevantAnimations(page);
-  await expect(page.locator('[data-product-previous="true"]')).toHaveCount(0);
   expect(await page.evaluate(() => document.body.style.overflow)).toBe("");
   expect(errors.consoleErrors).toEqual([]);
   expect(errors.pageErrors).toEqual([]);

@@ -20,18 +20,6 @@ const locales = [
   },
 ] as const;
 
-function boxesOverlap(
-  first: { x: number; y: number; width: number; height: number },
-  second: { x: number; y: number; width: number; height: number },
-) {
-  return !(
-    first.x + first.width <= second.x ||
-    second.x + second.width <= first.x ||
-    first.y + first.height <= second.y ||
-    second.y + second.height <= first.y
-  );
-}
-
 async function openFormalRoute(page: Page, route: string) {
   await page.route("**/api/analytics", (request) =>
     request.fulfill({ status: 204 }),
@@ -46,7 +34,7 @@ function currentProduct(stage: Locator) {
 
 for (const width of viewports) {
   for (const locale of locales) {
-    test(`showcase stays compact, borderless, and switchable on ${locale.route} at ${width}px`, async ({
+    test(`${width < 768 ? "mobile recommendations stay hidden" : "showcase stays compact, borderless, and switchable"} on ${locale.route} at ${width}px`, async ({
       page,
     }) => {
       const consoleErrors: string[] = [];
@@ -59,12 +47,20 @@ for (const width of viewports) {
       await page.setViewportSize({ width, height: width < 768 ? 844 : 900 });
       await openFormalRoute(page, locale.route);
 
+      const products = page.locator(".redesign-home-products");
+      if (width < 768) {
+        await expect(products).toBeHidden();
+        expect(consoleErrors).toEqual([]);
+        expect(pageErrors).toEqual([]);
+        return;
+      }
+
       const stage = page.locator(".redesign-home-product-stage");
       const previous = page.getByRole("button", { name: locale.previous });
       const next = page.getByRole("button", { name: locale.next });
       await stage.scrollIntoViewIfNeeded();
       await stage.hover();
-      await expect(page.locator(".redesign-home-products")).toHaveAttribute(
+      await expect(products).toHaveAttribute(
         "data-auto-rotating",
         "false",
       );
@@ -135,28 +131,6 @@ for (const width of viewports) {
       );
       expect(rootOverflow, `${locale.route} ${width}px root overflow`).toBe(0);
 
-      if (width < 768) {
-        const launcher = page.locator(".site-floating-mobile-menu-toggle");
-        const productTargets = [
-          previous,
-          next,
-          currentProduct(stage).getByRole("link"),
-        ];
-        const launcherBox = await launcher.boundingBox();
-        expect(launcherBox).not.toBeNull();
-
-        for (const target of productTargets) {
-          const targetBox = await target.boundingBox();
-          expect(targetBox).not.toBeNull();
-          if (launcherBox && targetBox) {
-            expect(
-              boxesOverlap(launcherBox, targetBox),
-              `${locale.route} ${width}px support overlap`,
-            ).toBe(false);
-          }
-        }
-      }
-
       expect(consoleErrors).toEqual([]);
       expect(pageErrors).toEqual([]);
     });
@@ -167,7 +141,7 @@ test("reduced motion keeps manual switching while pausing automatic switching", 
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await openFormalRoute(page, "/");
 
   const stage = page.locator(".redesign-home-product-stage");

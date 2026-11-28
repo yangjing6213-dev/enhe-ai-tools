@@ -465,18 +465,13 @@ for (const viewportSize of mobileViewports) {
     ] as const) {
       await openFormalRoute(page, route.path);
       await expect(page.getByRole("button", { name: route.label, exact: true })).toBeVisible();
+      await expect(page.locator(".redesign-home-products")).toBeHidden();
 
       for (const state of [
         {
           name: "hero CTA",
           anchor: ".redesign-home-cta",
           targets: ".redesign-home-cta",
-          block: "center" as const,
-        },
-        {
-          name: "product controls",
-          anchor: ".redesign-home-products",
-          targets: ".redesign-home-product-control",
           block: "center" as const,
         },
         {
@@ -642,6 +637,7 @@ test("keeps component exclusions aligned with a non-zero right safe area", async
 
   for (const route of ["/", "/en"] as const) {
     await openFormalRoute(page, route);
+    await expect(page.locator(".redesign-home-products")).toBeHidden();
     await page.locator(".enhe-redesign-production").evaluate((root) => {
       (root as HTMLElement).style.setProperty(
         "--support-safe-area-inline-end",
@@ -653,12 +649,6 @@ test("keeps component exclusions aligned with a non-zero right safe area", async
     expect(Math.abs(390 - launcherBounds.right - 40)).toBeLessThanOrEqual(0.1);
 
     for (const state of [
-      {
-        name: "product controls",
-        anchor: ".redesign-home-products",
-        targets: ".redesign-home-product-control",
-        block: "center" as const,
-      },
       {
         name: "footer",
         anchor: "footer",

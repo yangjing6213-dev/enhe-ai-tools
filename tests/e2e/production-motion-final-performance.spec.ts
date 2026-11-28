@@ -265,10 +265,10 @@ test("category layer has no relevant layout shift or animation residue", async (
   console.log(`FINAL_CATEGORY_PERFORMANCE=${JSON.stringify(metric)}`);
 });
 
-test("product stage has no relevant layout shift or animation residue", async ({
+test("desktop product stage has no relevant layout shift or animation residue", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await installPerformanceCapture(page);
   await openFormalRoute(page, "/");
   const stage = page.locator(".redesign-home-product-stage");
