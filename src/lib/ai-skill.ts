@@ -8,6 +8,12 @@ export const supportedAiAgentOptions = [
   "Grok",
   "Muse",
   "Dots",
+  "ComfyUI",
+  "Ollama",
+  "LocModel",
+  "LM Studio",
+  "llama.cpp",
+  "vLLM",
 ] as const;
 
 export const aiSkillPackageMaxBytes = 100 * 1024 * 1024;

@@ -1,0 +1,30 @@
+UPDATE tools
+SET
+  status = 'offline',
+  category_id = NULL,
+  short_description = '',
+  content = '',
+  value_proposition = NULL,
+  english_value_proposition = NULL,
+  cover_image = NULL,
+  screenshots = ARRAY[]::TEXT[],
+  video_url = NULL,
+  video_title = NULL,
+  video_description = NULL,
+  video_url_2 = NULL,
+  video_title_2 = NULL,
+  video_description_2 = NULL,
+  video_url_3 = NULL,
+  video_title_3 = NULL,
+  video_description_3 = NULL,
+  version = NULL,
+  system_requirement = NULL,
+  delivery_mode = 'link',
+  usage_steps = '[]'::JSON,
+  install_prompt = NULL,
+  supported_agents = ARRAY[]::TEXT[],
+  is_home_recommended = FALSE,
+  online_url = NULL,
+  updated_at = NOW()
+WHERE slug = 'ai-prompt'
+  AND type = 'software';

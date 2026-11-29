@@ -32,6 +32,7 @@ const adminNav = [
       ["aiModels", "/admin/ai-models"],
       ["aiSkills", "/admin/ai-skills"],
       ["aiWorkflows", "/admin/ai-workflows"],
+      ["comfyUiWorkflows", "/admin/comfyui-workflows"],
       ["onlineTools", "/admin/online-tools"],
       ["skillLearning", "/admin/skill-learning"],
       ["productDemos", "/admin/product-demos"],

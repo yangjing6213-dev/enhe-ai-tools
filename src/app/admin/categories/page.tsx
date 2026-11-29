@@ -17,6 +17,7 @@ export default async function AdminCategoriesPage() {
           <select name="type" className={selectClass}>
             <option value="software">AI软件应用</option>
             <option value="ai_model">本地部署 AI 模型</option>
+            <option value="comfyui_workflow">ComfyUI 工作流</option>
             <option value="online">AI账号服务</option>
             <option value="skill_learning">AI技能学习</option>
             <option value="ai_skill">AI Skill</option>
@@ -42,6 +43,7 @@ export default async function AdminCategoriesPage() {
                 <select name="type" defaultValue={category.type} className={selectClass}>
                   <option value="software">AI软件应用</option>
                   <option value="ai_model">本地部署 AI 模型</option>
+                  <option value="comfyui_workflow">ComfyUI 工作流</option>
                   <option value="online">AI账号服务</option>
             <option value="skill_learning">AI技能学习</option>
                   <option value="ai_skill">AI Skill</option>

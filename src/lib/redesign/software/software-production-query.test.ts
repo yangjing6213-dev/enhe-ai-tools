@@ -125,7 +125,7 @@ describe("production software public query", () => {
     const query = db.toolFindMany.mock.calls[0]?.[0];
     expect(query.where).toEqual({
       status: "published",
-      type: { in: ["software", "ai_skill", "ai_model"] },
+      type: { in: ["software", "ai_skill", "ai_model", "comfyui_workflow"] },
     });
     expect(query.select).toEqual({ id: true, coverImage: true });
   });

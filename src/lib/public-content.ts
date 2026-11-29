@@ -56,7 +56,7 @@ export function filterPublicNewsTags<
   return result;
 }
 
-type PublicToolType = "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model";
+type PublicToolType = "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model" | "comfyui_workflow";
 
 const publicSoftwareCatalogWhere = {
   status: "published",
@@ -161,9 +161,9 @@ const getCachedPublicToolListing = unstable_cache(
             ? { tutorials: { some: { status: "active" } } }
             : {}),
           ...buildToolCategoryWhere(categoryId),
-          ...((type === "software" || type === "ai_skill" || type === "ai_workflow" || type === "ai_model") && paid === "paid"
+          ...((type === "software" || type === "ai_skill" || type === "ai_workflow" || type === "ai_model" || type === "comfyui_workflow") && paid === "paid"
             ? { isDownloadPaid: true }
-            : (type === "software" || type === "ai_skill" || type === "ai_workflow" || type === "ai_model") && paid === "free"
+            : (type === "software" || type === "ai_skill" || type === "ai_workflow" || type === "ai_model" || type === "comfyui_workflow") && paid === "free"
               ? { isDownloadPaid: false }
               : {}),
           ...(keyword
@@ -193,7 +193,7 @@ const getCachedPublicToolListing = unstable_cache(
           },
         },
         orderBy:
-          type === "software" || type === "ai_skill" || type === "ai_workflow" || type === "ai_model"
+          type === "software" || type === "ai_skill" || type === "ai_workflow" || type === "ai_model" || type === "comfyui_workflow"
             ? sort === "hot"
               ? { downloadCount: "desc" }
               : { createdAt: "desc" }
@@ -217,7 +217,7 @@ const getCachedPublicToolListing = unstable_cache(
 );
 
 const getCachedPublicSoftwareCatalogRows = unstable_cache(
-  async (type: "software" | "ai_model" = "software") => {
+  async (type: "software" | "ai_model" | "comfyui_workflow" = "software") => {
     if (!process.env.DATABASE_URL?.trim()) {
       return [];
     }
@@ -268,7 +268,7 @@ const getCachedPublicSoftwareCatalogCovers = unstable_cache(
     prisma.tool.findMany({
       where: {
         status: "published",
-        type: { in: ["software", "ai_skill", "ai_model"] },
+        type: { in: ["software", "ai_skill", "ai_model", "comfyui_workflow"] },
       },
       select: { id: true, coverImage: true },
     }),
@@ -953,6 +953,14 @@ export async function getPublicAiModelCatalogRows() {
   }
 
   return getCachedPublicSoftwareCatalogRows("ai_model");
+}
+
+export async function getPublicComfyUiWorkflowCatalogRows() {
+  if (!process.env.DATABASE_URL?.trim()) {
+    return [];
+  }
+
+  return getCachedPublicSoftwareCatalogRows("comfyui_workflow");
 }
 
 export async function getPublicSoftwareCatalogCovers() {

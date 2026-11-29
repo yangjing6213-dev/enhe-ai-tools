@@ -30,10 +30,12 @@ describe("homepage folder entry analytics", () => {
   it("uses real workflow links and the same analytics target across languages", () => {
     vi.stubGlobal("window", { location: { pathname: "/en" } });
     renderToStaticMarkup(<EnheRedesignFeatures locale="en" />);
-    mocks.folders[1].onSelect?.("/en/ai-workflows", 2);
-    expect(mocks.track).toHaveBeenCalledWith(expect.objectContaining({ metadata: { surface: "category_folder", target: "_ai-workflows" } }));
+    mocks.folders[1].onSelect?.("/en/comfyui-workflows", 1);
+    expect(mocks.track).toHaveBeenCalledWith(expect.objectContaining({ metadata: { surface: "category_folder", target: "_comfyui-workflows" } }));
+    mocks.folders[1].onSelect?.("/en/projects-resources", 2);
     expect(mocks.folders[1].items).toEqual(expect.arrayContaining([
-      expect.objectContaining({ label: "Projects & Resources", href: "/en/ai-workflows" }),
+      expect.objectContaining({ label: "AI Workflow", href: "/en/comfyui-workflows" }),
+      expect.objectContaining({ label: "Projects & Resources", href: "/en/projects-resources" }),
     ]));
   });
 });

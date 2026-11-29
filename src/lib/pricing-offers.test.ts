@@ -37,21 +37,6 @@ function makeTool(
 
 const currentPublicTools: PricingCatalogTool[] = [
   makeTool({
-    slug: "ai-prompt-management-system-418-bilingual-prompts-for-writing-seo-and-ai-creation",
-    name: "AI提示词管理系统｜中英文Prompt搜索、分类与一键复制",
-    englishName: "AI Prompt Management System",
-    shortDescription: "A free prompt workspace for writing and SEO.",
-    priceSpecs: [
-      {
-        id: "prompt-price",
-        name: "AI提示词管理系统",
-        price: 1,
-        sortOrder: 0,
-        status: "active",
-      },
-    ],
-  }),
-  makeTool({
     slug: "infinitetalk-ai",
     name: "InfiniteTalk AI数字人口播视频",
     englishName: "InfiniteTalk AI talking video generator",
@@ -139,13 +124,13 @@ describe("pricing offers", () => {
     expect(chatgptPlus?.offers.map((offer) => offer.price)).toEqual([195, 200]);
   });
 
-  it("does not describe a paid CNY 1.00 product as free", () => {
-    const promptProduct = buildPricingOfferItems(currentPublicTools, "en").find(
-      (item) => item.slug.startsWith("ai-prompt-management-system"),
-    );
+  it("keeps an offline prompt product out of public offers", () => {
+    const retiredProduct = makeTool({
+      slug: "ai-prompt-management-system-418-bilingual-prompts-for-writing-seo-and-ai-creation",
+      status: "offline",
+    });
 
-    expect(promptProduct?.offers[0].price).toBe(1);
-    expect(promptProduct?.localized.description).not.toMatch(/\bfree\b/i);
+    expect(buildPricingOfferItems([retiredProduct], "en")).toEqual([]);
   });
 
   it("routes local-model offers to model detail pages and preserves deployment guidance", () => {
@@ -205,7 +190,7 @@ describe("pricing offers", () => {
     const items = buildPricingOfferItems(currentPublicTools, "en");
     const schema = buildPricingOfferCatalogSchema("en", items);
 
-    expect(schema.itemListElement).toHaveLength(6);
+    expect(schema.itemListElement).toHaveLength(5);
     expect(
       schema.itemListElement.filter((item) =>
         item.url.includes("/account-services/chatgpt-plus-100"),
@@ -228,10 +213,7 @@ describe("pricing offers", () => {
 
     expect(markdown).toContain("current public software, account service, and course offers");
     expect(markdown).not.toContain("current ENHE AI paid software");
-    expect(markdown).toContain(
-      "https://www.enhe-tech.com.cn/software/ai-prompt-management-system-418-bilingual-prompts-for-writing-seo-and-ai-creation",
-    );
-    expect(markdown).toContain("- Price: CNY 1.00");
+    expect(markdown).not.toContain("ai-prompt-management");
     expect(markdown).toContain("- Offer: Service option 1 | CNY 195.00");
     expect(markdown).toContain("- Offer: Service option 2 | CNY 200.00");
     expect(markdown).not.toMatch(/free prompt workspace/i);

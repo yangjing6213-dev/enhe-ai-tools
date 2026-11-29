@@ -40,12 +40,12 @@ describe("public navigation active path matching", () => {
   it("supports exact matching for a base dropdown child", () => {
     expect(
       isActivePublicPath(
-        "/skill-learning/ai-prompt-management",
-        "/skill-learning",
+        "/comfyui-workflows",
+        "/comfyui-workflows",
         new URLSearchParams(),
         true,
       ),
-    ).toBe(false);
+    ).toBe(true);
     expect(
       isActivePublicPath(
         "/skill-learning",

@@ -11,6 +11,9 @@ import { buildToolCardHighlights } from "@/lib/tool-card-highlights";
 
 import {
   AI_MODEL_CATEGORY_LABELS,
+  AI_WORKFLOW_CATEGORY_LABELS,
+  AI_WORKFLOW_CATEGORIES,
+  AI_MODEL_CATEGORIES,
   SOFTWARE_CATEGORIES,
   type SoftwareCategoryId,
   type SoftwareLeafCategoryId,
@@ -23,7 +26,7 @@ export type PublicSoftwareCatalogRow = {
   slug: string;
   name: string;
   englishName: string | null;
-  type: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model";
+  type: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model" | "comfyui_workflow";
   shortDescription: string;
   content: string;
   valueProposition?: string | null;
@@ -91,7 +94,7 @@ export type SoftwareCatalogSearchParams = Record<
 >;
 
 const leafCategoryIds = new Set<SoftwareCategoryId>(
-  SOFTWARE_CATEGORIES.map((category) => category.id),
+  [...SOFTWARE_CATEGORIES, ...AI_MODEL_CATEGORIES, ...AI_WORKFLOW_CATEGORIES].map((category) => category.id),
 );
 
 export function parseSoftwareCatalogSearchParams(
@@ -148,7 +151,7 @@ export function buildSoftwareCatalogPage({
   category?: SoftwareLeafCategoryId;
   page: number;
   q?: string;
-  catalogType?: "software" | "ai_model";
+  catalogType?: "software" | "ai_model" | "comfyui_workflow";
 }): SoftwareCatalogPage | null {
   if (!Number.isSafeInteger(page) || page < 1) return null;
 
@@ -166,6 +169,8 @@ export function buildSoftwareCatalogPage({
       ...buildToolCardHighlights(row, locale),
       (catalogType === "ai_model"
         ? AI_MODEL_CATEGORY_LABELS[categoryId]
+        : catalogType === "comfyui_workflow"
+          ? AI_WORKFLOW_CATEGORY_LABELS[categoryId]
         : SOFTWARE_CATEGORIES.find((category) => category.id === categoryId)?.label)?.[locale],
     ].filter(Boolean).some((value) => value!.toLocaleLowerCase(locale === "en" ? "en-US" : "zh-CN").includes(normalizedQuery)))
     .sort(compareCatalogRows);
@@ -217,12 +222,14 @@ export async function getProductionSoftwareCatalog({
   category?: SoftwareLeafCategoryId;
   page: number;
   q?: string;
-  catalogType?: "software" | "ai_model";
+  catalogType?: "software" | "ai_model" | "comfyui_workflow";
 }) {
   const publicContent = await import("@/lib/public-content");
   const rows = catalogType === "ai_model"
     ? await publicContent.getPublicAiModelCatalogRows()
-    : await publicContent.getPublicSoftwareCatalogRows();
+    : catalogType === "comfyui_workflow"
+      ? await publicContent.getPublicComfyUiWorkflowCatalogRows()
+      : await publicContent.getPublicSoftwareCatalogRows();
 
   return buildSoftwareCatalogPage({ rows, locale, category, page, q, catalogType });
 }
@@ -234,7 +241,7 @@ export async function getProductionSoftwareRouteData({
 }: {
   locale: RedesignLocale;
   searchParams: SoftwareCatalogSearchParams;
-  catalogType?: "software" | "ai_model";
+  catalogType?: "software" | "ai_model" | "comfyui_workflow";
 }) {
   const request = parseSoftwareCatalogSearchParams(searchParams);
   if (!request) return null;
@@ -244,7 +251,9 @@ export async function getProductionSoftwareRouteData({
     const publicContent = await import("@/lib/public-content");
     rows = catalogType === "ai_model"
       ? await publicContent.getPublicAiModelCatalogRows()
-      : await publicContent.getPublicSoftwareCatalogRows();
+      : catalogType === "comfyui_workflow"
+        ? await publicContent.getPublicComfyUiWorkflowCatalogRows()
+        : await publicContent.getPublicSoftwareCatalogRows();
   }
   const listing = buildSoftwareCatalogPage({ rows, locale, ...request, catalogType });
   if (!listing) return null;
@@ -266,7 +275,7 @@ export function buildSoftwareCatalogLanguageHrefs(
   category: SoftwareLeafCategoryId | undefined,
   page: number,
   q?: string,
-  catalogType: "software" | "ai_model" = "software",
+  catalogType: "software" | "ai_model" | "comfyui_workflow" = "software",
 ) {
   return Object.fromEntries(
     (["zh", "en"] as const).map((locale) => {
@@ -306,6 +315,7 @@ function resolveSoftwareCatalogCategory(
   row: PublicSoftwareCatalogRow,
 ): SoftwareLeafCategoryId {
   if (row.type === "ai_model") return resolveAiModelCatalogCategory(row);
+  if (row.type === "comfyui_workflow") return resolveAiWorkflowCatalogCategory(row);
   if (row.type === "ai_skill" || row.type === "ai_workflow" || row.type === "skill_learning") {
     return "skill";
   }
@@ -348,6 +358,14 @@ function resolveAiModelCatalogCategory(row: PublicSoftwareCatalogRow): SoftwareL
   const identity = normalizeCategoryText(`${row.name} ${row.englishName ?? ""} ${row.slug}`);
   const category = normalizeCategoryText(row.category?.name ?? "");
   const combined = `${identity} ${category}`;
+  if (matchesCategory(combined, ["安全评测", "safety evaluation", "refusal evaluation", "prompt injection defense"])) return "safety-evaluation";
+  if (matchesCategory(combined, ["官方", "official", "base model"])) return "official";
+  if (matchesCategory(combined, ["对话", "chat", "instruct", "语言模型", "language model"])) return "chat";
+  if (matchesCategory(combined, ["文生图", "text to image", "text2image"])) return "text-to-image";
+  if (matchesCategory(combined, ["图生图", "image to image", "image2image"])) return "image-to-image";
+  if (matchesCategory(combined, ["多图参考", "multi reference", "multi-reference"])) return "multi-reference-image";
+  if (matchesCategory(combined, ["文生视频", "text to video", "text2video"])) return "text-to-video";
+  if (matchesCategory(combined, ["图生视频", "image to video", "image2video"])) return "image-to-video";
   if (matchesCategory(combined, ["多模态", "multimodal", "vision language"])) return "presenter";
   if (matchesCategory(combined, ["视频", "video"])) return "video";
   if (matchesCategory(combined, ["图像", "图片", "image", "vision"])) return "image";
@@ -355,6 +373,20 @@ function resolveAiModelCatalogCategory(row: PublicSoftwareCatalogRow): SoftwareL
   if (matchesCategory(combined, ["轻量", "小模型", "compact", "small model", "lightweight"])) return "efficiency";
   if (matchesCategory(combined, ["部署", "deployment", "inference server", "运行框架"])) return "skill";
   return "agent";
+}
+
+function resolveAiWorkflowCatalogCategory(row: PublicSoftwareCatalogRow): SoftwareLeafCategoryId {
+  const text = normalizeCategoryText(`${row.category?.name ?? ""} ${row.name} ${row.englishName ?? ""} ${row.slug}`);
+  if (matchesCategory(text, ["多图参考", "多参考", "multi reference", "multi-reference", "ipadapter", "pulid"])) return "multi-reference-image";
+  if (matchesCategory(text, ["图生视频", "image to video", "image2video", "i2v"])) return "image-to-video";
+  if (matchesCategory(text, ["文生视频", "text to video", "text2video", "t2v"])) return "text-to-video";
+  if (matchesCategory(text, ["图生图", "image to image", "image2image", "i2i", "inpaint", "outpaint"])) return "image-to-image";
+  if (matchesCategory(text, ["文生图", "text to image", "text2image", "txt2img", "t2i"])) return "text-to-image";
+  if (matchesCategory(text, ["对话", "chat", "llm", "language model"])) return "chat";
+  if (matchesCategory(text, ["音频", "语音", "audio", "speech", "voice"])) return "audio-generation";
+  if (matchesCategory(text, ["放大", "修复", "upscale", "restore", "controlnet", "lora"])) return "upscale-control";
+  if (matchesCategory(text, ["多功能", "multifunction", "all in one"])) return "multifunction";
+  return "other";
 }
 
 function normalizeCategoryText(value: string) {
@@ -412,13 +444,13 @@ function buildCatalogItem(
     : row.valueProposition?.trim();
   const primaryPrice = getPrimaryToolPrice(
     row.priceSpecs,
-    row.type === "software" || row.type === "ai_skill" || row.type === "ai_workflow" || row.type === "ai_model"
+    row.type === "software" || row.type === "ai_skill" || row.type === "ai_workflow" || row.type === "ai_model" || row.type === "comfyui_workflow"
       ? row.downloadPrice
       : 0,
   );
   const isPaid =
     primaryPrice > 0 &&
-    (row.type === "software" || row.type === "ai_skill" || row.type === "ai_workflow" || row.type === "ai_model"
+    (row.type === "software" || row.type === "ai_skill" || row.type === "ai_workflow" || row.type === "ai_model" || row.type === "comfyui_workflow"
       ? row.isDownloadPaid
       : true);
   const mediaSrc = resolvePublicToolImageSrc(row.id, row.coverImage, row.updatedAt);
@@ -459,11 +491,13 @@ function buildCatalogHref(
   category: SoftwareLeafCategoryId | undefined,
   page: number,
   q?: string,
-  catalogType: "software" | "ai_model" = "software",
+  catalogType: "software" | "ai_model" | "comfyui_workflow" = "software",
 ) {
   const basePath = catalogType === "ai_model"
     ? locale === "en" ? "/en/ai-models" : "/ai-models"
-    : locale === "en" ? "/en/software" : "/software";
+    : catalogType === "comfyui_workflow"
+      ? locale === "en" ? "/en/comfyui-workflows" : "/comfyui-workflows"
+      : locale === "en" ? "/en/software" : "/software";
   const params = new URLSearchParams();
   if (category) params.set("category", category);
   if (page > 1) params.set("page", String(page));

@@ -242,11 +242,12 @@ function parseDownloadFileUrl(value: FormDataEntryValue | null) {
   return parseOptionalMultilineText(value);
 }
 
-function getToolListingPath(type: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model") {
+function getToolListingPath(type: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model" | "comfyui_workflow") {
   if (type === "skill_learning") return "/skill-learning";
   if (type === "ai_skill") return "/ai-skills";
   if (type === "ai_model") return "/ai-models";
   if (type === "ai_workflow") return "/ai-workflows";
+  if (type === "comfyui_workflow") return "/comfyui-workflows";
   if (type === "software") return "/software";
   return "/account-services";
 }
@@ -1068,7 +1069,7 @@ export async function upsertCategoryAction(formData: FormData) {
   const id = parseOptionalString(formData.get("id"));
   const data = {
     name: z.string().min(1).parse(formData.get("name")),
-    type: z.enum(["software", "online", "skill_learning", "ai_skill", "ai_model"]).parse(formData.get("type")),
+    type: z.enum(["software", "online", "skill_learning", "ai_skill", "ai_model", "comfyui_workflow"]).parse(formData.get("type")),
     description: parseOptionalString(formData.get("description")),
     sortOrder: parseNumberField(formData.get("sortOrder"), 0),
     status: z.enum(["active", "disabled"]).parse(formData.get("status") ?? "active")
@@ -1262,13 +1263,13 @@ export async function deleteFileAdminAction(formData: FormData) {
 
 export async function upsertToolAction(formData: FormData) {
   const admin = await requireAdmin();
-  const type = z.enum(["software", "online", "skill_learning", "ai_skill", "ai_workflow", "ai_model"]).parse(formData.get("type"));
+  const type = z.enum(["software", "online", "skill_learning", "ai_skill", "ai_workflow", "ai_model", "comfyui_workflow"]).parse(formData.get("type"));
   const adminPath = getAdminToolBasePath(type);
   let savedToolId = parseOptionalString(formData.get("id"));
 
   try {
     const id = parseOptionalString(formData.get("id"));
-    const supportsCreatorAndSafety = type === "software" || type === "ai_skill" || type === "ai_model";
+    const supportsCreatorAndSafety = type === "software" || type === "ai_skill" || type === "ai_model" || type === "comfyui_workflow";
     const existingProduct = supportsCreatorAndSafety && id
       ? await prisma.tool.findUnique({
           where: { id },
@@ -1310,13 +1311,13 @@ export async function upsertToolAction(formData: FormData) {
     const safeToolKey = resolvedSlug;
     const uploadedCoverImage = await saveAdminImageUpload(formData.get("coverImageFile"), `tool-cover-${safeToolKey}`);
     const downloadFileUrl = parseDownloadFileUrl(formData.get("downloadFileUrl"));
-    const selectedDownloadFileId = (type === "software" || type === "ai_model") && formData.has("downloadFileUrl") && !downloadFileUrl
+    const selectedDownloadFileId = (type === "software" || type === "ai_model" || type === "comfyui_workflow") && formData.has("downloadFileUrl") && !downloadFileUrl
       ? null
       : parseOptionalString(formData.get("downloadFileId"));
     const priceSpecs = parseToolPriceSpecsFromFormData(formData);
     const primaryPriceSpec = getPrimaryToolPriceSpec(priceSpecs);
-    const isDownloadProduct = type === "software" || type === "ai_skill" || type === "ai_workflow" || type === "ai_model";
-    const supportsUsageInstructions = type === "software" || type === "ai_workflow" || type === "ai_model";
+    const isDownloadProduct = type === "software" || type === "ai_skill" || type === "ai_workflow" || type === "ai_model" || type === "comfyui_workflow";
+    const supportsUsageInstructions = type === "software" || type === "ai_workflow" || type === "ai_model" || type === "comfyui_workflow";
     const deliveryMode = supportsUsageInstructions
       ? z.enum(["link", "how_to"]).parse(formData.get("deliveryMode") ?? "link")
       : "link";
@@ -1382,7 +1383,7 @@ export async function upsertToolAction(formData: FormData) {
       videoDescription3: parseOptionalMultilineText(formData.get("videoDescription3")),
       version: parseOptionalString(formData.get("version")),
       systemRequirement: parseOptionalMultilineText(formData.get("systemRequirement")),
-      supportedAgents: type === "software" || type === "ai_skill" || type === "ai_workflow" || type === "ai_model" ? normalizeSupportedAgents(formData.getAll("supportedAgents").map(String)) : [],
+      supportedAgents: type === "software" || type === "ai_skill" || type === "ai_workflow" || type === "ai_model" || type === "comfyui_workflow" ? normalizeSupportedAgents(formData.getAll("supportedAgents").map(String)) : [],
       isVipRequired: parseBooleanField(formData.get("isVipRequired")),
       isDownloadPaid: isDownloadProduct && resolvedPurchasePrice > 0,
       isDownloadLinkVipOnly: isDownloadProduct && resolvedPurchasePrice > 0,
@@ -1530,7 +1531,7 @@ export async function updateToolTagsAction(formData: FormData) {
 export async function deleteToolAction(formData: FormData) {
   const admin = await requireAdmin();
   const id = idSchema.parse(formData.get("id"));
-  const type = z.enum(["software", "online", "skill_learning", "ai_skill", "ai_workflow", "ai_model"]).parse(formData.get("type"));
+  const type = z.enum(["software", "online", "skill_learning", "ai_skill", "ai_workflow", "ai_model", "comfyui_workflow"]).parse(formData.get("type"));
   const adminPath = getAdminToolBasePath(type);
   const result = await deleteToolForAdmin({
     db: prisma,

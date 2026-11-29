@@ -21,4 +21,9 @@ describe("admin tool routes", () => {
     expect(getAdminToolEditPath("ai_skill", "skill-1")).toBe("/admin/ai-skills/skill-1");
     expect(getAdminToolNewPath("ai_skill")).toBe("/admin/ai-skills/new");
   });
+
+  it("builds dedicated ComfyUI workflow edit and new paths", () => {
+    expect(getAdminToolEditPath("comfyui_workflow", "workflow-1")).toBe("/admin/comfyui-workflows/workflow-1");
+    expect(getAdminToolNewPath("comfyui_workflow")).toBe("/admin/comfyui-workflows/new");
+  });
 });

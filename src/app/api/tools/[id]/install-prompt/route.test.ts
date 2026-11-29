@@ -59,6 +59,15 @@ describe("install prompt endpoint", () => {
     expect(mocks.currentUser).not.toHaveBeenCalled();
   });
 
+  it("returns the installation prompt for a published ComfyUI workflow", async () => {
+    mocks.tool.mockResolvedValue(software({ type: "comfyui_workflow" }));
+
+    const response = await POST(request(), params);
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).prompt).toBe(prompt);
+  });
+
   it("does not return prompts for unpublished or link-mode products", async () => {
     mocks.tool.mockResolvedValueOnce(software({ status: "draft" }));
     expect((await POST(request(), params)).status).toBe(404);

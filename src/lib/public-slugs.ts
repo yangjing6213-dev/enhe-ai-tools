@@ -43,19 +43,20 @@ export function buildCanonicalToolPath(
     slug: string;
     name: string;
     englishName?: string | null;
-    type?: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model";
+    type?: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model" | "comfyui_workflow";
   },
   locale: Locale
 ) {
   return buildLocalePath(`${getCanonicalToolBasePath(tool)}/${getCanonicalToolSlug(tool)}`, locale);
 }
 
-export function getCanonicalToolBasePath(tool: { type?: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model" }) {
+export function getCanonicalToolBasePath(tool: { type?: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model" | "comfyui_workflow" }) {
   if (tool.type === "online") return "/account-services";
   if (tool.type === "skill_learning") return "/skill-learning";
   if (tool.type === "ai_skill") return "/ai-skills";
   if (tool.type === "ai_workflow") return "/ai-workflows";
   if (tool.type === "ai_model") return "/ai-models";
+  if (tool.type === "comfyui_workflow") return "/comfyui-workflows";
   return "/software";
 }
 

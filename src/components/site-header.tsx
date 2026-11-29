@@ -72,18 +72,23 @@ async function SiteHeaderContent({ forceLocale }: { forceLocale?: Locale }) {
           href: buildLocalePath("/skill-learning", locale),
           description:
             locale === "en"
-              ? "AI workflows, prompts, and practical courses"
-              : "AI 工作流、提示词与实战课程",
+              ? "AI courses and practical guides"
+              : "AI 实战课程与使用指南",
         },
         {
-          label: t.nav.aiSkill,
+          label: locale === "en" ? "AI Skills" : "AI Skills",
           href: buildLocalePath("/ai-skills", locale),
           description: locale === "en" ? "Browse installable AI Skill packs." : "浏览可安装的 AI 技能包。",
         },
         {
+          label: locale === "en" ? "AI Workflow" : "AI 工作流",
+          href: buildLocalePath("/comfyui-workflows", locale),
+          description: locale === "en" ? "Find ComfyUI workflows for image, video, chat, and multimodal tasks." : "查找 ComfyUI 对话、文生图、图生图、视频和多模态工作流。",
+        },
+        {
           label: locale === "en" ? "Projects & Resources" : "项目与资料",
-          href: buildLocalePath("/ai-workflows", locale),
-          description: locale === "en" ? "Browse sourced AI projects and delivery notes." : "浏览已收录 AI 项目和交付说明。",
+          href: buildLocalePath("/projects-resources", locale),
+          description: locale === "en" ? "Projects and resource listings are being prepared." : "项目与资料栏目正在整理中。",
         },
         {
           label: t.nav.onlineTools,
@@ -103,20 +108,6 @@ async function SiteHeaderContent({ forceLocale }: { forceLocale?: Locale }) {
             locale === "en"
               ? "Free project selector for hands-on developers"
               : "免费项目筛选器，适合动手提升工程能力",
-        },
-        {
-          label:
-            locale === "en"
-              ? "Prompt Library"
-              : "提示词库",
-          href: buildLocalePath(
-            "/skill-learning/ai-prompt-management",
-            locale,
-          ),
-          description:
-            locale === "en"
-              ? "Free searchable bilingual prompt library"
-              : "免费可搜索的中英文提示词库",
         },
         {
           label: t.nav.aiTrends,

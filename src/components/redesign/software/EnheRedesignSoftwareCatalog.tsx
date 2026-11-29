@@ -2,13 +2,16 @@ import type { RedesignLocale } from "@/components/redesign/types";
 import {
   AI_MODEL_CATEGORY_LABELS,
   AI_MODEL_CATEGORIES,
+  AI_WORKFLOW_CATEGORY_LABELS,
+  AI_WORKFLOW_CATEGORIES,
   SOFTWARE_CATEGORIES,
   SOFTWARE_FILTER_CATEGORIES,
+  type SoftwareCategory,
   type SoftwareCategoryId,
   type SoftwareLeafCategoryId,
 } from "@/lib/redesign/software/software-categories";
 import { buildToolCardHighlights } from "@/lib/tool-card-highlights";
-import { AI_MODEL_COPY, SOFTWARE_COPY } from "@/lib/redesign/software/software-copy";
+import { AI_MODEL_COPY, AI_WORKFLOW_COPY, SOFTWARE_COPY } from "@/lib/redesign/software/software-copy";
 import type {
   RedesignSoftwareProductId,
   SoftwareProduct,
@@ -35,7 +38,7 @@ type ProductionCatalogProps = {
   locale: RedesignLocale;
   mode: "production";
   listing: SoftwareCatalogPage;
-  catalogKind?: "software" | "ai_model";
+  catalogKind?: "software" | "ai_model" | "comfyui_workflow";
   selectedCategory?: SoftwareLeafCategoryId;
   initialQuery?: string;
 };
@@ -61,8 +64,9 @@ function getProduct(
   return product;
 }
 
-function getCategoryLabel(locale: RedesignLocale, categoryId: SoftwareLeafCategoryId, catalogKind: "software" | "ai_model" = "software") {
+function getCategoryLabel(locale: RedesignLocale, categoryId: SoftwareLeafCategoryId, catalogKind: "software" | "ai_model" | "comfyui_workflow" = "software") {
   if (catalogKind === "ai_model") return AI_MODEL_CATEGORY_LABELS[categoryId][locale];
+  if (catalogKind === "comfyui_workflow") return AI_WORKFLOW_CATEGORY_LABELS[categoryId][locale];
   const category = SOFTWARE_CATEGORIES.find((candidate) => candidate.id === categoryId);
 
   if (!category) {
@@ -90,15 +94,18 @@ function renderProductionCatalog({
   initialQuery = "",
 }: ProductionCatalogProps) {
   const isModelCatalog = catalogKind === "ai_model";
-  const copy = (isModelCatalog ? AI_MODEL_COPY : SOFTWARE_COPY)[locale];
-  const categories = isModelCatalog ? AI_MODEL_CATEGORIES : SOFTWARE_FILTER_CATEGORIES;
+  const isWorkflowCatalog = catalogKind === "comfyui_workflow";
+  const copy = (isWorkflowCatalog ? AI_WORKFLOW_COPY : isModelCatalog ? AI_MODEL_COPY : SOFTWARE_COPY)[locale];
+  const categories: ReadonlyArray<SoftwareCategory> = isWorkflowCatalog ? AI_WORKFLOW_CATEGORIES : isModelCatalog ? AI_MODEL_CATEGORIES : SOFTWARE_FILTER_CATEGORIES;
   const activeCategory: SoftwareCategoryId = selectedCategory ?? "all";
-  const catalogRootId = isModelCatalog ? "redesign-ai-model-catalog" : SOFTWARE_CATALOG_ROOT_ID;
-  const categoryTriggerId = isModelCatalog ? "redesign-ai-model-category-trigger" : SOFTWARE_CATEGORY_TRIGGER_ID;
-  const categoryPanelId = isModelCatalog ? "redesign-ai-model-category-panel" : SOFTWARE_CATEGORY_PANEL_ID;
-  const basePath = isModelCatalog
-    ? locale === "en" ? "/en/ai-models" : "/ai-models"
-    : locale === "en" ? "/en/software" : "/software";
+  const catalogRootId = isWorkflowCatalog ? "redesign-ai-workflow-catalog" : isModelCatalog ? "redesign-ai-model-catalog" : SOFTWARE_CATALOG_ROOT_ID;
+  const categoryTriggerId = isWorkflowCatalog ? "redesign-ai-workflow-category-trigger" : isModelCatalog ? "redesign-ai-model-category-trigger" : SOFTWARE_CATEGORY_TRIGGER_ID;
+  const categoryPanelId = isWorkflowCatalog ? "redesign-ai-workflow-category-panel" : isModelCatalog ? "redesign-ai-model-category-panel" : SOFTWARE_CATEGORY_PANEL_ID;
+  const basePath = isWorkflowCatalog
+    ? locale === "en" ? "/en/comfyui-workflows" : "/comfyui-workflows"
+    : isModelCatalog
+      ? locale === "en" ? "/en/ai-models" : "/ai-models"
+      : locale === "en" ? "/en/software" : "/software";
   const categoryHrefs = Object.fromEntries(
     categories.map((category) => {
       const params = new URLSearchParams();
@@ -159,7 +166,7 @@ function renderProductionCatalog({
           heading={copy.sections.featuredProducts.heading}
           description={
             locale === "en"
-              ? isModelCatalog ? "Explore selected models for local deployment." : "Explore selected AI tools."
+              ? isWorkflowCatalog ? "Explore selected ComfyUI workflows." : isModelCatalog ? "Explore selected models for local deployment." : "Explore selected AI tools."
               : undefined
           }
           items={listing.featuredProducts}
@@ -268,7 +275,7 @@ function CatalogSection({
   items: SoftwareCatalogItem[];
   sectionId: "new-releases" | "featured-products";
   rail: "new" | "featured";
-  catalogKind?: "software" | "ai_model";
+  catalogKind?: "software" | "ai_model" | "comfyui_workflow";
 }) {
   return (
     <section className="redesign-software-section" data-section={sectionId}>
@@ -382,10 +389,10 @@ function renderPreviewCatalog({
             allProductsId={ALL_PRODUCTS_ROOT_ID}
             buttonLabel={copy.actions.loadMore}
             collapsedStatus={
-              locale === "en" ? "Showing 9 of 12 products." : "当前显示 9 / 12 个产品。"
+              locale === "en" ? "Showing 9 of 11 products." : "当前显示 9 / 11 个产品。"
             }
             expandedStatus={
-              locale === "en" ? "Showing all 12 products." : "当前显示全部 12 个产品。"
+              locale === "en" ? "Showing all 11 products." : "当前显示全部 11 个产品。"
             }
             filteredStatus={
               locale === "en"

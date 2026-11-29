@@ -76,7 +76,6 @@ describe("requested public surface corrections", () => {
       ["src/app/ai-workflows/workflow-directory.tsx", "enhe-search-control"],
       ["src/components/redesign/software/EnheRedesignSoftwareSearch.tsx", "enhe-search-control"],
       ["src/components/build-your-own-x-navigator.tsx", "enhe-search-surface"],
-      ["src/components/ai-prompt-management-workbench.tsx", "enhe-search-control"],
       ["src/components/chat/ChatRoom.tsx", "enhe-search-control"],
       ["src/components/public-search-dialog.tsx", "enhe-search-surface"],
     ];

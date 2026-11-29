@@ -9,14 +9,16 @@ function source(path: string) {
 }
 
 describe("AI Skill module source contracts", () => {
-  it("adds AI Skill navigation directly after AI Tools", () => {
+  it("places AI Skills inside the AI Resources dropdown", () => {
     const header = source("src/components/site-header.tsx");
     const softwareIndex = header.indexOf("label: t.nav.software");
-    const aiSkillIndex = header.indexOf("label: t.nav.aiSkill");
+    const resourcesIndex = header.indexOf('label: locale === "en" ? "AI Resources" : "AI资源"');
+    const aiSkillIndex = header.indexOf('label: locale === "en" ? "AI Skills" : "AI Skills"');
     const newsIndex = header.indexOf("label: t.nav.aiNews");
 
     expect(softwareIndex).toBeGreaterThan(-1);
-    expect(aiSkillIndex).toBeGreaterThan(softwareIndex);
+    expect(resourcesIndex).toBeGreaterThan(softwareIndex);
+    expect(aiSkillIndex).toBeGreaterThan(resourcesIndex);
     expect(aiSkillIndex).toBeLessThan(newsIndex);
   });
 

@@ -218,8 +218,8 @@ describe("sitemap canonical URL contract", () => {
     expect(urls).toContain("https://www.enhe-tech.com.cn/en/ai-models");
     expect(urls).toContain("https://www.enhe-tech.com.cn/account-services");
     expect(urls).toContain("https://www.enhe-tech.com.cn/skill-learning");
-    expect(urls).toContain("https://www.enhe-tech.com.cn/skill-learning/ai-prompt-management");
-    expect(urls).toContain("https://www.enhe-tech.com.cn/en/skill-learning/ai-prompt-management");
+    expect(urls).not.toContain("https://www.enhe-tech.com.cn/skill-learning/ai-prompt-management");
+    expect(urls).not.toContain("https://www.enhe-tech.com.cn/en/skill-learning/ai-prompt-management");
     expect(urls).toContain("https://www.enhe-tech.com.cn/online-tools/seo-geo-audit");
     expect(urls).toContain("https://www.enhe-tech.com.cn/en/online-tools/seo-geo-audit");
     expect(urls).toContain("https://www.enhe-tech.com.cn/software/ai-voice-generator-flexible-edition");
@@ -278,9 +278,6 @@ describe("sitemap canonical URL contract", () => {
       "/okf/build-your-own-x/index.md",
       "/okf/account-services/index.md",
       "/okf/skill-learning/index.md",
-      "/okf/ai-prompt-management/index.md",
-      "/data/ai-prompt-management/zh.json",
-      "/data/ai-prompt-management/en.json",
     ]) {
       expect(
         urls.some((url) => url.endsWith(machineReadable)),

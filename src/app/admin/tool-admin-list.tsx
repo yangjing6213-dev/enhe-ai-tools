@@ -18,7 +18,7 @@ import { getPrimaryToolPrice, type ToolPriceSpecStatus } from "@/lib/tool-price-
 import { getToolPublishIssues } from "@/lib/tool-publish-check";
 import { normalizeToolUsageSteps } from "@/lib/tool-usage-instructions";
 
-type AdminToolType = "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model";
+type AdminToolType = "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model" | "comfyui_workflow";
 
 type ToolItem = {
   id: string;
@@ -182,6 +182,7 @@ export function ToolAdminList({
   const isSkillLearning = type === "skill_learning";
   const isAiSkill = type === "ai_skill";
   const isAiModel = type === "ai_model";
+  const isComfyUiWorkflow = type === "comfyui_workflow";
 
   return (
     <AdminContentShell className="enhe-admin-tool-workflow">
@@ -189,11 +190,11 @@ export function ToolAdminList({
         <div>
           <h1 className="enhe-admin-title text-3xl font-semibold">{title}</h1>
           <p className="enhe-admin-intro mt-3 max-w-3xl text-sm leading-6 text-[#8B95A7]">
-            {isAiModel ? copy.aiModelListIntro : isAiSkill ? copy.aiSkillListIntro : isSkillLearning ? copy.courseListIntro : isAccountService ? copy.serviceListIntro : copy.listIntro}
+            {isComfyUiWorkflow ? copy.comfyUiWorkflowListIntro : isAiModel ? copy.aiModelListIntro : isAiSkill ? copy.aiSkillListIntro : isSkillLearning ? copy.courseListIntro : isAccountService ? copy.serviceListIntro : copy.listIntro}
           </p>
         </div>
         <Link href={getAdminToolNewPath(type)} className="enhe-admin-tool-primary-action rounded-full bg-[var(--marketing-accent)] px-5 py-3 text-sm font-semibold text-primary-foreground transition hover:bg-[var(--blue-12)]">
-          {isAiModel ? copy.newAiModel : isAiSkill ? copy.newAiSkill : isSkillLearning ? copy.newCourse : isAccountService ? copy.newService : copy.newTool}
+          {isComfyUiWorkflow ? copy.newComfyUiWorkflow : isAiModel ? copy.newAiModel : isAiSkill ? copy.newAiSkill : isSkillLearning ? copy.newCourse : isAccountService ? copy.newService : copy.newTool}
         </Link>
       </div>
 
@@ -341,6 +342,7 @@ export function ToolEditor({
   const isAiSkill = type === "ai_skill";
   const isAiWorkflow = type === "ai_workflow";
   const isAiModel = type === "ai_model";
+  const isComfyUiWorkflow = type === "comfyui_workflow";
   const priceSpecRows = buildEditorPriceSpecRows(tool);
   const priceSpecProtectedCounts = (tool?.priceSpecs ?? []).reduce(
     (counts, priceSpec) => ({
@@ -362,7 +364,7 @@ export function ToolEditor({
         <div>
           <h1 className="enhe-admin-title text-3xl font-semibold">{title}</h1>
           <p className="enhe-admin-intro mt-3 max-w-3xl text-sm leading-6 text-[#8B95A7]">
-            {isAiSkill ? copy.aiSkillEditorIntro : isAiModel ? copy.aiModelEditorIntro : isSkillLearning ? copy.courseEditorIntro : isAccountService ? copy.serviceEditorIntro : copy.editorIntro}
+            {isComfyUiWorkflow ? copy.comfyUiWorkflowEditorIntro : isAiSkill ? copy.aiSkillEditorIntro : isAiModel ? copy.aiModelEditorIntro : isSkillLearning ? copy.courseEditorIntro : isAccountService ? copy.serviceEditorIntro : copy.editorIntro}
           </p>
         </div>
         <Link href={listPath} className="enhe-admin-tool-back-action rounded-full border border-white/15 px-5 py-3 text-sm font-semibold text-[#E8EEF8] transition hover:border-[var(--marketing-accent)]/50 hover:text-[var(--marketing-accent)]">
@@ -380,7 +382,7 @@ export function ToolEditor({
         {!isAiSkill ? <input type="hidden" name="downloadFileId" value={tool?.downloadFileId ?? ""} /> : null}
         <input type="hidden" name="downloadPrice" value={isAiWorkflow ? String(tool?.downloadPrice ?? 0) : "0"} />
 
-        <EditorSection title={copy.basicSection} intro={isAiModel ? copy.basicAiModelIntro : isAccountService ? copy.basicServiceIntro : isSkillLearning ? copy.basicCourseIntro : copy.basicToolIntro}>
+        <EditorSection title={copy.basicSection} intro={isComfyUiWorkflow ? copy.basicComfyUiWorkflowIntro : isAiModel ? copy.basicAiModelIntro : isAccountService ? copy.basicServiceIntro : isSkillLearning ? copy.basicCourseIntro : copy.basicToolIntro}>
           <div className="grid gap-4 md:grid-cols-2">
             <Field label={isSkillLearning ? copy.courseName : isAccountService ? copy.serviceName : copy.toolName}>
               <input name="name" required defaultValue={tool?.name ?? ""} className={inputClass} />
@@ -434,7 +436,7 @@ export function ToolEditor({
                 </Field>
               </>
             ) : null}
-            {type === "software" || isAiModel || isAiSkill ? (
+            {type === "software" || isAiModel || isAiSkill || isComfyUiWorkflow ? (
               <div className="grid gap-4 md:col-span-2 md:grid-cols-2">
                 <div>
                   <label className="flex min-h-14 items-center gap-3 rounded-xl border border-white/10 bg-white/6 px-4 py-3 text-sm text-[#F6FAFF]">
@@ -469,10 +471,10 @@ export function ToolEditor({
                 </div>
               </div>
             ) : null}
-            {isAiSkill || type === "software" || isAiModel ? (
+            {isAiSkill || type === "software" || isAiModel || isComfyUiWorkflow ? (
               <fieldset className="md:col-span-2 rounded-2xl border border-white/10 bg-white/6 p-4">
-                <legend className="px-1 text-sm font-semibold text-[#F6FAFF]">{type === "software" || isAiModel ? (locale === "en" ? "Compatible AI agents" : "适用 AI 代理") : copy.supportedAgents}</legend>
-                <p className="mt-1 text-xs leading-5 text-[#8B95A7]">{type === "software" || isAiModel ? (locale === "en" ? "Select the AI agents supported by this product. Selected agents appear on its detail page." : "勾选此产品支持的 AI 代理，选中后会在产品详情页显示对应图标。") : copy.supportedAgentsHint}</p>
+                <legend className="px-1 text-sm font-semibold text-[#F6FAFF]">{type === "software" || isAiModel || isComfyUiWorkflow ? (locale === "en" ? "Compatible AI agents" : "适用 AI 代理") : copy.supportedAgents}</legend>
+                <p className="mt-1 text-xs leading-5 text-[#8B95A7]">{type === "software" || isAiModel || isComfyUiWorkflow ? (locale === "en" ? "Select the AI agents or workflow runtimes supported by this product. Selected options appear on its detail page." : "勾选此产品支持的 AI 代理或工作流运行环境，选中后会在产品详情页显示。") : copy.supportedAgentsHint}</p>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                   {supportedAiAgentOptions.map((agent) => (
                     <label key={agent} className="flex min-h-12 items-center gap-3 rounded-xl border border-white/10 bg-white/6 px-4 py-3 text-sm text-[#F6FAFF]">
@@ -658,7 +660,7 @@ export function ToolEditor({
                   failed: copy.aiSkillPackageFailed,
                 }}
               />
-            ) : type === "software" || isAiModel || isAiWorkflow ? (
+            ) : type === "software" || isAiModel || isAiWorkflow || isComfyUiWorkflow ? (
               <ToolUsageEditor
                 locale={locale}
                 defaultMode={tool?.deliveryMode ?? "link"}
@@ -687,7 +689,7 @@ export function ToolEditor({
           <SubmitButton>
             {tool
               ? (isSkillLearning ? copy.saveCourse : isAccountService ? copy.saveService : copy.saveTool)
-              : (isSkillLearning ? copy.createCourse : isAccountService ? copy.createService : copy.createTool)}
+              : (isSkillLearning ? copy.createCourse : isAccountService ? copy.createService : isComfyUiWorkflow ? copy.createComfyUiWorkflow : copy.createTool)}
           </SubmitButton>
         </div>
       </form>
@@ -727,10 +729,15 @@ const toolAdminCopy = {
     serviceListIntro: "以清单模式管理 AI 账号服务，点击查看/编辑进入单独详情页后再修改服务信息、价格、上下架或删除。",
     aiSkillListIntro: "管理可出售的 AI Skill、支持智能体、价格和 ZIP 交付包。",
     aiModelListIntro: "管理本地部署模型的模型信息、运行要求、许可、封面、商品图和下载交付。",
+    comfyUiWorkflowListIntro: "发布和管理 ComfyUI 工作流、节点依赖、模型要求、使用步骤与工作流文件。",
+    comfyUiWorkflowEditorIntro: "为 ComfyUI 工作流维护双语介绍、分类、适用代理、依赖说明、截图和交付包。",
+    basicComfyUiWorkflowIntro: "维护 ComfyUI 工作流名称、分类、状态和排序。",
     newTool: "新增工具",
     newService: "新增服务",
     newAiSkill: "新增 AI Skill",
     newAiModel: "新增本地模型",
+    newComfyUiWorkflow: "新增 ComfyUI 工作流",
+    createComfyUiWorkflow: "新增工作流",
     searchPlaceholder: "搜索工具名称、Slug、简介",
     serviceSearchPlaceholder: "搜索服务名称、Slug、简介",
     allStatus: "全部状态",
@@ -870,10 +877,15 @@ const toolAdminCopy = {
     serviceListIntro: "Manage AI account services in list mode. Open View/Edit to update service details, price, publish status, or delete a service.",
     aiSkillListIntro: "Manage sellable AI Skills, supported agents, pricing, and ZIP delivery packages.",
     aiModelListIntro: "Manage local deployment model details, runtime requirements, licensing, cover images, product images, and download delivery.",
+    comfyUiWorkflowListIntro: "Publish and manage ComfyUI workflows, node dependencies, model requirements, setup steps, and workflow files.",
+    comfyUiWorkflowEditorIntro: "Maintain bilingual workflow details, categories, compatible agents, dependencies, screenshots, and delivery files.",
+    basicComfyUiWorkflowIntro: "Maintain the ComfyUI workflow name, category, status, and sort order.",
     newTool: "New tool",
     newService: "New service",
     newAiSkill: "New AI Skill",
     newAiModel: "New local model",
+    newComfyUiWorkflow: "New ComfyUI workflow",
+    createComfyUiWorkflow: "Create workflow",
     searchPlaceholder: "Search name, slug, or description",
     serviceSearchPlaceholder: "Search service name, slug, or description",
     allStatus: "All statuses",

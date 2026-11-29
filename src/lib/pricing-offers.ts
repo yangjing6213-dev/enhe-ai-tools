@@ -21,7 +21,7 @@ export type PricingCatalogTool = {
   slug: string;
   name: string;
   englishName: string | null;
-  type: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model";
+  type: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model" | "comfyui_workflow";
   status: "draft" | "published" | "offline";
   shortDescription: string;
   content: string;
@@ -51,7 +51,7 @@ export type PricingOfferItem = {
   path: string;
   price: number;
   offers: PricingOffer[];
-  type: "software" | "account_service" | "course" | "ai_skill" | "ai_workflow" | "ai_model";
+  type: "software" | "account_service" | "course" | "ai_skill" | "ai_workflow" | "ai_model" | "comfyui_workflow";
   localized: PricingOfferCopy;
 };
 
@@ -68,6 +68,7 @@ function getCatalogType(type: PricingCatalogTool["type"]): PricingOfferItem["typ
   if (type === "ai_skill") return "ai_skill";
   if (type === "ai_workflow") return "ai_workflow";
   if (type === "ai_model") return "ai_model";
+  if (type === "comfyui_workflow") return "comfyui_workflow";
   return "software";
 }
 
@@ -77,6 +78,7 @@ function getCatalogPath(type: PricingCatalogTool["type"], slug: string) {
   if (type === "ai_skill") return `/ai-skills/${slug}`;
   if (type === "ai_workflow") return `/ai-workflows/${slug}`;
   if (type === "ai_model") return `/ai-models/${slug}`;
+  if (type === "comfyui_workflow") return `/comfyui-workflows/${slug}`;
   return `/software/${slug}`;
 }
 
@@ -103,7 +105,7 @@ function buildOffers(tool: PricingCatalogTool, locale: Locale): PricingOffer[] {
     .filter((spec) => spec.status === "active" && toFinitePrice(spec.price) > 0)
     .sort((left, right) => left.sortOrder - right.sortOrder);
 
-  const isDownloadProduct = tool.type === "software" || tool.type === "ai_skill" || tool.type === "ai_workflow" || tool.type === "ai_model";
+  const isDownloadProduct = tool.type === "software" || tool.type === "ai_skill" || tool.type === "ai_workflow" || tool.type === "ai_model" || tool.type === "comfyui_workflow";
   const usesPaidAccess = !isDownloadProduct || tool.isDownloadPaid;
   if (usesPaidAccess && activeSpecs.length) {
     return activeSpecs.map((spec, index) => ({
@@ -164,7 +166,9 @@ function buildAccurateDescription(
     if (tool.type === "ai_skill") {
       return `${name} is currently a paid AI Skill. Review supported agents, package access, and setup notes before purchase.`;
     }
-    return `${name} is currently a paid AI software app. Review the available download options, delivery notes, and system requirements before purchase.`;
+    return tool.type === "comfyui_workflow"
+      ? `${name} is currently a paid ComfyUI workflow. Review the workflow file, node dependencies, model requirements, and delivery notes before purchase.`
+      : `${name} is currently a paid AI software app. Review the available download options, delivery notes, and system requirements before purchase.`;
   }
 
   if (tool.type === "ai_model") {
@@ -179,7 +183,9 @@ function buildAccurateDescription(
   if (tool.type === "ai_skill") {
     return `${name} 当前为付费 AI Skill，请在购买前核对支持智能体、ZIP 交付包和安装说明。`;
   }
-  return `${name} 当前为付费 AI 软件，请在购买前核对下载方案、交付说明和系统要求。`;
+  return tool.type === "comfyui_workflow"
+    ? `${name} 当前为付费 ComfyUI 工作流，请在购买前核对工作流文件、节点依赖、模型要求和交付说明。`
+    : `${name} 当前为付费 AI 软件，请在购买前核对下载方案、交付说明和系统要求。`;
 }
 
 function buildDeliveryCopy(
@@ -283,7 +289,7 @@ export async function loadPublicPricingCatalogTools(): Promise<
   return prisma.tool.findMany({
     where: {
       status: "published",
-      type: { in: ["software", "online", "skill_learning", "ai_skill", "ai_workflow", "ai_model"] },
+      type: { in: ["software", "online", "skill_learning", "ai_skill", "ai_workflow", "ai_model", "comfyui_workflow"] },
     },
     select: {
       slug: true,

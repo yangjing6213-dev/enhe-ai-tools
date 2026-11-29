@@ -24,6 +24,15 @@ describe("getToolPublishIssues", () => {
     expect(getToolPublishIssues({ ...baseTool, downloadFileId: null, downloadFile: null, downloadFileUrl: "https://example.com/app.zip" })).not.toContain("未填写下载链接");
   });
 
+  it("requires a workflow package or delivery link before publishing a ComfyUI workflow", () => {
+    expect(getToolPublishIssues({
+      ...baseTool,
+      type: "comfyui_workflow",
+      downloadFileId: null,
+      downloadFile: null,
+    })).toContain("未填写下载链接");
+  });
+
   it("does not require account services to configure an online URL", () => {
     expect(getToolPublishIssues({ ...baseTool, type: "online", downloadFileId: null, onlineUrl: null })).not.toContain("未配置在线地址");
   });

@@ -1,8 +1,9 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   publicDiscoveryRoutes,
+  machineReadableResources,
   renderLlmsImportantPages,
   renderLlmsMachineReadableResources,
   renderOkfCanonicalSections,
@@ -77,20 +78,42 @@ describe("public discovery manifest", () => {
     expect(renderedSignals).not.toMatch(/build-your-own-x|ai-topics|product-demos/);
   });
 
-  it("describes the Chinese and English workflow directories in llms.txt", () => {
-    expect(publicDiscoveryRoutes.find((route) => route.path === "/ai-workflows")?.llmsLabel).toBeTruthy();
-    expect(publicDiscoveryRoutes.find((route) => route.path === "/en/ai-workflows")?.llmsLabel).toBeTruthy();
-    expect(renderLlmsImportantPages()).toContain("https://www.enhe-tech.com.cn/ai-workflows");
-    expect(renderLlmsImportantPages()).toContain("https://www.enhe-tech.com.cn/en/ai-workflows");
+  it("describes the ComfyUI workflow catalog and the empty project directory", () => {
+    expect(publicDiscoveryRoutes.find((route) => route.path === "/comfyui-workflows")?.llmsLabel).toBeTruthy();
+    expect(publicDiscoveryRoutes.find((route) => route.path === "/en/comfyui-workflows")?.llmsLabel).toBeTruthy();
+    expect(publicDiscoveryRoutes.find((route) => route.path === "/projects-resources")?.llmsLabel).toBeTruthy();
+    expect(renderLlmsImportantPages()).toContain("https://www.enhe-tech.com.cn/comfyui-workflows");
+    expect(renderLlmsImportantPages()).toContain("https://www.enhe-tech.com.cn/en/comfyui-workflows");
   });
 
-  it("distinguishes the free web prompt library from the paid desktop product", () => {
-    const webLibrary = publicDiscoveryRoutes.find(
-      (route) => route.path === "/skill-learning/ai-prompt-management",
-    );
-
-    expect(webLibrary?.llmsLabel).toBe("AI Prompt Library");
-    expect(webLibrary?.okfLabel).toBe("AI Prompt Library");
+  it("removes the prompt library route and machine-readable dataset from public discovery", () => {
+    expect(publicDiscoveryRoutes.some((route) => route.path.includes("ai-prompt-management"))).toBe(false);
+    expect(machineReadableResources.some((resource) => resource.path.includes("ai-prompt-management"))).toBe(false);
+    expect(read("public/llms.txt")).not.toMatch(/AI Prompt Library|ai-prompt-management/);
+    expect(read("public/okf/index.md")).not.toMatch(/AI Prompt Library|ai-prompt-management/);
+    expect(read("public/okf/skill-learning/index.md")).not.toMatch(/AI Prompt Library|ai-prompt-management/);
+    expect(JSON.parse(read("package.json")).scripts).not.toHaveProperty("sync:ai-prompts");
+    for (const path of [
+      "src/app/(zh-public)/skill-learning/ai-prompt-management/page.tsx",
+      "src/app/en/skill-learning/ai-prompt-management/page.tsx",
+      "src/app/skill-learning/ai-prompt-management/page-shell.tsx",
+      "src/components/ai-prompt-management-workbench.tsx",
+      "src/lib/ai-prompt-management.ts",
+      "src/data/ai-prompt-management-manifest.ts",
+      "src/lib/ai-prompt-management-source.test.ts",
+      "src/lib/ai-prompt-management-sharing.test.tsx",
+      "scripts/sync-ai-prompt-management-data.ts",
+      "scripts/lib/ai-prompt-editorial-overrides.json",
+      "public/data/ai-prompt-management/zh.json",
+      "public/data/ai-prompt-management/en.json",
+      "public/okf/ai-prompt-management/index.md",
+      "public/redesign/software/prompt-management.png",
+      "docs/enhe-redesign/phase-1a/prototype/assets/product-media/prompt-management.png",
+      "public/images/naming-20261121/ai-prompt.webp",
+      "public/uploads/1784128582916-tool-cover-ai-prompt-ai-prompt-management-enhe-cover-bilingual-v2.png",
+    ]) {
+      expect(existsSync(join(process.cwd(), path)), path).toBe(false);
+    }
   });
 
   it("retains code-level contextual inbound links without claiming production crawl state", () => {

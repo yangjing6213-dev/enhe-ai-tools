@@ -14,9 +14,13 @@ describe("AI Skill helpers", () => {
         "openclaw",
         "Claude Code",
         "Codex",
+        "ComfyUI",
+        "ollama",
+        "LocModel",
+        "LM Studio",
         "unknown-agent",
       ]),
-    ).toEqual(["Codex", "OpenClaw", "Claude Code"]);
+    ).toEqual(["Codex", "OpenClaw", "Claude Code", "ComfyUI", "Ollama", "LocModel", "LM Studio"]);
   });
 
   it("accepts a ZIP package from common browser MIME types", () => {

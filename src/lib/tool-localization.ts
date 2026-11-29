@@ -4,7 +4,7 @@ import {
   sanitizeAccountServiceCopy,
 } from "@/lib/seo";
 
-type ToolType = "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model";
+type ToolType = "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model" | "comfyui_workflow";
 
 type LocalizedToolInput = {
   slug: string;
@@ -295,6 +295,7 @@ function getDefaultToolLabel(type: ToolType, locale: Locale) {
     if (type === "ai_skill") return "AI Skill";
     if (type === "ai_workflow") return "AI Workflow";
     if (type === "ai_model") return "Local AI Model";
+    if (type === "comfyui_workflow") return "ComfyUI workflow";
     return "AI Software App";
   }
 
@@ -303,6 +304,7 @@ function getDefaultToolLabel(type: ToolType, locale: Locale) {
   if (type === "ai_skill") return "AI Skill";
   if (type === "ai_workflow") return "AI 工作流";
   if (type === "ai_model") return "本地部署模型";
+  if (type === "comfyui_workflow") return "ComfyUI 工作流";
   return "AI软件应用";
 }
 
@@ -312,6 +314,7 @@ function getEnglishSentenceToolLabel(type: ToolType) {
   if (type === "ai_skill") return "AI Skill";
   if (type === "ai_workflow") return "AI workflow";
   if (type === "ai_model") return "local AI model";
+  if (type === "comfyui_workflow") return "ComfyUI workflow";
   return "AI software app";
 }
 
@@ -1485,7 +1488,7 @@ function buildEnglishTutorialFallback(
 ): LocalizedTutorialInput[] {
   const summary = buildEnglishToolSentence(tool);
   const accessText =
-    tool.type === "software" || tool.type === "ai_skill" || tool.type === "ai_model"
+    tool.type === "software" || tool.type === "ai_skill" || tool.type === "ai_model" || tool.type === "comfyui_workflow"
       ? "Check the version, system requirements, price, and download access before using it in your workflow."
       : tool.type === "skill_learning"
         ? "Check the course scope, purchase status, and lesson access before starting the learning path."

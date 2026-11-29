@@ -38,6 +38,27 @@ function buildRows(count: number) {
 }
 
 describe("production software catalog adapter", () => {
+  it("builds the ComfyUI workflow listing with workflow categories and route", () => {
+    const rows = buildRows(1).map((row) => ({
+      ...row,
+      type: "comfyui_workflow",
+      slug: "workflow-1",
+      category: { name: "文生图" },
+    })) as unknown as PublicSoftwareCatalogRow[];
+    const page = buildSoftwareCatalogPage({
+      rows,
+      locale: "zh",
+      page: 1,
+      catalogType: "comfyui_workflow",
+    });
+
+    expect(page?.items[0]).toMatchObject({
+      type: "comfyui_workflow",
+      categoryId: "text-to-image",
+      detailHref: "/comfyui-workflows/workflow-1",
+    });
+  });
+
   it("uses the separately managed bilingual value proposition instead of the product summary", () => {
     const rows = buildRows(1);
 

@@ -45,11 +45,11 @@ const EXPECTED_COPY = {
       },
       featuredProducts: {
         heading: "精选推荐",
-        description: "三项适合对比浏览的代表性公开产品。",
+        description: "两项适合对比浏览的代表性公开产品。",
       },
       allProducts: {
         heading: "全部AI工具",
-        description: "按分类浏览十二个已冻结的公开产品与课程入口。",
+        description: "按分类浏览十一个已冻结的公开产品与课程入口。",
       },
     },
     actions: {
@@ -71,12 +71,12 @@ const EXPECTED_COPY = {
       },
       featuredProducts: {
         heading: "Featured products",
-        description: "Three public products chosen for side-by-side browsing.",
+        description: "Two public products chosen for side-by-side browsing.",
       },
       allProducts: {
         heading: "All products",
         description:
-          "Browse the full set of twelve frozen public products and course entries.",
+          "Browse the full set of eleven frozen public products and course entries.",
       },
     },
     actions: {
@@ -207,25 +207,6 @@ const EXPECTED_PRODUCTS = [
     ),
   },
   {
-    id: "prompt-management",
-    categoryId: "efficiency",
-    name: localized("AI提示词库桌面版", "AI Prompt Library | Desktop Edition"),
-    description: localized(
-      "搜索与管理可复用的中英文提示词。",
-      "Search and manage reusable bilingual prompts.",
-    ),
-    price: localized("¥1.00", "¥1.00"),
-    detailHref: localized(
-      "/software/ai-prompt-management-system-418-bilingual-prompts-for-writing-seo-and-ai-creation",
-      "/en/software/ai-prompt-management-system-418-bilingual-prompts-for-writing-seo-and-ai-creation",
-    ),
-    media: media(
-      "/redesign/software/prompt-management.png",
-      "AI提示词库桌面版公开产品封面",
-      "Public cover for AI Prompt Library Desktop Edition",
-    ),
-  },
-  {
     id: "codex-switcher",
     categoryId: "efficiency",
     name: localized("Codex智能切换助手", "Codex Provider Switcher"),
@@ -324,11 +305,6 @@ const EXPECTED_PRODUCTS = [
 
 const APPROVED_MEDIA_MANIFEST = [
   {
-    source: "docs/enhe-redesign/phase-1a/prototype/assets/product-media/prompt-management.png",
-    destination: "public/redesign/software/prompt-management.png",
-    sha256: "CFFDF018E7A010F3B4C39A396BCA7068FBD56F3A106E5BB52656CDD3B41B3D8B",
-  },
-  {
     source: "docs/enhe-redesign/phase-1a/prototype/assets/product-media/chat-screenshot.png",
     destination: "public/redesign/software/chat-screenshot.png",
     sha256: "D9610AA949B140C3FFAD037F0CB5915A0D48FE00CF8F22266CBEABBB487269C7",
@@ -353,14 +329,13 @@ describe("AI tools candidate data", () => {
     ]);
     expect(FEATURED_PRODUCT_IDS).toEqual([
       "faceswap-studio",
-      "prompt-management",
       "high-frequency-prompts",
     ]);
   });
 
-  it("keeps the exact frozen bilingual product contract for all twelve records", () => {
-    expect(SOFTWARE_PRODUCTS).toHaveLength(12);
-    expect(new Set(SOFTWARE_PRODUCTS.map((product) => product.id)).size).toBe(12);
+  it("keeps the exact frozen bilingual product contract for all eleven records", () => {
+    expect(SOFTWARE_PRODUCTS).toHaveLength(11);
+    expect(new Set(SOFTWARE_PRODUCTS.map((product) => product.id)).size).toBe(11);
     expect(SOFTWARE_PRODUCTS).toEqual(EXPECTED_PRODUCTS);
   });
 

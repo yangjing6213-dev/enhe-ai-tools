@@ -31,8 +31,12 @@ export async function assertDownloadAccess(toolId: string, anonymousVisitorKey?:
     where: { id: toolId },
     include: { downloadFile: true, priceSpecs: { where: { status: "active" } }, aiWorkflowCandidate: true }
   });
-  if (!tool || tool.status !== "published") throw new Error("工具不存在或未发布");
+  if (!tool) throw new Error("工具不存在或未发布");
   const isAiWorkflow = tool.type === "ai_workflow";
+  const downloadPrice = isAiWorkflow ? Number(tool.downloadPrice) : getPrimaryToolPrice(tool.priceSpecs, tool.downloadPrice);
+  const isPaid = tool.isDownloadPaid && downloadPrice > 0;
+  const hasOfflinePurchaseAccess = tool.status === "offline" && tool.type === "software" && isPaid && Boolean(user);
+  if (tool.status !== "published" && !hasOfflinePurchaseAccess) throw new Error("工具不存在或未发布");
   if (isAiWorkflow && (tool.priceSpecs.length > 0 || !isAiWorkflowPurchaseReady({
     candidateStatus: tool.aiWorkflowCandidate?.status ?? "",
     candidateFileId: tool.aiWorkflowCandidate?.fileId ?? null,
@@ -42,8 +46,6 @@ export async function assertDownloadAccess(toolId: string, anonymousVisitorKey?:
     priceDecision: tool.aiWorkflowCandidate?.priceDecision ?? null,
     confirmedPrice: Number(tool.aiWorkflowCandidate?.confirmedPrice ?? 0),
   }))) throw new Error("AI 工作流尚未完成价格确认或交付版本归档");
-  const downloadPrice = isAiWorkflow ? Number(tool.downloadPrice) : getPrimaryToolPrice(tool.priceSpecs, tool.downloadPrice);
-  const isPaid = tool.isDownloadPaid && downloadPrice > 0;
   const countedOnPayment = isPaid || ((tool.type === "online" || tool.type === "skill_learning") && downloadPrice > 0);
   if (!user && !(isAiWorkflow && !isPaid)) redirect("/login");
 

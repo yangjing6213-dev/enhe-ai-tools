@@ -56,7 +56,7 @@ describe("AI tools candidate catalog", () => {
     expect(renderResponse.cookies.get("enhe_locale")?.value).toBe("en");
   });
 
-  it("keeps one H1, three ordered sections, and the exact 4/3/12 preview section contract", () => {
+  it("keeps one H1, three ordered sections, and the exact 4/2/11 preview section contract", () => {
     const catalog = readCandidate("components/redesign/software/EnheRedesignSoftwareCatalog.tsx");
     const previewCatalog = readCandidate(
       "components/redesign/software/EnheRedesignSoftwarePreviewCatalog.tsx",
@@ -83,8 +83,8 @@ describe("AI tools candidate catalog", () => {
     expect(previewCatalog).toContain("FEATURED_PRODUCT_IDS");
     expect(previewCatalog).toContain("SOFTWARE_PRODUCTS");
     expect(NEW_RELEASE_IDS).toHaveLength(4);
-    expect(FEATURED_PRODUCT_IDS).toHaveLength(3);
-    expect(SOFTWARE_PRODUCTS).toHaveLength(12);
+    expect(FEATURED_PRODUCT_IDS).toHaveLength(2);
+    expect(SOFTWARE_PRODUCTS).toHaveLength(11);
   });
 
   it("renders the frozen bilingual product links without production mutations or external media fields", () => {
@@ -128,7 +128,7 @@ describe("AI tools candidate catalog", () => {
     expect(loadMore).toMatch(/SOFTWARE_CATALOG_VISIBILITY_EVENT|software-catalog:visibility-change/);
   });
 
-  it("keeps three all-product cards hidden at first and preserves the crawlable page-two link", () => {
+  it("keeps two all-product cards hidden at first and preserves the crawlable page-two link", () => {
     const catalog = readCandidate("components/redesign/software/EnheRedesignSoftwareCatalog.tsx");
     const selector = readCandidate(
       "components/redesign/software/EnheRedesignSoftwareCategorySelector.tsx",
@@ -149,7 +149,7 @@ describe("AI tools candidate catalog", () => {
     expect(selector).not.toContain("export const INITIAL_VISIBLE_ALL_PRODUCTS");
     expect(catalog).toContain('href="?page=2"');
     expect(catalog).toContain('rel="next"');
-    expect(SOFTWARE_PRODUCTS.slice(9)).toHaveLength(3);
+    expect(SOFTWARE_PRODUCTS.slice(9)).toHaveLength(2);
   });
 
   it("routes category changes and load-more through the shared visibility event after state is reflected", () => {

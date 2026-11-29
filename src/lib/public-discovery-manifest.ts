@@ -51,11 +51,15 @@ export const publicDiscoveryRoutes: readonly PublicDiscoveryRoute[] = [
   {
     path: "/ai-skills",
     lastModified: "2026-07-30T00:00:00.000Z",
-    llmsLabel: "AI Skill Packs",
+    llmsLabel: "AI Skills",
   },
   { path: "/en/ai-skills", lastModified: "2026-07-30T00:00:00.000Z" },
-  { path: "/ai-workflows", lastModified: "2026-10-22T00:00:00.000Z", llmsLabel: "Projects & Resources" },
-  { path: "/en/ai-workflows", lastModified: "2026-10-22T00:00:00.000Z", llmsLabel: "Projects & Resources (English)" },
+  { path: "/ai-workflows", lastModified: "2026-10-22T00:00:00.000Z", llmsLabel: "AI workflow projects" },
+  { path: "/en/ai-workflows", lastModified: "2026-10-22T00:00:00.000Z", llmsLabel: "AI workflow projects (English)" },
+  { path: "/comfyui-workflows", llmsLabel: "ComfyUI AI workflows" },
+  { path: "/en/comfyui-workflows", llmsLabel: "ComfyUI AI workflows (English)" },
+  { path: "/projects-resources", llmsLabel: "Projects & Resources" },
+  { path: "/en/projects-resources", llmsLabel: "Projects & Resources (English)" },
   {
     path: "/online-tools/seo-geo-audit",
     lastModified: "2026-07-26T00:00:00.000Z",
@@ -81,18 +85,6 @@ export const publicDiscoveryRoutes: readonly PublicDiscoveryRoute[] = [
     okfLabel: "AI skill courses",
   },
   { path: "/en/skill-learning", lastModified: "2026-06-17T00:00:00.000Z" },
-  {
-    path: "/skill-learning/ai-prompt-management",
-    lastModified: "2026-07-15T00:00:00.000Z",
-    llmsLabel: "AI Prompt Library",
-    okfFile: "./ai-prompt-management/index.md",
-    okfLabel: "AI Prompt Library",
-  },
-  {
-    path: "/en/skill-learning/ai-prompt-management",
-    lastModified: "2026-07-15T00:00:00.000Z",
-    llmsLabel: "English AI Prompt Library",
-  },
   { path: "/product-paths/work-efficiency", lastModified: "2026-07-04T00:00:00.000Z" },
   { path: "/en/product-paths/work-efficiency", lastModified: "2026-07-04T00:00:00.000Z" },
   { path: "/product-paths/media-generation", lastModified: "2026-07-04T00:00:00.000Z" },
@@ -143,9 +135,6 @@ export const machineReadableResources: readonly MachineReadableResource[] = [
   { label: "AI software concept page", path: "/okf/software/index.md" },
   { label: "AI account service knowledge bundle", path: "/okf/account-services/index.md" },
   { label: "AI skill learning knowledge bundle", path: "/okf/skill-learning/index.md" },
-  { label: "AI Prompt Library knowledge bundle", path: "/okf/ai-prompt-management/index.md" },
-  { label: "Chinese AI prompt data", path: "/data/ai-prompt-management/zh.json" },
-  { label: "English AI prompt data", path: "/data/ai-prompt-management/en.json" },
 ] as const;
 
 function absolutePublicUrl(path: string) {

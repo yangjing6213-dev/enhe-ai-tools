@@ -131,9 +131,10 @@ describe("admin tool editor source", () => {
     const editor = readFileSync(join(process.cwd(), "src/app/admin/tool-admin-list.tsx"), "utf8");
     const actions = readFileSync(join(process.cwd(), "src/app/admin/actions.ts"), "utf8");
 
-    expect(editor).toContain("{isAiSkill || type === \"software\" || isAiModel ? (");
+    expect(editor).toContain("{isAiSkill || type === \"software\" || isAiModel || isComfyUiWorkflow ? (");
+    expect(editor).toContain('type === "software" || isAiModel || isAiSkill || isComfyUiWorkflow ? (');
     expect(editor).toContain('name="supportedAgents" type="checkbox"');
-    expect(editor).toContain("选中后会在产品详情页显示对应图标");
-    expect(actions).toContain('type === "software" || type === "ai_skill" || type === "ai_workflow" || type === "ai_model" ? normalizeSupportedAgents');
+    expect(editor).toContain("选中后会在产品详情页显示。");
+    expect(actions).toContain('type === "software" || type === "ai_skill" || type === "ai_workflow" || type === "ai_model" || type === "comfyui_workflow" ? normalizeSupportedAgents');
   });
 });

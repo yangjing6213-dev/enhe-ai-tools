@@ -92,7 +92,7 @@ export function resolveToolDetailSchemaPrice({
   isDownloadPaid,
   servicePrice,
 }: {
-  toolType: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model";
+  toolType: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model" | "comfyui_workflow";
   isDownloadPaid: boolean;
   servicePrice: number;
 }) {
@@ -104,7 +104,7 @@ export function resolveToolDetailSchemaPrice({
   ) {
     return 0;
   }
-  if ((toolType === "software" || toolType === "ai_skill" || toolType === "ai_model") && !isDownloadPaid) return 0;
+  if ((toolType === "software" || toolType === "ai_skill" || toolType === "ai_model" || toolType === "comfyui_workflow") && !isDownloadPaid) return 0;
   return null;
 }
 
@@ -130,6 +130,8 @@ export async function generateToolDetailPageMetadata(
     ? "ai_skill"
     : routeBasePath === "/ai-workflows"
       ? "ai_workflow"
+      : routeBasePath === "/comfyui-workflows"
+        ? "comfyui_workflow"
       : routeBasePath === "/skill-learning"
         ? "skill_learning"
         : routeBasePath === "/account-services"
@@ -246,7 +248,7 @@ export async function ToolDetailPageShell({
 }: {
   slug: string;
   forceLocale: Locale;
-  expectedType?: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model";
+  expectedType?: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model" | "comfyui_workflow";
 }) {
   if (!process.env.DATABASE_URL?.trim()) notFound();
 
@@ -292,15 +294,15 @@ export async function ToolDetailPageShell({
     permanentRedirect(buildCanonicalToolPath(tool, forceLocale));
   }
 
-  const productCreator = tool.type === "software" || tool.type === "ai_skill" || tool.type === "ai_model" ? tool.creator : null;
+  const productCreator = tool.type === "software" || tool.type === "ai_skill" || tool.type === "ai_model" || tool.type === "comfyui_workflow" ? tool.creator : null;
   const creatorProfile = productCreator
     ? await (async () => {
         const [productCount, latestProducts, rating, avatarSrc] = await Promise.all([
           prisma.tool.count({
-            where: { creatorId: productCreator.id, type: { in: ["software", "ai_skill", "ai_model"] }, status: "published" },
+            where: { creatorId: productCreator.id, type: { in: ["software", "ai_skill", "ai_model", "comfyui_workflow"] }, status: "published" },
           }),
           prisma.tool.findMany({
-            where: { creatorId: productCreator.id, type: { in: ["software", "ai_skill", "ai_model"] }, status: "published" },
+            where: { creatorId: productCreator.id, type: { in: ["software", "ai_skill", "ai_model", "comfyui_workflow"] }, status: "published" },
             orderBy: { createdAt: "desc" },
             take: 5,
             select: { id: true, slug: true, name: true, englishName: true, type: true },
@@ -309,7 +311,7 @@ export async function ToolDetailPageShell({
             where: {
               status: "approved",
               rating: { not: null },
-              tool: { is: { creatorId: productCreator.id, type: { in: ["software", "ai_skill", "ai_model"] }, status: "published" } },
+              tool: { is: { creatorId: productCreator.id, type: { in: ["software", "ai_skill", "ai_model", "comfyui_workflow"] }, status: "published" } },
             },
             _avg: { rating: true },
             _count: { _all: true },
@@ -350,6 +352,7 @@ export async function ToolDetailPageShell({
     ai_model: forceLocale === "en" ? "Local AI Model" : "本地部署模型",
     skill_learning: td.skillLearning,
     ai_workflow: forceLocale === "en" ? "Project" : "项目",
+    comfyui_workflow: forceLocale === "en" ? "ComfyUI Workflow" : "ComfyUI 工作流",
     online: td.online,
   }[tool.type];
   const categoryAndType = new Set([localizedCategoryName ?? td.uncategorized, typeLabel]);
@@ -390,7 +393,7 @@ export async function ToolDetailPageShell({
   const visibleChangelogs = tool.changelogs;
   const visibleUsageSteps = normalizeToolUsageSteps(tool.usageSteps);
   const hasHowToDelivery =
-    (tool.type === "software" || tool.type === "ai_workflow" || tool.type === "ai_model") &&
+    (tool.type === "software" || tool.type === "ai_workflow" || tool.type === "ai_model" || tool.type === "comfyui_workflow") &&
     tool.deliveryMode === "how_to" &&
     visibleUsageSteps.length > 0 &&
     Boolean(tool.installPrompt?.trim());
@@ -419,7 +422,7 @@ export async function ToolDetailPageShell({
   const isAiSkill = tool.type === "ai_skill";
   const workflowLinkOnly = isAiWorkflow && Boolean(tool.aiWorkflowCandidate) && workflowDeliveryMode === "repository_link";
   const workflowPackageAwaitingReview = isAiWorkflow && tool.aiWorkflowCandidate?.status === "pending_pricing" && Boolean(tool.aiWorkflowCandidate.fileId) && tool.aiWorkflowCandidate.fileId === tool.downloadFileId;
-  const isDownloadProduct = tool.type === "software" || isAiSkill || isAiWorkflow || tool.type === "ai_model";
+  const isDownloadProduct = tool.type === "software" || isAiSkill || isAiWorkflow || tool.type === "ai_model" || tool.type === "comfyui_workflow";
   const activePriceSpecs = tool.priceSpecs.filter(
     (spec) => Number(spec.price) > 0,
   );
@@ -446,7 +449,7 @@ export async function ToolDetailPageShell({
     (metric) => metric.type === "usage",
   );
   const paidSoftware =
-    (tool.type === "software" || tool.type === "ai_model") && tool.isDownloadPaid && servicePrice > 0;
+    (tool.type === "software" || tool.type === "ai_model" || tool.type === "comfyui_workflow") && tool.isDownloadPaid && servicePrice > 0;
   const paidAiSkill = isAiSkill && tool.isDownloadPaid && servicePrice > 0;
   const paidAiWorkflow = isAiWorkflow && tool.isDownloadPaid && servicePrice > 0;
   const paidDownloadProduct = paidSoftware || paidAiSkill || paidAiWorkflow;
@@ -674,6 +677,8 @@ export async function ToolDetailPageShell({
   const baseListingPath =
     tool.type === "ai_model"
       ? buildLocalePath("/ai-models", forceLocale)
+      : tool.type === "comfyui_workflow"
+        ? buildLocalePath("/comfyui-workflows", forceLocale)
       : tool.type === "software"
       ? buildLocalePath("/software", forceLocale)
       : tool.type === "ai_workflow"
@@ -691,6 +696,8 @@ export async function ToolDetailPageShell({
         name:
           tool.type === "ai_model"
             ? forceLocale === "en" ? "Local AI Models" : "本地部署 AI 模型"
+            : tool.type === "comfyui_workflow"
+              ? forceLocale === "en" ? "ComfyUI Workflows" : "ComfyUI 工作流"
             : tool.type === "software"
             ? t.listing.softwareTitle
             : tool.type === "ai_workflow"
@@ -896,6 +903,8 @@ export async function ToolDetailPageShell({
                     ? forceLocale === "en" ? "Paid course" : "付费课程"
                     : tool.type === "ai_model" && tool.isDownloadPaid
                       ? forceLocale === "en" ? "Paid local model" : "付费本地模型"
+                    : tool.type === "comfyui_workflow" && tool.isDownloadPaid
+                      ? forceLocale === "en" ? "Paid ComfyUI workflow" : "付费 ComfyUI 工作流"
                     : tool.type === "software" && tool.isDownloadPaid
                       ? forceLocale === "en" ? "Paid software" : "收费软件"
                       : paidAiSkill

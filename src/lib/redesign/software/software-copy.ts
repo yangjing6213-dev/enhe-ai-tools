@@ -39,11 +39,11 @@ export const SOFTWARE_COPY: Record<RedesignLocale, SoftwareCopy> = {
       },
       featuredProducts: {
         heading: "精选推荐",
-        description: "三项适合对比浏览的代表性公开产品。",
+        description: "两项适合对比浏览的代表性公开产品。",
       },
       allProducts: {
         heading: "全部AI工具",
-        description: "按分类浏览十二个已冻结的公开产品与课程入口。",
+        description: "按分类浏览十一个已冻结的公开产品与课程入口。",
       },
     },
     actions: {
@@ -64,11 +64,11 @@ export const SOFTWARE_COPY: Record<RedesignLocale, SoftwareCopy> = {
       },
       featuredProducts: {
         heading: "Featured products",
-        description: "Three public products chosen for side-by-side browsing.",
+        description: "Two public products chosen for side-by-side browsing.",
       },
       allProducts: {
         heading: "All products",
-        description: "Browse the full set of twelve frozen public products and course entries.",
+        description: "Browse the full set of eleven frozen public products and course entries.",
       },
     },
     actions: {
@@ -101,6 +101,33 @@ export const AI_MODEL_COPY: Record<RedesignLocale, SoftwareCopy> = {
       newReleases: { heading: "Recent additions", description: "Recently listed models for local deployment." },
       featuredProducts: { heading: "Featured models", description: "Explore selected local deployment models listed on ENHE AI." },
       allProducts: { heading: "All local deployment models", description: "Filter by model family and open a card for deployment details." },
+    },
+    actions: SOFTWARE_COPY.en.actions,
+  },
+};
+
+export const AI_WORKFLOW_COPY: Record<RedesignLocale, SoftwareCopy> = {
+  zh: {
+    page: {
+      h1: "ComfyUI AI 工作流",
+      intro: "查找可在 ComfyUI 中使用的图像、视频、对话与多模态工作流。查看节点依赖、模型要求、输入示例和运行说明，再下载或按步骤配置。",
+    },
+    sections: {
+      newReleases: { heading: "最新工作流", description: "最近发布的 ComfyUI 工作流。" },
+      featuredProducts: { heading: "精选工作流", description: "按生成任务浏览经过整理的工作流。" },
+      allProducts: { heading: "全部 AI 工作流", description: "从分类筛选 ComfyUI 工作流，并在详情页查看依赖与配置方式。" },
+    },
+    actions: SOFTWARE_COPY.zh.actions,
+  },
+  en: {
+    page: {
+      h1: "ComfyUI AI workflows",
+      intro: "Find ComfyUI workflows for images, video, chat, and multimodal tasks. Review node dependencies, model requirements, input examples, and setup notes before downloading or configuring a workflow.",
+    },
+    sections: {
+      newReleases: { heading: "New workflows", description: "Recently published ComfyUI workflows." },
+      featuredProducts: { heading: "Featured workflows", description: "Explore curated workflows by generation task." },
+      allProducts: { heading: "All AI workflows", description: "Filter ComfyUI workflows by task and open a detail page for dependencies and setup." },
     },
     actions: SOFTWARE_COPY.en.actions,
   },

@@ -40,7 +40,7 @@ type ToolMetaDescriptionInput = {
   description?: string | null;
   brand?: string;
   locale?: Locale;
-  type?: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model";
+  type?: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model" | "comfyui_workflow";
   maxLength?: number;
 };
 
@@ -216,8 +216,14 @@ const localizedPublicRoutePatterns = [
   /^\/ai-skills\/.+$/,
   /^\/software$/,
   /^\/software\/.+$/,
+  /^\/ai-models$/,
+  /^\/ai-models\/.+$/,
   /^\/ai-workflows$/,
   /^\/ai-workflows\/.+$/,
+  /^\/comfyui-workflows$/,
+  /^\/comfyui-workflows\/.+$/,
+  /^\/projects-resources$/,
+  /^\/projects-resources\/.+$/,
   /^\/account-services$/,
   /^\/account-services\/.+$/,
   /^\/skill-learning$/,

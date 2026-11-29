@@ -84,4 +84,20 @@ describe("product download counting", () => {
     expect(db.prisma.tool.update).not.toHaveBeenCalled();
     expect(db.prisma.file.update).not.toHaveBeenCalled();
   });
+
+  it("keeps paid downloads available to existing buyers after a software product is taken offline", async () => {
+    db.prisma.tool.findUnique.mockResolvedValue({ ...paidTool, status: "offline" });
+
+    await expect(assertDownloadAccess(paidTool.id)).resolves.toEqual(file);
+    expect(db.prisma.toolPurchase.findUnique).toHaveBeenCalledWith({
+      where: { userId_toolId: { userId: "user-1", toolId: paidTool.id } },
+    });
+  });
+
+  it("does not expose an offline paid product to a visitor without a purchase", async () => {
+    db.prisma.tool.findUnique.mockResolvedValue({ ...paidTool, status: "offline" });
+    db.prisma.toolPurchase.findUnique.mockResolvedValue(null);
+
+    await expect(assertDownloadAccess(paidTool.id)).rejects.toThrow("pay-required");
+  });
 });

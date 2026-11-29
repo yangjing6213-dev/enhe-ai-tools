@@ -74,7 +74,6 @@ describe("shared shadcn site components", () => {
       readSource("src/app/admin/ai-skill-package-upload-field.tsx"),
       readSource("src/app/admin/license-generator/license-generator-panel.tsx"),
       readSource("src/app/admin/manuals/page.tsx"),
-      readSource("src/components/ai-prompt-management-workbench.tsx"),
     ];
 
     for (const source of sources) {

@@ -15,7 +15,7 @@ export function EnheRedesignSoftwareSearch({
   locale: RedesignLocale;
   category?: SoftwareLeafCategoryId;
   initialQuery: string;
-  catalogKind?: "software" | "ai_model";
+  catalogKind?: "software" | "ai_model" | "comfyui_workflow";
 }) {
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
@@ -23,12 +23,15 @@ export function EnheRedesignSoftwareSearch({
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const submittedQueries = useRef(new Set<string>());
   const isModelCatalog = catalogKind === "ai_model";
+  const isWorkflowCatalog = catalogKind === "comfyui_workflow";
   const searchLabel = locale === "en"
-    ? isModelCatalog ? "Search model name or deployment use" : "Search tool name or use case"
-    : isModelCatalog ? "搜索模型名称或部署用途" : "搜索工具名称或用途";
-  const basePath = isModelCatalog
-    ? locale === "en" ? "/en/ai-models" : "/ai-models"
-    : locale === "en" ? "/en/software" : "/software";
+    ? isWorkflowCatalog ? "Search workflow name or generation task" : isModelCatalog ? "Search model name or deployment use" : "Search tool name or use case"
+    : isWorkflowCatalog ? "搜索工作流名称或生成任务" : isModelCatalog ? "搜索模型名称或部署用途" : "搜索工具名称或用途";
+  const basePath = isWorkflowCatalog
+    ? locale === "en" ? "/en/comfyui-workflows" : "/comfyui-workflows"
+    : isModelCatalog
+      ? locale === "en" ? "/en/ai-models" : "/ai-models"
+      : locale === "en" ? "/en/software" : "/software";
 
   useEffect(() => {
     const restoreQuery = () => {

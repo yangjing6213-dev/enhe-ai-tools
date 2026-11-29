@@ -43,6 +43,7 @@ const dynamicListingPaths = new Set([
   "/ai-models",
   "/ai-skills",
   "/ai-workflows",
+  "/comfyui-workflows",
   "/account-services",
   "/skill-learning",
   "/ai-news",

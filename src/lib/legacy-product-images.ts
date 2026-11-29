@@ -1,7 +1,6 @@
 const visualRoot = "/images/products/enhe-visuals";
 
 const legacyProductImageFallbacks: Record<string, string> = {
-  "1784128582916-tool-cover-ai-prompt-ai-prompt-management-enhe-cover-bilingual-v2.png": `${visualRoot}/ai/cover.png`,
   "1784038998590-tool-cover-infinitetalk-ai-chatgpt-image-2026-7-14-20-18-23.png": `${visualRoot}/ai/cover.png`,
   "1783709184244-tool-cover-codex-api-chatgpt-image-2026-7-11-02-42-54.png": `${visualRoot}/chatgpt-codex-dalle/cover.png`,
   "1783007262227-tool-cover-windows-ai-lumios-windows-ai-cover-1672x941.png": `${visualRoot}/lumios-personal-ai-companion/cover.png`,

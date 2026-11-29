@@ -28,9 +28,9 @@ export const HOME_FEATURES: ReadonlyArray<{
 ];
 
 const SKILL_ITEMS = [
-  { zh: "提示词库", en: "Prompt Library", path: "/skill-learning/ai-prompt-management" },
-  { zh: "AI技能包", en: "AI Skill Packs", path: "/ai-skills" },
-  { zh: "项目与资料", en: "Projects & Resources", path: "/ai-workflows" },
+  { zh: "AI Skills", en: "AI Skills", path: "/ai-skills" },
+  { zh: "AI 工作流", en: "AI Workflow", path: "/comfyui-workflows" },
+  { zh: "项目与资料", en: "Projects & Resources", path: "/projects-resources" },
 ];
 const NEWS_ITEMS = [
   { zh: "AI 智能体", en: "AI agents", path: "/ai-news/topics/ai-agent" },

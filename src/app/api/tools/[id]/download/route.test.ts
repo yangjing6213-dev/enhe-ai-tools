@@ -85,6 +85,16 @@ describe("download response preparation analytics", () => {
     expect(mocks.track.mock.calls[1][0].metadata).toMatchObject({ reason: "delivery_mode_instructions" });
   });
 
+  it("does not serve a stale workflow file when a ComfyUI workflow uses how-to delivery", async () => {
+    mocks.tool.mockResolvedValue({ type: "comfyui_workflow", deliveryMode: "how_to" });
+
+    const response = await GET(request(), params);
+
+    expect(response.status).toBe(404);
+    expect(mocks.access).not.toHaveBeenCalled();
+    expect(names()).toEqual(["product_download_requested", "product_download_request_failed"]);
+  });
+
   it("preserves the private local response headers and records only stream preparation", async () => {
     mocks.localPath.mockReturnValue("private-local-path-must-not-log");
     const response = await GET(request(), params);

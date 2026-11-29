@@ -47,17 +47,22 @@ describe("ENHE Phase 2C.1 production wiring", () => {
     expect(readSource("components/redesign/enhe-redesign-footer.tsx")).toContain("<EnheRedesignBrandValue locale={locale} />");
   });
 
-  it("exposes exactly two AI Skill dropdown destinations", () => {
+  it("exposes the AI Skills, ComfyUI workflow, and projects destinations without the retired prompt library", () => {
     const navigation = readSource("components/redesign/navigation.ts");
     const header = readSource("components/redesign/enhe-redesign-header.tsx");
     const menu = readSource("components/redesign/enhe-redesign-mobile-menu.tsx");
 
     expect(navigation).toContain("children:");
-    expect(navigation).toContain("ai-prompt-management");
+    expect(navigation).not.toContain("ai-prompt-management");
+    expect(navigation).toContain("comfyui-workflows");
+    expect(navigation).toContain("projects-resources");
     expect(navigation).toContain('href: "/ai-skills"');
     expect(header).toContain("item.children");
     expect(menu).toContain("item.children");
-    expect(navigation.match(/ai-prompt-management/g)?.length).toBe(2);
+    const featureFolders = readSource("components/redesign/home/EnheRedesignFeatures.tsx");
+    expect(featureFolders).not.toContain("Prompt Library");
+    expect(featureFolders).toContain('path: "/comfyui-workflows"');
+    expect(featureFolders).toContain('path: "/projects-resources"');
   });
 
   it("uses the verified server session snapshot for the admin boundary", () => {

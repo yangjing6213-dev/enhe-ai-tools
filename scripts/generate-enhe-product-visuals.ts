@@ -63,6 +63,15 @@ const typeLabels = {
     scenario: ["明确输入", "分步执行", "检查结果"],
     specTitle: "工作流参数"
   },
+  comfyui_workflow: {
+    label: "COMFYUI WORKFLOW",
+    zh: "ComfyUI 工作流",
+    coverMetric: "可复用",
+    coverMetricLabel: "节点流程",
+    sceneTitle: "ComfyUI 工作台",
+    scenario: ["载入节点", "连接流程", "运行检查"],
+    specTitle: "工作流参数"
+  },
   ai_model: {
     label: "LOCAL MODEL",
     zh: "本地部署模型",

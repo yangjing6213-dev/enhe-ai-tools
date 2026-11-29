@@ -20,14 +20,14 @@ import { resolveAiWorkflowDeliveryMode } from "@/lib/ai-workflows/rules";
 
 const pageCopy = {
   zh: {
-    title: "项目与资料",
-    intro: "按用途查找项目、工具和学习资料，查看运行要求以及获取方式。",
-    description: "查看项目和资料的用途、原始来源、许可说明与可用的下载内容。",
+    title: "AI 工作流",
+    intro: "浏览已审核的自动化 AI 工作流项目，查看来源、运行要求和获取方式。",
+    description: "查看已审核 AI 工作流项目的来源、许可说明、验证结果与可用交付。",
   },
   en: {
-    title: "Projects & Resources",
-    intro: "Browse projects, tools and learning resources by use case. Check requirements and how to access each item.",
-    description: "Explore projects and resources by use case, source, license and available downloads.",
+    title: "AI Workflows",
+    intro: "Browse reviewed automation workflow projects, with source, setup requirements, and delivery details.",
+    description: "Review the source, license, validation, and delivery details of each AI workflow project.",
   },
 } as const;
 

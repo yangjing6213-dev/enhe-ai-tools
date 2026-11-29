@@ -36,13 +36,12 @@ describe("public a11y smoke source contract", () => {
     expect(script).toContain("bodyTextLength");
   });
 
-  it("keeps empty states and prompt cards accessible", () => {
+  it("keeps empty states accessible after removing the prompt library", () => {
     const ui = read("src/components/ui.tsx");
-    const promptWorkbench = read("src/components/ai-prompt-management-workbench.tsx");
 
     expect(ui).toContain('<h2 className="text-lg font-bold text-[var(--marketing-text)]">');
     expect(ui).not.toContain('<h3 className="text-lg font-bold text-[var(--marketing-text)]">');
-    expect(promptWorkbench).toContain('text-xs font-black text-[#0f766e]');
+    expect(read("src/app/projects-resources/page.tsx")).toContain("当前没有公开的项目或资料");
   });
 
   it("keeps public page landmarks explicit without changing indexable content", () => {

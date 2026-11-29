@@ -138,7 +138,7 @@ describe("comment and user profile actions", () => {
     expect(mocks.createComment).not.toHaveBeenCalled();
   });
 
-  it.each(["software", "ai_skill"])("sends a contact message to the %s creator through the notification inbox", async (type) => {
+  it.each(["software", "ai_skill", "ai_model", "comfyui_workflow"])("sends a contact message to the %s creator through the notification inbox", async (type) => {
     mocks.findTool.mockResolvedValue({
       id: "tool-1",
       slug: "example-tool",

@@ -27,7 +27,7 @@ describe("public navigation current-page state", () => {
     const forum = REDESIGN_NAV_ITEMS.zh.find((item) => item.href === "/forum");
     const resources = REDESIGN_NAV_ITEMS.zh.find((item) => item.href === "/ai-skills");
     expect(isCurrentNavigationItem("/forum/topic/example", forum!)).toBe(true);
-    expect(isCurrentNavigationItem("/ai-workflows/example", resources!)).toBe(true);
+    expect(isCurrentNavigationItem("/comfyui-workflows/example", resources!)).toBe(true);
     expect(isCurrentNavigationItem("/about/team", REDESIGN_NAV_ITEMS.zh.at(-1)!)).toBe(true);
     expect(isCurrentNavigationItem("/software", forum!)).toBe(false);
   });
@@ -87,9 +87,13 @@ describe("public navigation current-page state", () => {
       label: "AI资源",
     });
     expect(REDESIGN_NAV_ITEMS.zh.find((item) => item.href === "/ai-skills")?.children)
-      .toContainEqual({ label: "项目与资料", href: "/ai-workflows" });
+      .toContainEqual({ label: "AI 工作流", href: "/comfyui-workflows" });
+    expect(REDESIGN_NAV_ITEMS.zh.find((item) => item.href === "/ai-skills")?.children)
+      .toContainEqual({ label: "项目与资料", href: "/projects-resources" });
     expect(REDESIGN_NAV_ITEMS.en.find((item) => item.href === "/en/ai-skills")?.children)
-      .toContainEqual({ label: "Projects & Resources", href: "/en/ai-workflows" });
+      .toContainEqual({ label: "AI Workflow", href: "/en/comfyui-workflows" });
+    expect(REDESIGN_NAV_ITEMS.en.find((item) => item.href === "/en/ai-skills")?.children)
+      .toContainEqual({ label: "Projects & Resources", href: "/en/projects-resources" });
   });
 
   it("uses distinct AI Resources and AI Community labels without duplicate parent and child names", () => {
@@ -101,8 +105,8 @@ describe("public navigation current-page state", () => {
     const enResources = enResourcesMenu?.children ?? [];
     expect(zhResourcesMenu?.label).toBe("AI资源");
     expect(enResourcesMenu?.label).toBe("AI Resources");
-    expect(zhResources.map((item) => item.label)).toEqual(["提示词库", "AI技能包", "项目与资料", "AI应用场景"]);
-    expect(enResources.map((item) => item.label)).toEqual(["Prompt Library", "AI Skill Packs", "Projects & Resources", "AI Use Cases"]);
+    expect(zhResources.map((item) => item.label)).toEqual(["AI Skills", "AI 工作流", "项目与资料", "AI应用场景"]);
+    expect(enResources.map((item) => item.label)).toEqual(["AI Skills", "AI Workflow", "Projects & Resources", "AI Use Cases"]);
   });
 
   it("allows desktop dropdown content to float without expanding the header", () => {

@@ -40,7 +40,7 @@ beforeEach(() => {
   mocks.orders.mockResolvedValue([]);
   mocks.orderCount.mockResolvedValue(0);
   mocks.notifications.mockResolvedValue([]);
-  mocks.tools.mockImplementation(async ({ where }) => where.OR.some((entry: { type: string }) => entry.type === "ai_skill") ? [skill] : []);
+  mocks.tools.mockImplementation(async ({ where }) => where.OR.some((entry: { type?: { in?: string[] } }) => entry.type?.in?.includes("ai_skill")) ? [skill] : []);
   mocks.recovery.mockResolvedValue({ recoveryEmail: "recovery@example.test", recoveryVerifiedAt: new Date("2026-10-01") });
   mocks.unread.mockResolvedValue(12);
 });

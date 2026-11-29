@@ -137,7 +137,7 @@ describe("AI tools candidate bilingual preview regression", () => {
     assertLocaleSurface("en", renderCatalog("en"));
   });
 
-  it("keeps the exact 4/3/12 section contract, seven filter choices, 9 initial plus 3 hidden cards, and page-two pagination", () => {
+  it("keeps the exact 4/2/11 section contract, seven filter choices, 9 initial plus 2 hidden cards, and page-two pagination", () => {
     const zhHtml = renderCatalog("zh");
     const enHtml = renderCatalog("en");
   const allProductsHtml = enHtml.slice(enHtml.indexOf('data-section="all-products"'));
@@ -145,10 +145,10 @@ describe("AI tools candidate bilingual preview regression", () => {
     const loadMore = readCandidate("components/redesign/software/EnheRedesignSoftwareLoadMore.tsx");
 
     expect(countMatches(enHtml, /data-catalog-card="true" data-category="[^"]+" data-section="new-releases"/g)).toBe(4);
-    expect(countMatches(enHtml, /data-catalog-card="true" data-category="[^"]+" data-section="featured-products"/g)).toBe(3);
-    expect(countMatches(enHtml, /data-catalog-card="true" data-category="[^"]+" data-section="all-products"/g)).toBe(12);
-    expect(countMatches(allProductsHtml, /data-extra-card="true"/g)).toBe(3);
-    expect(countMatches(allProductsHtml, /hidden=""/g)).toBe(3);
+    expect(countMatches(enHtml, /data-catalog-card="true" data-category="[^"]+" data-section="featured-products"/g)).toBe(2);
+    expect(countMatches(enHtml, /data-catalog-card="true" data-category="[^"]+" data-section="all-products"/g)).toBe(11);
+    expect(countMatches(allProductsHtml, /data-extra-card="true"/g)).toBe(2);
+    expect(countMatches(allProductsHtml, /hidden=""/g)).toBe(2);
 
     expect(countMatches(enHtml, /class="redesign-software-category-button"/g)).toBe(7);
     expect(countMatches(zhHtml, /class="redesign-software-category-button"/g)).toBe(7);
@@ -164,8 +164,8 @@ describe("AI tools candidate bilingual preview regression", () => {
     expect(enHtml).toContain('rel="next"');
     expect(enHtml).toContain('data-load-more="true"');
     expect(enHtml).toContain('data-loaded="false"');
-    expect(enHtml).toContain("Showing 9 of 12 products.");
-    expect(zhHtml).toContain("9 / 12");
+    expect(enHtml).toContain("Showing 9 of 11 products.");
+    expect(zhHtml).toContain("9 / 11");
 
     expect(selector).toContain("SOFTWARE_CATALOG_VISIBILITY_EVENT");
     expect(selector).toContain("reconcileSoftwareCatalogVisibility");

@@ -93,8 +93,13 @@ export async function UserCenterPageShell({
     }),
     prisma.tool.findMany({
       where: {
-        status: "published",
-        OR: [{ type: "software" }, { type: "online" }, { type: "skill_learning" }, { type: "ai_skill" }, { type: "ai_workflow" }, { type: "ai_model" }]
+        OR: [
+          {
+            status: "published",
+            type: { in: ["software", "online", "skill_learning", "ai_skill", "ai_workflow", "ai_model", "comfyui_workflow"] },
+          },
+          { purchases: { some: { userId: user.id } } },
+        ],
       },
       orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }]
     }),
@@ -428,16 +433,20 @@ function ToolAccessList({
       {tools.map((tool) => (
         <div key={tool.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
           <div>
-            <Link href={buildCanonicalToolPath(tool, locale)} className="font-semibold text-[var(--marketing-text)] transition hover:text-[var(--marketing-accent)]">
-              {tool.name}
-            </Link>
+            {tool.status && tool.status !== "published" ? (
+              <span className="font-semibold text-[var(--marketing-text)]">{tool.name}</span>
+            ) : (
+              <Link href={buildCanonicalToolPath(tool, locale)} className="font-semibold text-[var(--marketing-text)] transition hover:text-[var(--marketing-accent)]">
+                {tool.name}
+              </Link>
+            )}
             <div className="mt-2 flex flex-wrap gap-2 text-xs text-[var(--marketing-muted)]">
               <span className="user-center-badge rounded-full border px-2 py-1">
                 {tool.isDownloadPaid ? t.userCenter.paidDownloadAccess : t.userCenter.freeAccess}
               </span>
             </div>
           </div>
-          <ToolAccessAction tool={tool} action={action} locale={locale} />
+          <ToolAccessAction tool={tool} action={tool.status && tool.status !== "published" && tool.downloadFileId ? "download" : action} locale={locale} />
         </div>
       ))}
     </div>

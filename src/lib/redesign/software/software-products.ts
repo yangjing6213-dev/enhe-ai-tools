@@ -8,7 +8,6 @@ export type RedesignSoftwareProductId =
   | "ai-voice"
   | "lumi-os"
   | "faceswap-studio"
-  | "prompt-management"
   | "codex-switcher"
   | "transfer-link-qr"
   | "chat-screenshot"
@@ -47,7 +46,6 @@ export const NEW_RELEASE_IDS = [
 
 export const FEATURED_PRODUCT_IDS = [
   "faceswap-studio",
-  "prompt-management",
   "high-frequency-prompts",
 ] as const satisfies ReadonlyArray<RedesignSoftwareProductId>;
 
@@ -188,34 +186,6 @@ export const SOFTWARE_PRODUCTS = [
       alt: {
         zh: "FaceSwap Studio 公开产品封面",
         en: "Public cover for FaceSwap Studio",
-      },
-      ...SHARED_MEDIA_SIZE,
-    },
-  },
-  {
-    id: "prompt-management",
-    categoryId: "efficiency",
-    name: {
-      zh: "AI提示词库桌面版",
-      en: "AI Prompt Library | Desktop Edition",
-    },
-    description: {
-      zh: "搜索与管理可复用的中英文提示词。",
-      en: "Search and manage reusable bilingual prompts.",
-    },
-    price: {
-      zh: "¥1.00",
-      en: "¥1.00",
-    },
-    detailHref: {
-      zh: "/software/ai-prompt-management-system-418-bilingual-prompts-for-writing-seo-and-ai-creation",
-      en: "/en/software/ai-prompt-management-system-418-bilingual-prompts-for-writing-seo-and-ai-creation",
-    },
-    media: {
-      src: "/redesign/software/prompt-management.png",
-      alt: {
-        zh: "AI提示词库桌面版公开产品封面",
-        en: "Public cover for AI Prompt Library Desktop Edition",
       },
       ...SHARED_MEDIA_SIZE,
     },

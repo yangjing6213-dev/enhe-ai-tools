@@ -33,9 +33,10 @@ describe("public navigation and search source contract", () => {
     expect(resources).toBeLessThan(news);
     expect(trends).toBeGreaterThan(resources);
     expect(trends).toBeLessThan(news);
-    expect(header.slice(resources, about)).toContain('label: t.nav.aiSkill');
+    expect(header.slice(resources, about)).toContain('label: locale === "en" ? "AI Skills" : "AI Skills"');
+    expect(header.slice(resources, about)).toContain('label: locale === "en" ? "AI Workflow" : "AI 工作流"');
     expect(header.slice(resources, about)).toContain('label: t.nav.aiTrends');
-    expect(header.slice(0, resources)).not.toContain('label: t.nav.aiSkill');
+    expect(header.slice(0, resources)).not.toContain('label: locale === "en" ? "AI Skills" : "AI Skills"');
     expect(header.slice(0, resources)).not.toContain('label: t.nav.aiTrends');
     expect(about).toBeLessThan(search);
     expect(header).toContain('href: buildLocalePath("/about", locale)');

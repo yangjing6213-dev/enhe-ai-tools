@@ -29,6 +29,7 @@ export type PublicSearchResultType =
   | "ai_skill"
   | "ai_workflow"
   | "ai_model"
+  | "comfyui_workflow"
   | "news"
   | "trend"
   | "tutorial"
@@ -44,8 +45,8 @@ export type PublicSearchResult = {
 
 export function mapPublicToolSearchType(
   type: string,
-): Extract<PublicSearchResultType, "tool" | "software" | "online" | "ai_skill" | "ai_workflow" | "ai_model"> {
-  if (type === "software" || type === "online" || type === "ai_skill" || type === "ai_workflow" || type === "ai_model") {
+): Extract<PublicSearchResultType, "tool" | "software" | "online" | "ai_skill" | "ai_workflow" | "ai_model" | "comfyui_workflow"> {
+  if (type === "software" || type === "online" || type === "ai_skill" || type === "ai_workflow" || type === "ai_model" || type === "comfyui_workflow") {
     return type;
   }
   return "tool";
