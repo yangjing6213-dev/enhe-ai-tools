@@ -40,7 +40,7 @@ type ToolMetaDescriptionInput = {
   description?: string | null;
   brand?: string;
   locale?: Locale;
-  type?: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow";
+  type?: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model";
   maxLength?: number;
 };
 
@@ -756,12 +756,14 @@ function resolveToolTypeLabel(
     if (type === "online") return "AI account service";
     if (type === "skill_learning") return "AI skill course";
     if (type === "ai_skill") return "AI Skill Pack";
+    if (type === "ai_model") return "local AI model";
     return "AI software app";
   }
 
   if (type === "online") return "AI账号服务";
   if (type === "skill_learning") return "AI技能课程";
   if (type === "ai_skill") return "AI技能包";
+  if (type === "ai_model") return "本地部署模型";
   return "AI软件应用";
 }
 

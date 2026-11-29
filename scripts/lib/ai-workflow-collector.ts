@@ -301,12 +301,17 @@ export function getAiWorkflowLinkOnlyFailureReason(error: unknown) {
   return linkOnlyFailureReasons.has(reason) ? reason : null;
 }
 
-export function getAiWorkflowFailureCode(error: unknown): "GITHUB_RATE_LIMIT" | "NETWORK_UNAVAILABLE" | "SANDBOX_UNAVAILABLE" | "ARCHIVE_UPLOAD_FAILED" | "UNKNOWN" {
+export function getAiWorkflowFailureCode(error: unknown): "GITHUB_RATE_LIMIT" | "NETWORK_UNAVAILABLE" | "SANDBOX_UNAVAILABLE" | "ARCHIVE_UPLOAD_FAILED" | "LOCAL_CONFIGURATION_MISSING" | "UNKNOWN" {
   if (!error || typeof error !== "object") return "UNKNOWN";
   const record = error as { code?: unknown; name?: unknown; status?: unknown; message?: unknown; cause?: unknown };
   const code = typeof record.code === "string" ? record.code : "";
   const message = typeof record.message === "string" ? record.message : "";
   if (code === "GITHUB_RATE_LIMIT" || message === "GITHUB_RATE_LIMIT") return "GITHUB_RATE_LIMIT";
+  if (
+    code === "LOCAL_CONFIGURATION_MISSING" ||
+    message === "LOCAL_CONFIGURATION_MISSING" ||
+    /credential CSV|credentials?.{0,40}(?:missing|non-empty|required)|(?:missing|non-empty|required).{0,40}credentials?/i.test(message)
+  ) return "LOCAL_CONFIGURATION_MISSING";
   const errorText = collectAiWorkflowFailureText(error);
   if (/TimeoutError|AbortError|ENOTFOUND|ECONNRESET|ETIMEDOUT|EAI_AGAIN|ECONNREFUSED|EHOSTUNREACH|ENETUNREACH|ECONNABORTED|UND_ERR_(?:CONNECT_TIMEOUT|HEADERS_TIMEOUT|SOCKET)|fetch failed|failed to fetch|socket hang up|NETWORK/i.test(errorText)) return "NETWORK_UNAVAILABLE";
   if (/SANDBOX_UNAVAILABLE/.test(message)) return "SANDBOX_UNAVAILABLE";

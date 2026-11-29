@@ -62,6 +62,15 @@ const typeLabels = {
     sceneTitle: "工作流工作台",
     scenario: ["明确输入", "分步执行", "检查结果"],
     specTitle: "工作流参数"
+  },
+  ai_model: {
+    label: "LOCAL MODEL",
+    zh: "本地部署模型",
+    coverMetric: "本地",
+    coverMetricLabel: "私有环境推理",
+    sceneTitle: "本地模型工作台",
+    scenario: ["检查硬件", "选择模型", "本地部署"],
+    specTitle: "模型参数"
   }
 } as const;
 

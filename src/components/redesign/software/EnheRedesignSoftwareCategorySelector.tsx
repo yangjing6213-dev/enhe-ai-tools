@@ -13,6 +13,7 @@ import {
 import type { RedesignLocale } from "@/components/redesign/types";
 import {
   SOFTWARE_FILTER_CATEGORIES as SOFTWARE_CATEGORIES,
+  type SoftwareCategory,
   type SoftwareCategoryId,
 } from "@/lib/redesign/software/software-categories";
 import {
@@ -89,6 +90,7 @@ export function EnheRedesignSoftwareCategorySelector({
   panelId,
   selectedCategoryId = "all",
   categoryHrefs,
+  categories = SOFTWARE_CATEGORIES,
 }: {
   locale: RedesignLocale;
   rootId: string;
@@ -96,10 +98,11 @@ export function EnheRedesignSoftwareCategorySelector({
   panelId: string;
   selectedCategoryId?: SoftwareCategoryId;
   categoryHrefs?: Partial<Record<SoftwareCategoryId, string>>;
+  categories?: ReadonlyArray<SoftwareCategory>;
 }) {
   const initialSelectedIndex = Math.max(
     0,
-    SOFTWARE_CATEGORIES.findIndex(
+    categories.findIndex(
       (category) => category.id === selectedCategoryId,
     ),
   );
@@ -119,7 +122,7 @@ export function EnheRedesignSoftwareCategorySelector({
   const touchStartYRef = useRef<number | null>(null);
   const closeAfterMotionProfileUpdateRef = useRef(false);
   const usesServerNavigation = Boolean(categoryHrefs);
-  const selectedCategory = SOFTWARE_CATEGORIES[selectedIndex];
+  const selectedCategory = categories[selectedIndex];
   const triggerLabel = useMemo(
     () => selectedCategory.label[locale],
     [locale, selectedCategory],
@@ -153,21 +156,21 @@ export function EnheRedesignSoftwareCategorySelector({
   const moveFocus = useCallback((direction: -1 | 1) => {
     setFocusedIndex((currentIndex) => {
       const nextIndex =
-        (currentIndex + direction + SOFTWARE_CATEGORIES.length) % SOFTWARE_CATEGORIES.length;
+        (currentIndex + direction + categories.length) % categories.length;
 
       categoryButtonRefs.current[nextIndex]?.focus();
       return nextIndex;
     });
-  }, []);
+  }, [categories.length]);
 
   useEffect(() => {
-    const nextIndex = SOFTWARE_CATEGORIES.findIndex(
+    const nextIndex = categories.findIndex(
       (category) => category.id === selectedCategoryId,
     );
     const normalizedIndex = Math.max(0, nextIndex);
     setSelectedIndex(normalizedIndex);
     setFocusedIndex(normalizedIndex);
-  }, [selectedCategoryId]);
+  }, [selectedCategoryId, categories]);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia(MOBILE_CATEGORY_QUERY);
@@ -465,7 +468,7 @@ export function EnheRedesignSoftwareCategorySelector({
           role="group"
           aria-labelledby={triggerId}
         >
-          {SOFTWARE_CATEGORIES.map((category, index) =>
+          {categories.map((category, index) =>
             categoryHrefs?.[category.id] ? (
               <a
                 key={category.id}

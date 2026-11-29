@@ -4,7 +4,7 @@ import {
   sanitizeAccountServiceCopy,
 } from "@/lib/seo";
 
-type ToolType = "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow";
+type ToolType = "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model";
 
 type LocalizedToolInput = {
   slug: string;
@@ -294,6 +294,7 @@ function getDefaultToolLabel(type: ToolType, locale: Locale) {
     if (type === "skill_learning") return "AI Skill Course";
     if (type === "ai_skill") return "AI Skill";
     if (type === "ai_workflow") return "AI Workflow";
+    if (type === "ai_model") return "Local AI Model";
     return "AI Software App";
   }
 
@@ -301,6 +302,7 @@ function getDefaultToolLabel(type: ToolType, locale: Locale) {
   if (type === "skill_learning") return "AI技能课程";
   if (type === "ai_skill") return "AI Skill";
   if (type === "ai_workflow") return "AI 工作流";
+  if (type === "ai_model") return "本地部署模型";
   return "AI软件应用";
 }
 
@@ -309,6 +311,7 @@ function getEnglishSentenceToolLabel(type: ToolType) {
   if (type === "skill_learning") return "AI skill course";
   if (type === "ai_skill") return "AI Skill";
   if (type === "ai_workflow") return "AI workflow";
+  if (type === "ai_model") return "local AI model";
   return "AI software app";
 }
 
@@ -684,6 +687,9 @@ function buildEnglishToolSentence(tool: LocalizedToolInput) {
   if (tool.type === "ai_workflow") {
     return `${localizedTool.primaryName} is an AI workflow entry. Review its source, delivery method, runtime requirements, and verification status before use.`;
   }
+  if (tool.type === "ai_model") {
+    return `${localizedTool.primaryName} is a model for local AI deployment. Review its capabilities, hardware requirements, runtime options, license, and download details before use.`;
+  }
 
   if (primaryIsGeneric && categoryIsGeneric) {
     if (tool.type === "online") {
@@ -960,6 +966,13 @@ function buildEnglishFaqFallback(
     ];
   }
 
+  if (tool.type === "ai_model") {
+    return [
+      { id: "localized-faq-model-capability-en", question: "What can this model do?", answer: summary },
+      { id: "localized-faq-model-deployment-en", question: "What should I check before local deployment?", answer: "Check the model publisher's license, hardware requirements, model format, and supported inference runtime before downloading or deploying it." },
+    ];
+  }
+
   return [
     {
       id: "localized-faq-overview",
@@ -1146,6 +1159,16 @@ function buildGeneratedFaqQuestion(
       ][slot];
     }
 
+    if (tool.type === "ai_model") {
+      return [
+        `What can ${enName} do?`,
+        `How do I download and run ${enName} locally?`,
+        "What hardware and runtime does this model require?",
+        "Which license applies to the model weights and code?",
+        "Which inference tools or runtimes are compatible?",
+      ][slot];
+    }
+
     return [
       `What is this AI account service for?`,
       "How do I access it after purchase?",
@@ -1182,6 +1205,16 @@ function buildGeneratedFaqQuestion(
       `${zhName}适用于哪些 AI 智能体？`,
       "使用前需要确认什么？",
       "遇到获取或使用问题怎么办？",
+    ][slot];
+  }
+
+  if (tool.type === "ai_model") {
+    return [
+      `${zhName}适合完成哪些任务？`,
+      `如何下载并本地运行${zhName}？`,
+      "运行该模型需要什么硬件和软件环境？",
+      "模型权重和代码适用什么许可证？",
+      "该模型兼容哪些推理工具或运行框架？",
     ][slot];
   }
 
@@ -1231,6 +1264,16 @@ function buildGeneratedFaqAnswer(
       ][slot];
     }
 
+    if (tool.type === "ai_model") {
+      return [
+        summary,
+        `Follow the listed access instructions to download ${enName}. Check the model card and license before deploying it locally.`,
+        "Check memory, storage, supported hardware, quantization, and runtime requirements against your own device before downloading.",
+        "Follow the model publisher's official setup instructions and test with non-sensitive data before using the model in a regular workflow.",
+        "Model weights, source code, and third-party runtimes can have separate licenses and requirements. Review each one before use.",
+      ][slot];
+    }
+
     if (tool.type === "ai_skill") {
       return [
         summary,
@@ -1267,6 +1310,16 @@ function buildGeneratedFaqAnswer(
       "请先查看系统要求、版本记录、产品介绍和使用教程，确认软件适合你的设备环境和工作流程。",
       "建议先明确要完成的任务，再按照详情页和教程进行小范围测试，确认输出质量、操作步骤和成本后再用于高频工作。",
       "可以先查看详情页、教程和版本说明；如果仍有问题，可联系 ENHE AI 客服获取下载、安装、使用或更新相关支持。",
+    ][slot];
+  }
+
+  if (tool.type === "ai_model") {
+    return [
+      `${zhName}用于在本地设备或服务器部署 AI 模型。请结合详情页核对模型能力、硬件要求、运行框架和许可范围。`,
+      "请按页面说明获取模型文件和部署资料；下载前核对文件来源、版本和许可证。",
+      "请检查显存或内存、存储空间、支持的硬件、量化版本和推理框架，再确认设备是否满足运行要求。",
+      "建议依据模型发布方的官方说明完成部署，并先使用非敏感数据进行小范围试运行。",
+      "模型权重、源代码和第三方运行框架可能适用不同许可证或要求，请分别核对后再使用。",
     ][slot];
   }
 
@@ -1432,7 +1485,7 @@ function buildEnglishTutorialFallback(
 ): LocalizedTutorialInput[] {
   const summary = buildEnglishToolSentence(tool);
   const accessText =
-    tool.type === "software" || tool.type === "ai_skill"
+    tool.type === "software" || tool.type === "ai_skill" || tool.type === "ai_model"
       ? "Check the version, system requirements, price, and download access before using it in your workflow."
       : tool.type === "skill_learning"
         ? "Check the course scope, purchase status, and lesson access before starting the learning path."

@@ -6,7 +6,7 @@ const root = join(process.cwd(), "src");
 
 function readCandidate(relativePath: string) {
   const path = join(root, relativePath);
-  return existsSync(path) ? readFileSync(path, "utf8") : "";
+  return existsSync(path) ? readFileSync(path, "utf8").replace(/\r\n/g, "\n") : "";
 }
 
 describe("ENHE redesign public shell candidate", () => {
@@ -40,13 +40,14 @@ describe("ENHE redesign public shell candidate", () => {
     const expectedOrder = [
       "首页",
       "AI工具",
+      "AI模型",
       "AI社区",
       "AI资源",
       "提示词库",
       "AI技能包",
       "项目与资料",
-      "AI资讯",
       "AI应用场景",
+      "AI资讯",
       "关于恩禾",
     ];
     let lastIndex = -1;

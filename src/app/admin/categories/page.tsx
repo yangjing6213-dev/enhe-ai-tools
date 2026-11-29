@@ -6,7 +6,7 @@ import { HoldDeleteForm } from "@/components/hold-delete-form";
 export default async function AdminCategoriesPage() {
   const categories = await prisma.toolCategory.findMany({ orderBy: [{ type: "asc" }, { sortOrder: "asc" }] });
   return (
-    <AdminSection title="工具分类管理" intro="分类按 AI软件应用 / AI Skill / AI账号服务 / AI技能学习区分，前台子分类筛选全部来自这里。">
+    <AdminSection title="工具分类管理" intro="分类按 AI软件应用 / 本地部署 AI 模型 / AI Skill / AI账号服务 / AI技能学习区分，前台子分类筛选全部来自这里。">
       <AdminContentShell className="enhe-admin-content-management">
       <div className="enhe-admin-content-toolbar flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-[var(--marketing-muted)]">共 {categories.length} 个分类</p>
@@ -16,6 +16,7 @@ export default async function AdminCategoriesPage() {
         <Field label="类型">
           <select name="type" className={selectClass}>
             <option value="software">AI软件应用</option>
+            <option value="ai_model">本地部署 AI 模型</option>
             <option value="online">AI账号服务</option>
             <option value="skill_learning">AI技能学习</option>
             <option value="ai_skill">AI Skill</option>
@@ -40,6 +41,7 @@ export default async function AdminCategoriesPage() {
               <Field label="类型">
                 <select name="type" defaultValue={category.type} className={selectClass}>
                   <option value="software">AI软件应用</option>
+                  <option value="ai_model">本地部署 AI 模型</option>
                   <option value="online">AI账号服务</option>
             <option value="skill_learning">AI技能学习</option>
                   <option value="ai_skill">AI Skill</option>

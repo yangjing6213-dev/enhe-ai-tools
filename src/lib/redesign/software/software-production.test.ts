@@ -162,6 +162,18 @@ describe("production software catalog adapter", () => {
     );
   });
 
+  it("builds a separate bilingual local-model catalog using the shared product-card data", () => {
+    const rows = buildRows(2).map((row) => ({ ...row, type: "ai_model" as const }));
+    const zh = buildSoftwareCatalogPage({ rows, locale: "zh", page: 1, catalogType: "ai_model" });
+    const en = buildSoftwareCatalogPage({ rows, locale: "en", page: 1, catalogType: "ai_model" });
+
+    expect(zh?.items).toHaveLength(2);
+    expect(zh?.items.every((item) => item.type === "ai_model")).toBe(true);
+    expect(zh?.items[0]?.detailHref).toBe("/ai-models/tool-1");
+    expect(en?.items[0]?.detailHref).toBe("/en/ai-models/tool-1");
+    expect(buildSoftwareCatalogPage({ rows: buildRows(2), locale: "zh", page: 1, catalogType: "ai_model" })?.items).toEqual([]);
+  });
+
   it("exposes real card metadata and omits missing metrics", () => {
     const rows = buildRows(2);
     const page = buildSoftwareCatalogPage({ rows: [{ ...rows[1], downloadCount: 7, usageCount: 2 }], locale: "zh", page: 1 });
@@ -205,8 +217,7 @@ describe("production software catalog adapter", () => {
 
   it("uses downloadPrice fallback only for downloadable product types", () => {
     const base = buildRows(1)[0];
-    const page = buildSoftwareCatalogPage({
-      rows: [
+    const rows: PublicSoftwareCatalogRow[] = [
         {
           ...base,
           id: "online-fallback",
@@ -232,18 +243,25 @@ describe("production software catalog adapter", () => {
           downloadPrice: 19,
           priceSpecs: [],
         },
-      ],
-      locale: "zh",
-      page: 1,
-    });
+        {
+          ...base,
+          id: "model-fallback",
+          slug: "model-fallback",
+          type: "ai_model",
+          isDownloadPaid: true,
+          downloadPrice: 24,
+          priceSpecs: [],
+        },
+      ];
     const prices = Object.fromEntries(
-      page?.items.map((item) => [item.id, item.price]) ?? [],
+      rows.map((row) => [row.id, buildPublicSoftwareCatalogItem(row, "zh").price]),
     );
 
     expect(prices).toMatchObject({
       "online-fallback": "免费",
       "online-spec": "¥8.00",
       "software-fallback": "¥19.00",
+      "model-fallback": "¥24.00",
     });
   });
 

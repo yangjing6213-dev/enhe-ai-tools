@@ -29,15 +29,11 @@ describe("ENHE shared design tokens", () => {
     expect(css).toContain("--font-sans: 'OPPO Sans 4.0'");
   });
 
-  it("uses white text when legacy accent backgrounds are remapped to blue", () => {
+  it("does not retain removed mint accent utility colors", () => {
     const css = readFileSync(resolve(root, "src/app/globals.css"), "utf8");
-    const ruleStart = css.indexOf(".bg-\\[\\#48F5D3\\],\n.bg-\\[\\#7DD3FC\\]");
-    const ruleEnd = css.indexOf("\n}\n\n.has-", ruleStart);
-    const remappedAccentRule = ruleStart >= 0 && ruleEnd > ruleStart ? css.slice(ruleStart, ruleEnd) : "";
 
-    expect(remappedAccentRule).toContain("background: var(--marketing-accent) !important");
-    expect(remappedAccentRule).toContain("color: #ffffff !important");
-    expect(remappedAccentRule).not.toContain("color: #000000");
+    expect(css).not.toContain('[class*="bg-[#48F5D3]"]');
+    expect(css).not.toContain('[class*="bg-[#7DD3FC]"]');
   });
 
   it("keeps the shared homepage blue call-to-action readable", () => {

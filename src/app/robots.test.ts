@@ -21,6 +21,7 @@ describe("public crawler access", () => {
       expect(rule.allow).not.toContain("/api/tool-images");
       expect(rule.allow).toContain("/api/uploads/");
       expect(rule.allow).toContain("/api/ai-workflows/covers/");
+      expect(rule.allow).toContain("/ai-models");
       expect(rule.disallow).toEqual(expect.arrayContaining(["/api", "/admin", "/payment", "/orders"]));
       for (const path of [
         "/api/ai-workflows/covers/ai-workflow-123-demo",

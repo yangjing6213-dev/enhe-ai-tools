@@ -56,14 +56,16 @@ async function SiteHeaderContent({ forceLocale }: { forceLocale?: Locale }) {
       })),
     },
     {
-      label: t.nav.aiSkill,
-      href: buildLocalePath("/ai-skills", locale),
+      label: locale === "en" ? "AI Models" : "AI模型",
+      href: buildLocalePath("/ai-models", locale),
     },
-    { label: t.nav.aiNews, href: buildLocalePath("/ai-news", locale) },
-    { label: t.nav.aiTrends, href: buildLocalePath("/ai-trends", locale) },
     {
-      label: t.nav.skillLearning,
-      href: buildLocalePath("/skill-learning", locale),
+      label: locale === "en" ? "AI Community" : "AI社区",
+      href: buildLocalePath("/forum", locale),
+    },
+    {
+      label: locale === "en" ? "AI Resources" : "AI资源",
+      href: buildLocalePath("/ai-skills", locale),
       children: [
         {
           label: t.nav.skillLearning,
@@ -72,6 +74,16 @@ async function SiteHeaderContent({ forceLocale }: { forceLocale?: Locale }) {
             locale === "en"
               ? "AI workflows, prompts, and practical courses"
               : "AI 工作流、提示词与实战课程",
+        },
+        {
+          label: t.nav.aiSkill,
+          href: buildLocalePath("/ai-skills", locale),
+          description: locale === "en" ? "Browse installable AI Skill packs." : "浏览可安装的 AI 技能包。",
+        },
+        {
+          label: locale === "en" ? "Projects & Resources" : "项目与资料",
+          href: buildLocalePath("/ai-workflows", locale),
+          description: locale === "en" ? "Browse sourced AI projects and delivery notes." : "浏览已收录 AI 项目和交付说明。",
         },
         {
           label: t.nav.onlineTools,
@@ -106,8 +118,14 @@ async function SiteHeaderContent({ forceLocale }: { forceLocale?: Locale }) {
               ? "Free searchable bilingual prompt library"
               : "免费可搜索的中英文提示词库",
         },
+        {
+          label: t.nav.aiTrends,
+          href: buildLocalePath("/ai-trends", locale),
+          description: locale === "en" ? "Explore practical AI use cases." : "探索 AI 应用场景。",
+        },
       ],
     },
+    { label: t.nav.aiNews, href: buildLocalePath("/ai-news", locale) },
     { label: t.nav.about, href: buildLocalePath("/about", locale) },
     {
       label: t.nav.search,

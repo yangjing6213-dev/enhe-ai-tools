@@ -24,7 +24,7 @@ type ToolCardProps = {
     name: string;
     englishName?: string | null;
     slug: string;
-    type: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow";
+    type: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model";
     shortDescription: string;
     valueProposition?: string | null;
     englishValueProposition?: string | null;

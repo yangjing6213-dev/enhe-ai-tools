@@ -57,6 +57,18 @@ describe("public slug helpers", () => {
     expect(buildCanonicalToolPath(tool, "en")).toBe("/en/ai-workflows/meeting-follow-up-flow");
   });
 
+  it("uses ai-models for local model canonical paths", () => {
+    const model = {
+      slug: "qwen-local-32b",
+      name: "Qwen 本地部署模型 32B",
+      englishName: "Qwen Local Deployment Model 32B",
+      type: "ai_model" as const,
+    };
+
+    expect(buildCanonicalToolPath(model, "zh")).toBe("/ai-models/qwen-local-32b");
+    expect(buildCanonicalToolPath(model, "en")).toBe("/en/ai-models/qwen-local-32b");
+  });
+
   it("keeps existing product URLs when product copy titles are updated", () => {
     const renamedProducts = [
       {

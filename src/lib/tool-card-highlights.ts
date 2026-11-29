@@ -26,7 +26,7 @@ export function classifyCourseFormat(lessons: { content: string; imageUrl: strin
 
 type ToolHighlightInput = {
   courseFormat?: CourseFormat;
-  type: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow";
+  type: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model";
   isDownloadPaid?: boolean;
   downloadPrice?: unknown;
   priceSpecs?: { price: unknown; status: ToolPriceSpecStatus }[];
@@ -57,7 +57,7 @@ export function buildToolCardHighlights(tool: ToolHighlightInput, locale: Locale
         : locale === "en" ? "Check delivery details" : "查看获取方式";
     return [locale === "en" ? "AI workflow" : "AI 工作流", delivery];
   }
-  const isDownloadProduct = tool.type === "software" || tool.type === "ai_skill";
+  const isDownloadProduct = tool.type === "software" || tool.type === "ai_skill" || tool.type === "ai_model";
   const priceFallback = isDownloadProduct ? tool.downloadPrice : 0;
   const servicePrice = getPrimaryToolPrice(tool.priceSpecs ?? [], priceFallback);
   const isPaid =
@@ -71,11 +71,13 @@ export function buildToolCardHighlights(tool: ToolHighlightInput, locale: Locale
       ? t.toolCard.capabilityPaidService
       : t.toolCard.capabilityPaidDownload;
   const access = isPaid ? paidCapability : t.toolCard.capabilityFree;
-  const runtime = tool.type === "software"
-    ? t.toolCard.capabilitySoftware
-    : tool.type === "ai_skill"
-      ? t.toolCard.capabilitySkill
-      : t.toolCard.capabilityOnline;
+  const runtime = tool.type === "ai_model"
+    ? locale === "en" ? "Local AI model" : "本地部署模型"
+    : tool.type === "software"
+      ? t.toolCard.capabilitySoftware
+      : tool.type === "ai_skill"
+        ? t.toolCard.capabilitySkill
+        : t.toolCard.capabilityOnline;
   const commerce = isPaid ? paidCapability : t.toolCard.capabilityAccess;
 
   return Array.from(new Set([runtime, access, commerce]));

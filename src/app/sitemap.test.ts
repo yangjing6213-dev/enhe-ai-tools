@@ -214,6 +214,8 @@ describe("sitemap canonical URL contract", () => {
     expect(urls).toContain("https://www.enhe-tech.com.cn/");
     expect(urls).toContain("https://www.enhe-tech.com.cn/ai-news");
     expect(urls).toContain("https://www.enhe-tech.com.cn/software");
+    expect(urls).toContain("https://www.enhe-tech.com.cn/ai-models");
+    expect(urls).toContain("https://www.enhe-tech.com.cn/en/ai-models");
     expect(urls).toContain("https://www.enhe-tech.com.cn/account-services");
     expect(urls).toContain("https://www.enhe-tech.com.cn/skill-learning");
     expect(urls).toContain("https://www.enhe-tech.com.cn/skill-learning/ai-prompt-management");

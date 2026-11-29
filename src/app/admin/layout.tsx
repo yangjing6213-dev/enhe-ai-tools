@@ -29,6 +29,7 @@ const adminNav = [
     label: { zh: "产品与交付", en: "Products and delivery" },
     items: [
       ["software", "/admin/software"],
+      ["aiModels", "/admin/ai-models"],
       ["aiSkills", "/admin/ai-skills"],
       ["aiWorkflows", "/admin/ai-workflows"],
       ["onlineTools", "/admin/online-tools"],

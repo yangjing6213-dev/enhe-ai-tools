@@ -27,6 +27,7 @@ Important pages:
 - [ENHE AI home](https://www.enhe-tech.com.cn/)
 - [About ENHE AI](https://www.enhe-tech.com.cn/about)
 - [AI software apps](https://www.enhe-tech.com.cn/software)
+- [Local AI models](https://www.enhe-tech.com.cn/ai-models)
 - [AI Skill Packs](https://www.enhe-tech.com.cn/ai-skills)
 - [Projects & Resources](https://www.enhe-tech.com.cn/ai-workflows)
 - [Projects & Resources (English)](https://www.enhe-tech.com.cn/en/ai-workflows)

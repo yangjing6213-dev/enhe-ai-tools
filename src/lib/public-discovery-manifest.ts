@@ -46,6 +46,8 @@ export const publicDiscoveryRoutes: readonly PublicDiscoveryRoute[] = [
     okfLabel: "AI software apps",
   },
   { path: "/en/software", lastModified: "2026-06-17T00:00:00.000Z" },
+  { path: "/ai-models", llmsLabel: "Local AI models" },
+  { path: "/en/ai-models" },
   {
     path: "/ai-skills",
     lastModified: "2026-07-30T00:00:00.000Z",

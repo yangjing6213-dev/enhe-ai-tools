@@ -56,7 +56,7 @@ export function filterPublicNewsTags<
   return result;
 }
 
-type PublicToolType = "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow";
+type PublicToolType = "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model";
 
 const publicSoftwareCatalogWhere = {
   status: "published",
@@ -161,9 +161,9 @@ const getCachedPublicToolListing = unstable_cache(
             ? { tutorials: { some: { status: "active" } } }
             : {}),
           ...buildToolCategoryWhere(categoryId),
-          ...((type === "software" || type === "ai_skill" || type === "ai_workflow") && paid === "paid"
+          ...((type === "software" || type === "ai_skill" || type === "ai_workflow" || type === "ai_model") && paid === "paid"
             ? { isDownloadPaid: true }
-            : (type === "software" || type === "ai_skill" || type === "ai_workflow") && paid === "free"
+            : (type === "software" || type === "ai_skill" || type === "ai_workflow" || type === "ai_model") && paid === "free"
               ? { isDownloadPaid: false }
               : {}),
           ...(keyword
@@ -193,7 +193,7 @@ const getCachedPublicToolListing = unstable_cache(
           },
         },
         orderBy:
-          type === "software" || type === "ai_skill" || type === "ai_workflow"
+          type === "software" || type === "ai_skill" || type === "ai_workflow" || type === "ai_model"
             ? sort === "hot"
               ? { downloadCount: "desc" }
               : { createdAt: "desc" }
@@ -217,13 +217,13 @@ const getCachedPublicToolListing = unstable_cache(
 );
 
 const getCachedPublicSoftwareCatalogRows = unstable_cache(
-  async () => {
+  async (type: "software" | "ai_model" = "software") => {
     if (!process.env.DATABASE_URL?.trim()) {
       return [];
     }
 
     return prisma.tool.findMany({
-        where: publicSoftwareCatalogWhere,
+        where: { ...publicSoftwareCatalogWhere, type },
         select: {
           id: true,
           slug: true,
@@ -268,7 +268,7 @@ const getCachedPublicSoftwareCatalogCovers = unstable_cache(
     prisma.tool.findMany({
       where: {
         status: "published",
-        type: { in: ["software", "ai_skill"] },
+        type: { in: ["software", "ai_skill", "ai_model"] },
       },
       select: { id: true, coverImage: true },
     }),
@@ -944,7 +944,15 @@ export async function getPublicSoftwareCatalogRows() {
     return [];
   }
 
-  return getCachedPublicSoftwareCatalogRows();
+  return getCachedPublicSoftwareCatalogRows("software");
+}
+
+export async function getPublicAiModelCatalogRows() {
+  if (!process.env.DATABASE_URL?.trim()) {
+    return [];
+  }
+
+  return getCachedPublicSoftwareCatalogRows("ai_model");
 }
 
 export async function getPublicSoftwareCatalogCovers() {

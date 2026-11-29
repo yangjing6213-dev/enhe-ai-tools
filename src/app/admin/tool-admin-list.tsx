@@ -18,7 +18,7 @@ import { getPrimaryToolPrice, type ToolPriceSpecStatus } from "@/lib/tool-price-
 import { getToolPublishIssues } from "@/lib/tool-publish-check";
 import { normalizeToolUsageSteps } from "@/lib/tool-usage-instructions";
 
-type AdminToolType = "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow";
+type AdminToolType = "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model";
 
 type ToolItem = {
   id: string;
@@ -181,6 +181,7 @@ export function ToolAdminList({
   const isAccountService = type === "online";
   const isSkillLearning = type === "skill_learning";
   const isAiSkill = type === "ai_skill";
+  const isAiModel = type === "ai_model";
 
   return (
     <AdminContentShell className="enhe-admin-tool-workflow">
@@ -188,11 +189,11 @@ export function ToolAdminList({
         <div>
           <h1 className="enhe-admin-title text-3xl font-semibold">{title}</h1>
           <p className="enhe-admin-intro mt-3 max-w-3xl text-sm leading-6 text-[#8B95A7]">
-            {isAiSkill ? copy.aiSkillListIntro : isSkillLearning ? copy.courseListIntro : isAccountService ? copy.serviceListIntro : copy.listIntro}
+            {isAiModel ? copy.aiModelListIntro : isAiSkill ? copy.aiSkillListIntro : isSkillLearning ? copy.courseListIntro : isAccountService ? copy.serviceListIntro : copy.listIntro}
           </p>
         </div>
         <Link href={getAdminToolNewPath(type)} className="enhe-admin-tool-primary-action rounded-full bg-[var(--marketing-accent)] px-5 py-3 text-sm font-semibold text-primary-foreground transition hover:bg-[var(--blue-12)]">
-          {isAiSkill ? copy.newAiSkill : isSkillLearning ? copy.newCourse : isAccountService ? copy.newService : copy.newTool}
+          {isAiModel ? copy.newAiModel : isAiSkill ? copy.newAiSkill : isSkillLearning ? copy.newCourse : isAccountService ? copy.newService : copy.newTool}
         </Link>
       </div>
 
@@ -339,6 +340,7 @@ export function ToolEditor({
   const isSkillLearning = type === "skill_learning";
   const isAiSkill = type === "ai_skill";
   const isAiWorkflow = type === "ai_workflow";
+  const isAiModel = type === "ai_model";
   const priceSpecRows = buildEditorPriceSpecRows(tool);
   const priceSpecProtectedCounts = (tool?.priceSpecs ?? []).reduce(
     (counts, priceSpec) => ({
@@ -360,7 +362,7 @@ export function ToolEditor({
         <div>
           <h1 className="enhe-admin-title text-3xl font-semibold">{title}</h1>
           <p className="enhe-admin-intro mt-3 max-w-3xl text-sm leading-6 text-[#8B95A7]">
-            {isAiSkill ? copy.aiSkillEditorIntro : isSkillLearning ? copy.courseEditorIntro : isAccountService ? copy.serviceEditorIntro : copy.editorIntro}
+            {isAiSkill ? copy.aiSkillEditorIntro : isAiModel ? copy.aiModelEditorIntro : isSkillLearning ? copy.courseEditorIntro : isAccountService ? copy.serviceEditorIntro : copy.editorIntro}
           </p>
         </div>
         <Link href={listPath} className="enhe-admin-tool-back-action rounded-full border border-white/15 px-5 py-3 text-sm font-semibold text-[#E8EEF8] transition hover:border-[var(--marketing-accent)]/50 hover:text-[var(--marketing-accent)]">
@@ -378,7 +380,7 @@ export function ToolEditor({
         {!isAiSkill ? <input type="hidden" name="downloadFileId" value={tool?.downloadFileId ?? ""} /> : null}
         <input type="hidden" name="downloadPrice" value={isAiWorkflow ? String(tool?.downloadPrice ?? 0) : "0"} />
 
-        <EditorSection title={copy.basicSection} intro={isAccountService ? copy.basicServiceIntro : isSkillLearning ? copy.basicCourseIntro : copy.basicToolIntro}>
+        <EditorSection title={copy.basicSection} intro={isAiModel ? copy.basicAiModelIntro : isAccountService ? copy.basicServiceIntro : isSkillLearning ? copy.basicCourseIntro : copy.basicToolIntro}>
           <div className="grid gap-4 md:grid-cols-2">
             <Field label={isSkillLearning ? copy.courseName : isAccountService ? copy.serviceName : copy.toolName}>
               <input name="name" required defaultValue={tool?.name ?? ""} className={inputClass} />
@@ -432,7 +434,7 @@ export function ToolEditor({
                 </Field>
               </>
             ) : null}
-            {type === "software" || isAiSkill ? (
+            {type === "software" || isAiModel || isAiSkill ? (
               <div className="grid gap-4 md:col-span-2 md:grid-cols-2">
                 <div>
                   <label className="flex min-h-14 items-center gap-3 rounded-xl border border-white/10 bg-white/6 px-4 py-3 text-sm text-[#F6FAFF]">
@@ -467,10 +469,10 @@ export function ToolEditor({
                 </div>
               </div>
             ) : null}
-            {isAiSkill || type === "software" ? (
+            {isAiSkill || type === "software" || isAiModel ? (
               <fieldset className="md:col-span-2 rounded-2xl border border-white/10 bg-white/6 p-4">
-                <legend className="px-1 text-sm font-semibold text-[#F6FAFF]">{type === "software" ? (locale === "en" ? "Compatible AI agents" : "适用 AI 代理") : copy.supportedAgents}</legend>
-                <p className="mt-1 text-xs leading-5 text-[#8B95A7]">{type === "software" ? (locale === "en" ? "Select the AI agents supported by this product. Selected agents appear on its detail page." : "勾选此产品支持的 AI 代理，选中后会在产品详情页显示对应图标。") : copy.supportedAgentsHint}</p>
+                <legend className="px-1 text-sm font-semibold text-[#F6FAFF]">{type === "software" || isAiModel ? (locale === "en" ? "Compatible AI agents" : "适用 AI 代理") : copy.supportedAgents}</legend>
+                <p className="mt-1 text-xs leading-5 text-[#8B95A7]">{type === "software" || isAiModel ? (locale === "en" ? "Select the AI agents supported by this product. Selected agents appear on its detail page." : "勾选此产品支持的 AI 代理，选中后会在产品详情页显示对应图标。") : copy.supportedAgentsHint}</p>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                   {supportedAiAgentOptions.map((agent) => (
                     <label key={agent} className="flex min-h-12 items-center gap-3 rounded-xl border border-white/10 bg-white/6 px-4 py-3 text-sm text-[#F6FAFF]">
@@ -656,7 +658,7 @@ export function ToolEditor({
                   failed: copy.aiSkillPackageFailed,
                 }}
               />
-            ) : type === "software" || isAiWorkflow ? (
+            ) : type === "software" || isAiModel || isAiWorkflow ? (
               <ToolUsageEditor
                 locale={locale}
                 defaultMode={tool?.deliveryMode ?? "link"}
@@ -724,9 +726,11 @@ const toolAdminCopy = {
     listIntro: "以清单模式管理已保存工具，点击查看/编辑进入单独详情页后再修改、上下架或删除。",
     serviceListIntro: "以清单模式管理 AI 账号服务，点击查看/编辑进入单独详情页后再修改服务信息、价格、上下架或删除。",
     aiSkillListIntro: "管理可出售的 AI Skill、支持智能体、价格和 ZIP 交付包。",
+    aiModelListIntro: "管理本地部署模型的模型信息、运行要求、许可、封面、商品图和下载交付。",
     newTool: "新增工具",
     newService: "新增服务",
     newAiSkill: "新增 AI Skill",
+    newAiModel: "新增本地模型",
     searchPlaceholder: "搜索工具名称、Slug、简介",
     serviceSearchPlaceholder: "搜索服务名称、Slug、简介",
     allStatus: "全部状态",
@@ -751,9 +755,11 @@ const toolAdminCopy = {
     editorIntro: "在单独详情页编辑工具基础信息、权限、封面、商品图、下载文件和下载链接。",
     serviceEditorIntro: "在单独详情页编辑 AI 账号服务的基础信息、服务价格、封面、商品图、简介和详细介绍。",
     aiSkillEditorIntro: "编辑 AI Skill 的商品信息、支持智能体、价格和购买后可下载的 ZIP 交付包。",
+    aiModelEditorIntro: "在这里发布本地部署模型，维护模型介绍、运行环境、兼容工具、许可说明和下载交付。",
     basicSection: "基础信息",
     basicToolIntro: "维护 AI 软件应用名称、分类、状态和排序。",
     basicServiceIntro: "维护 AI 账号服务名称、分类、状态和排序。",
+    basicAiModelIntro: "维护本地部署模型名称、模型类型、公开状态和排序。",
     displaySection: "展示设置",
     displaySectionIntro: "设置 AI 工具精选、封面上传和软件基础运行信息。首页产品展示卡片在“首页推荐产品管理”中单独维护。",
     priceSpecSection: "规格与价格",
@@ -863,9 +869,11 @@ const toolAdminCopy = {
     listIntro: "Manage saved tools in list mode. Open View/Edit to update details, publish status, or delete a tool.",
     serviceListIntro: "Manage AI account services in list mode. Open View/Edit to update service details, price, publish status, or delete a service.",
     aiSkillListIntro: "Manage sellable AI Skills, supported agents, pricing, and ZIP delivery packages.",
+    aiModelListIntro: "Manage local deployment model details, runtime requirements, licensing, cover images, product images, and download delivery.",
     newTool: "New tool",
     newService: "New service",
     newAiSkill: "New AI Skill",
+    newAiModel: "New local model",
     searchPlaceholder: "Search name, slug, or description",
     serviceSearchPlaceholder: "Search service name, slug, or description",
     allStatus: "All statuses",
@@ -890,9 +898,11 @@ const toolAdminCopy = {
     editorIntro: "Edit tool basics, permissions, cover image, product images, download file, and download-link content on this detail page.",
     serviceEditorIntro: "Edit AI account service basics, service price, cover image, product images, short description, and detailed introduction.",
     aiSkillEditorIntro: "Edit AI Skill product details, supported agents, pricing, and the ZIP package unlocked after purchase.",
+    aiModelEditorIntro: "Publish a locally deployable model with its overview, runtime requirements, compatible tools, license notes, and download delivery.",
     basicSection: "Basic information",
     basicToolIntro: "Maintain AI software app name, category, status, and display order.",
     basicServiceIntro: "Maintain AI account service name, category, status, and display order.",
+    basicAiModelIntro: "Maintain the local model name, model category, publication status, and display order.",
     displaySection: "Display settings",
     displaySectionIntro: "Set AI tool-list highlights, cover uploads, and software runtime basics. Manage homepage product cards separately in “Homepage Featured Products”.",
     priceSpecSection: "Specifications and prices",

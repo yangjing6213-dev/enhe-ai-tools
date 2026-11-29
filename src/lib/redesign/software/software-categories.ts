@@ -71,3 +71,19 @@ export const SOFTWARE_CATEGORIES = [
 ] as const satisfies ReadonlyArray<SoftwareCategory>;
 
 export const SOFTWARE_FILTER_CATEGORIES = SOFTWARE_CATEGORIES.filter((category) => category.id !== "skill");
+
+export const AI_MODEL_CATEGORY_LABELS: Record<SoftwareCategoryId, Record<RedesignLocale, string>> = {
+  all: { zh: "全部模型", en: "All models" },
+  skill: { zh: "本地部署", en: "Local deployment" },
+  presenter: { zh: "多模态模型", en: "Multimodal" },
+  video: { zh: "视频模型", en: "Video models" },
+  image: { zh: "图像模型", en: "Image models" },
+  audio: { zh: "语音模型", en: "Audio models" },
+  agent: { zh: "语言与推理", en: "Language & reasoning" },
+  efficiency: { zh: "轻量模型", en: "Lightweight models" },
+};
+
+export const AI_MODEL_CATEGORIES = SOFTWARE_CATEGORIES.map((category) => ({
+  ...category,
+  label: AI_MODEL_CATEGORY_LABELS[category.id],
+}));

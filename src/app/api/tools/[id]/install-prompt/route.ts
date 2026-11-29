@@ -34,7 +34,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     },
   });
 
-  if (!tool || tool.status !== "published" || (tool.type !== "software" && tool.type !== "ai_workflow") || tool.deliveryMode !== "how_to" || !tool.installPrompt?.trim()) {
+  if (!tool || tool.status !== "published" || (tool.type !== "software" && tool.type !== "ai_workflow" && tool.type !== "ai_model") || tool.deliveryMode !== "how_to" || !tool.installPrompt?.trim()) {
     return jsonError("当前产品没有可用的安装提示词。", 404);
   }
 

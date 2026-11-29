@@ -92,7 +92,7 @@ export function resolveToolDetailSchemaPrice({
   isDownloadPaid,
   servicePrice,
 }: {
-  toolType: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow";
+  toolType: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model";
   isDownloadPaid: boolean;
   servicePrice: number;
 }) {
@@ -104,7 +104,7 @@ export function resolveToolDetailSchemaPrice({
   ) {
     return 0;
   }
-  if ((toolType === "software" || toolType === "ai_skill") && !isDownloadPaid) return 0;
+  if ((toolType === "software" || toolType === "ai_skill" || toolType === "ai_model") && !isDownloadPaid) return 0;
   return null;
 }
 
@@ -124,7 +124,9 @@ export async function generateToolDetailPageMetadata(
   routeBasePath = "/software",
 ): Promise<Metadata> {
   const t = getDictionary(forceLocale);
-  const routeType = routeBasePath === "/ai-skills"
+  const routeType = routeBasePath === "/ai-models"
+    ? "ai_model"
+    : routeBasePath === "/ai-skills"
     ? "ai_skill"
     : routeBasePath === "/ai-workflows"
       ? "ai_workflow"
@@ -244,7 +246,7 @@ export async function ToolDetailPageShell({
 }: {
   slug: string;
   forceLocale: Locale;
-  expectedType?: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow";
+  expectedType?: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model";
 }) {
   if (!process.env.DATABASE_URL?.trim()) notFound();
 
@@ -290,15 +292,15 @@ export async function ToolDetailPageShell({
     permanentRedirect(buildCanonicalToolPath(tool, forceLocale));
   }
 
-  const productCreator = tool.type === "software" || tool.type === "ai_skill" ? tool.creator : null;
+  const productCreator = tool.type === "software" || tool.type === "ai_skill" || tool.type === "ai_model" ? tool.creator : null;
   const creatorProfile = productCreator
     ? await (async () => {
         const [productCount, latestProducts, rating, avatarSrc] = await Promise.all([
           prisma.tool.count({
-            where: { creatorId: productCreator.id, type: { in: ["software", "ai_skill"] }, status: "published" },
+            where: { creatorId: productCreator.id, type: { in: ["software", "ai_skill", "ai_model"] }, status: "published" },
           }),
           prisma.tool.findMany({
-            where: { creatorId: productCreator.id, type: { in: ["software", "ai_skill"] }, status: "published" },
+            where: { creatorId: productCreator.id, type: { in: ["software", "ai_skill", "ai_model"] }, status: "published" },
             orderBy: { createdAt: "desc" },
             take: 5,
             select: { id: true, slug: true, name: true, englishName: true, type: true },
@@ -307,7 +309,7 @@ export async function ToolDetailPageShell({
             where: {
               status: "approved",
               rating: { not: null },
-              tool: { is: { creatorId: productCreator.id, type: { in: ["software", "ai_skill"] }, status: "published" } },
+              tool: { is: { creatorId: productCreator.id, type: { in: ["software", "ai_skill", "ai_model"] }, status: "published" } },
             },
             _avg: { rating: true },
             _count: { _all: true },
@@ -345,6 +347,7 @@ export async function ToolDetailPageShell({
   const typeLabel = {
     software: softwareTypeLabel,
     ai_skill: td.aiSkill,
+    ai_model: forceLocale === "en" ? "Local AI Model" : "本地部署模型",
     skill_learning: td.skillLearning,
     ai_workflow: forceLocale === "en" ? "Project" : "项目",
     online: td.online,
@@ -387,7 +390,7 @@ export async function ToolDetailPageShell({
   const visibleChangelogs = tool.changelogs;
   const visibleUsageSteps = normalizeToolUsageSteps(tool.usageSteps);
   const hasHowToDelivery =
-    (tool.type === "software" || tool.type === "ai_workflow") &&
+    (tool.type === "software" || tool.type === "ai_workflow" || tool.type === "ai_model") &&
     tool.deliveryMode === "how_to" &&
     visibleUsageSteps.length > 0 &&
     Boolean(tool.installPrompt?.trim());
@@ -416,7 +419,7 @@ export async function ToolDetailPageShell({
   const isAiSkill = tool.type === "ai_skill";
   const workflowLinkOnly = isAiWorkflow && Boolean(tool.aiWorkflowCandidate) && workflowDeliveryMode === "repository_link";
   const workflowPackageAwaitingReview = isAiWorkflow && tool.aiWorkflowCandidate?.status === "pending_pricing" && Boolean(tool.aiWorkflowCandidate.fileId) && tool.aiWorkflowCandidate.fileId === tool.downloadFileId;
-  const isDownloadProduct = tool.type === "software" || isAiSkill || isAiWorkflow;
+  const isDownloadProduct = tool.type === "software" || isAiSkill || isAiWorkflow || tool.type === "ai_model";
   const activePriceSpecs = tool.priceSpecs.filter(
     (spec) => Number(spec.price) > 0,
   );
@@ -443,7 +446,7 @@ export async function ToolDetailPageShell({
     (metric) => metric.type === "usage",
   );
   const paidSoftware =
-    tool.type === "software" && tool.isDownloadPaid && servicePrice > 0;
+    (tool.type === "software" || tool.type === "ai_model") && tool.isDownloadPaid && servicePrice > 0;
   const paidAiSkill = isAiSkill && tool.isDownloadPaid && servicePrice > 0;
   const paidAiWorkflow = isAiWorkflow && tool.isDownloadPaid && servicePrice > 0;
   const paidDownloadProduct = paidSoftware || paidAiSkill || paidAiWorkflow;
@@ -669,7 +672,9 @@ export async function ToolDetailPageShell({
     servicePrice,
   });
   const baseListingPath =
-    tool.type === "software"
+    tool.type === "ai_model"
+      ? buildLocalePath("/ai-models", forceLocale)
+      : tool.type === "software"
       ? buildLocalePath("/software", forceLocale)
       : tool.type === "ai_workflow"
         ? buildLocalePath("/ai-workflows", forceLocale)
@@ -684,7 +689,9 @@ export async function ToolDetailPageShell({
       { name: t.nav.home, path: buildLocalePath("/", forceLocale) },
       {
         name:
-          tool.type === "software"
+          tool.type === "ai_model"
+            ? forceLocale === "en" ? "Local AI Models" : "本地部署 AI 模型"
+            : tool.type === "software"
             ? t.listing.softwareTitle
             : tool.type === "ai_workflow"
               ? (forceLocale === "en" ? "Projects & Resources" : "项目与资料")
@@ -887,6 +894,8 @@ export async function ToolDetailPageShell({
                     ? forceLocale === "en" ? "Source project · deployment required" : "源码项目 · 需自行部署"
                     : paidSkillCourse
                     ? forceLocale === "en" ? "Paid course" : "付费课程"
+                    : tool.type === "ai_model" && tool.isDownloadPaid
+                      ? forceLocale === "en" ? "Paid local model" : "付费本地模型"
                     : tool.type === "software" && tool.isDownloadPaid
                       ? forceLocale === "en" ? "Paid software" : "收费软件"
                       : paidAiSkill

@@ -85,7 +85,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     throw error;
   });
   if (tool) confirmedTool.id = id;
-  if (tool?.deliveryMode === "how_to" && (tool.type === "software" || tool.type === "ai_workflow")) {
+  if (tool?.deliveryMode === "how_to" && (tool.type === "software" || tool.type === "ai_workflow" || tool.type === "ai_model")) {
     recordDownloadEvent("product_download_request_failed", { stage: "access", reason: "delivery_mode_instructions" });
     return NextResponse.json({ message: "该产品通过使用说明交付。" }, { status: 404, headers: { "Cache-Control": "private, no-store" } });
   }

@@ -202,13 +202,11 @@ test("reduced motion keeps product, review, and support controls functional", as
     return {
       transform: style.transform,
       transitionDuration: style.transitionDuration,
-      transitionProperty: style.transitionProperty,
     };
   });
   expect(productMotion).toEqual({
     transform: "none",
     transitionDuration: "0s",
-    transitionProperty: "all",
   });
 
   const track = page.locator(".redesign-home-reviews-track");

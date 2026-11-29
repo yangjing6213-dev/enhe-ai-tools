@@ -39,6 +39,7 @@ describe("public search", () => {
     expect(mapPublicToolSearchType("software")).toBe("software");
     expect(mapPublicToolSearchType("ai_skill")).toBe("ai_skill");
     expect(mapPublicToolSearchType("ai_workflow")).toBe("ai_workflow");
+    expect(mapPublicToolSearchType("ai_model")).toBe("ai_model");
     expect(mapPublicToolSearchType("online")).toBe("online");
   });
 });

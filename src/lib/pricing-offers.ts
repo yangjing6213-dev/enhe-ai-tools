@@ -21,7 +21,7 @@ export type PricingCatalogTool = {
   slug: string;
   name: string;
   englishName: string | null;
-  type: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow";
+  type: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model";
   status: "draft" | "published" | "offline";
   shortDescription: string;
   content: string;
@@ -51,7 +51,7 @@ export type PricingOfferItem = {
   path: string;
   price: number;
   offers: PricingOffer[];
-  type: "software" | "account_service" | "course" | "ai_skill" | "ai_workflow";
+  type: "software" | "account_service" | "course" | "ai_skill" | "ai_workflow" | "ai_model";
   localized: PricingOfferCopy;
 };
 
@@ -67,6 +67,7 @@ function getCatalogType(type: PricingCatalogTool["type"]): PricingOfferItem["typ
   if (type === "skill_learning") return "course";
   if (type === "ai_skill") return "ai_skill";
   if (type === "ai_workflow") return "ai_workflow";
+  if (type === "ai_model") return "ai_model";
   return "software";
 }
 
@@ -75,6 +76,7 @@ function getCatalogPath(type: PricingCatalogTool["type"], slug: string) {
   if (type === "skill_learning") return `/skill-learning/${slug}`;
   if (type === "ai_skill") return `/ai-skills/${slug}`;
   if (type === "ai_workflow") return `/ai-workflows/${slug}`;
+  if (type === "ai_model") return `/ai-models/${slug}`;
   return `/software/${slug}`;
 }
 
@@ -101,7 +103,7 @@ function buildOffers(tool: PricingCatalogTool, locale: Locale): PricingOffer[] {
     .filter((spec) => spec.status === "active" && toFinitePrice(spec.price) > 0)
     .sort((left, right) => left.sortOrder - right.sortOrder);
 
-  const isDownloadProduct = tool.type === "software" || tool.type === "ai_skill" || tool.type === "ai_workflow";
+  const isDownloadProduct = tool.type === "software" || tool.type === "ai_skill" || tool.type === "ai_workflow" || tool.type === "ai_model";
   const usesPaidAccess = !isDownloadProduct || tool.isDownloadPaid;
   if (usesPaidAccess && activeSpecs.length) {
     return activeSpecs.map((spec, index) => ({
@@ -150,6 +152,9 @@ function buildAccurateDescription(
   if (!isPaid || !containsFreeClaim(description)) return description;
 
   if (locale === "en") {
+    if (tool.type === "ai_model") {
+      return `${name} is a local deployment AI model. Review the model files, hardware requirements, setup notes, and license before use.`;
+    }
     if (tool.type === "online") {
       return `${name} is currently a paid AI account service. Review the available service options, delivery notes, and support boundaries before purchase.`;
     }
@@ -162,6 +167,9 @@ function buildAccurateDescription(
     return `${name} is currently a paid AI software app. Review the available download options, delivery notes, and system requirements before purchase.`;
   }
 
+  if (tool.type === "ai_model") {
+    return `${name} 是本地部署 AI 模型，请在使用前核对模型文件、硬件要求、部署说明和许可信息。`;
+  }
   if (tool.type === "online") {
     return `${name} 当前为付费 AI 账号服务，请在购买前核对服务方案、交付说明和支持边界。`;
   }
@@ -180,6 +188,9 @@ function buildDeliveryCopy(
   isFree: boolean,
 ) {
   if (locale === "en") {
+    if (type === "ai_model") {
+      return isFree ? "Free local model files from the detail page" : "Local model download follows the payment status and delivery notes on the order page";
+    }
     if (type === "online") {
       return isFree
         ? "Free service access from the detail page"
@@ -195,6 +206,9 @@ function buildDeliveryCopy(
       : "Download access follows the payment status and delivery notes on the order page";
   }
 
+  if (type === "ai_model") {
+    return isFree ? "从详情页免费获取本地模型文件" : "模型下载权限以订单付款状态和交付说明为准";
+  }
   if (type === "online") {
     return isFree ? "从详情页免费获取服务" : "服务权限以订单付款状态和交付说明为准";
   }
@@ -269,7 +283,7 @@ export async function loadPublicPricingCatalogTools(): Promise<
   return prisma.tool.findMany({
     where: {
       status: "published",
-      type: { in: ["software", "online", "skill_learning", "ai_skill", "ai_workflow"] },
+      type: { in: ["software", "online", "skill_learning", "ai_skill", "ai_workflow", "ai_model"] },
     },
     select: {
       slug: true,

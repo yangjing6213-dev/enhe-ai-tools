@@ -40,6 +40,7 @@ const sitemapExcludedPaths = new Set(
 // Manifest dates describe source edits, not changes to these live database listings.
 const dynamicListingPaths = new Set([
   "/software",
+  "/ai-models",
   "/ai-skills",
   "/ai-workflows",
   "/account-services",

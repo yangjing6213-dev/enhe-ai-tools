@@ -10,18 +10,25 @@ export function EnheRedesignSoftwareSearch({
   locale,
   category,
   initialQuery,
+  catalogKind = "software",
 }: {
   locale: RedesignLocale;
   category?: SoftwareLeafCategoryId;
   initialQuery: string;
+  catalogKind?: "software" | "ai_model";
 }) {
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
   const [pending, startTransition] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const submittedQueries = useRef(new Set<string>());
-  const searchLabel = locale === "en" ? "Search tool name or use case" : "搜索工具名称或用途";
-  const basePath = locale === "en" ? "/en/software" : "/software";
+  const isModelCatalog = catalogKind === "ai_model";
+  const searchLabel = locale === "en"
+    ? isModelCatalog ? "Search model name or deployment use" : "Search tool name or use case"
+    : isModelCatalog ? "搜索模型名称或部署用途" : "搜索工具名称或用途";
+  const basePath = isModelCatalog
+    ? locale === "en" ? "/en/ai-models" : "/ai-models"
+    : locale === "en" ? "/en/software" : "/software";
 
   useEffect(() => {
     const restoreQuery = () => {

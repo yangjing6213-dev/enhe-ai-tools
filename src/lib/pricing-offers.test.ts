@@ -148,6 +148,28 @@ describe("pricing offers", () => {
     expect(promptProduct?.localized.description).not.toMatch(/\bfree\b/i);
   });
 
+  it("routes local-model offers to model detail pages and preserves deployment guidance", () => {
+    const model = buildPricingOfferItems([
+      makeTool({
+        slug: "local-model-demo",
+        name: "Local model demo",
+        englishName: "Local model demo",
+        type: "ai_model",
+        shortDescription: "A free local model package.",
+        category: { name: "Local deployment" },
+      }),
+    ], "en")[0];
+
+    expect(model).toMatchObject({
+      path: "/en/ai-models/local-model-demo",
+      type: "ai_model",
+      localized: {
+        delivery: "Local model download follows the payment status and delivery notes on the order page",
+      },
+    });
+    expect(model?.localized.description).toContain("hardware requirements");
+  });
+
   it("keeps repository-only and unreviewed workflows out of download offers", () => {
     const linkOnly = makeTool({
       slug: "workflow-link-only",

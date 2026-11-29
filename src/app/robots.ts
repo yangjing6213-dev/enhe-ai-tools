@@ -18,6 +18,7 @@ const publicAllow = [
   "/ai-news",
   "/ai-trends",
   "/software",
+  "/ai-models",
   "/account-services",
   "/skill-learning",
   "/product-paths",

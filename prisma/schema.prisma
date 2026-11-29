@@ -82,6 +82,7 @@ enum ToolType {
   skill_learning
   ai_skill
   ai_workflow
+  ai_model
 }
 
 enum AiWorkflowBatchStatus {

@@ -1,6 +1,6 @@
 import type { Locale } from "@/lib/dictionaries";
 
-export type PublicToolType = "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow";
+export type PublicToolType = "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model";
 
 export function getToolOverviewHeading(type: PublicToolType, locale: Locale) {
   const copy = {
@@ -10,6 +10,7 @@ export function getToolOverviewHeading(type: PublicToolType, locale: Locale) {
       skill_learning: "课程介绍",
       ai_skill: "技能说明",
       ai_workflow: "项目介绍",
+      ai_model: "模型介绍",
     },
     en: {
       software: "Tool Overview",
@@ -17,6 +18,7 @@ export function getToolOverviewHeading(type: PublicToolType, locale: Locale) {
       skill_learning: "Course Overview",
       ai_skill: "Skill Overview",
       ai_workflow: "Project Overview",
+      ai_model: "Model Overview",
     },
   } as const;
 

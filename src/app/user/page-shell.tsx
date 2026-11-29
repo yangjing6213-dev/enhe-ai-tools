@@ -94,7 +94,7 @@ export async function UserCenterPageShell({
     prisma.tool.findMany({
       where: {
         status: "published",
-        OR: [{ type: "software" }, { type: "online" }, { type: "skill_learning" }, { type: "ai_skill" }, { type: "ai_workflow" }]
+        OR: [{ type: "software" }, { type: "online" }, { type: "skill_learning" }, { type: "ai_skill" }, { type: "ai_workflow" }, { type: "ai_model" }]
       },
       orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }]
     }),

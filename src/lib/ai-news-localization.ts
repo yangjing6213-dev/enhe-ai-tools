@@ -24,7 +24,7 @@ type RelatedToolIdentityInput = {
   slug: string;
   name: string;
   englishName?: string | null;
-  type: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow";
+  type: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model";
 };
 
 const cjkPattern = /[\u3400-\u9fff]/;

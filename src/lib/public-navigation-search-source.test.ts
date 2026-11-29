@@ -17,18 +17,26 @@ describe("public navigation and search source contract", () => {
 
     const home = header.indexOf('label: t.nav.home');
     const tools = header.indexOf('label: t.nav.software');
+    const models = header.indexOf('label: locale === "en" ? "AI Models" : "AI模型"');
+    const community = header.indexOf('label: locale === "en" ? "AI Community" : "AI社区"');
+    const resources = header.indexOf('label: locale === "en" ? "AI Resources" : "AI资源"');
     const news = header.indexOf('label: t.nav.aiNews');
     const trends = header.indexOf('label: t.nav.aiTrends');
-    const tutorials = header.indexOf('label: t.nav.skillLearning');
     const about = header.indexOf('label: t.nav.about');
     const search = header.indexOf('label: t.nav.search');
 
-    expect([home, tools, news, trends, tutorials, about, search].every((index) => index >= 0)).toBe(true);
+    expect([home, tools, models, community, resources, news, trends, about, search].every((index) => index >= 0)).toBe(true);
     expect(home).toBeLessThan(tools);
-    expect(tools).toBeLessThan(news);
-    expect(news).toBeLessThan(trends);
-    expect(trends).toBeLessThan(tutorials);
-    expect(tutorials).toBeLessThan(about);
+    expect(tools).toBeLessThan(models);
+    expect(models).toBeLessThan(community);
+    expect(community).toBeLessThan(resources);
+    expect(resources).toBeLessThan(news);
+    expect(trends).toBeGreaterThan(resources);
+    expect(trends).toBeLessThan(news);
+    expect(header.slice(resources, about)).toContain('label: t.nav.aiSkill');
+    expect(header.slice(resources, about)).toContain('label: t.nav.aiTrends');
+    expect(header.slice(0, resources)).not.toContain('label: t.nav.aiSkill');
+    expect(header.slice(0, resources)).not.toContain('label: t.nav.aiTrends');
     expect(about).toBeLessThan(search);
     expect(header).toContain('href: buildLocalePath("/about", locale)');
     expect(header).toContain('href: buildLocalePath("/search", locale)');

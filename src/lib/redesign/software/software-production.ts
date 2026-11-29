@@ -10,6 +10,7 @@ import { getPrimaryToolPrice } from "@/lib/tool-price-specs";
 import { buildToolCardHighlights } from "@/lib/tool-card-highlights";
 
 import {
+  AI_MODEL_CATEGORY_LABELS,
   SOFTWARE_CATEGORIES,
   type SoftwareCategoryId,
   type SoftwareLeafCategoryId,
@@ -22,7 +23,7 @@ export type PublicSoftwareCatalogRow = {
   slug: string;
   name: string;
   englishName: string | null;
-  type: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow";
+  type: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model";
   shortDescription: string;
   content: string;
   valueProposition?: string | null;
@@ -140,17 +141,20 @@ export function buildSoftwareCatalogPage({
   category,
   page,
   q,
+  catalogType = "software",
 }: {
   rows: PublicSoftwareCatalogRow[];
   locale: RedesignLocale;
   category?: SoftwareLeafCategoryId;
   page: number;
   q?: string;
+  catalogType?: "software" | "ai_model";
 }): SoftwareCatalogPage | null {
   if (!Number.isSafeInteger(page) || page < 1) return null;
 
   const normalizedQuery = q?.trim().toLocaleLowerCase(locale === "en" ? "en-US" : "zh-CN");
   const publicRows = rows
+    .filter((row) => row.type === catalogType)
     .filter((row) => isVisibleInLocale(row, locale))
     .map((row) => ({ row, categoryId: resolveSoftwareCatalogCategory(row) }))
     .filter((entry) => !category || entry.categoryId === category)
@@ -160,7 +164,9 @@ export function buildSoftwareCatalogPage({
       buildLocalizedToolPreviewText({ ...row, categoryName: row.category?.name }, locale),
       row.category?.name,
       ...buildToolCardHighlights(row, locale),
-      SOFTWARE_CATEGORIES.find((category) => category.id === categoryId)?.label[locale],
+      (catalogType === "ai_model"
+        ? AI_MODEL_CATEGORY_LABELS[categoryId]
+        : SOFTWARE_CATEGORIES.find((category) => category.id === categoryId)?.label)?.[locale],
     ].filter(Boolean).some((value) => value!.toLocaleLowerCase(locale === "en" ? "en-US" : "zh-CN").includes(normalizedQuery)))
     .sort(compareCatalogRows);
   const total = publicRows.length;
@@ -194,9 +200,9 @@ export function buildSoftwareCatalogPage({
     hasPrevious,
     hasNext,
     previousHref: hasPrevious
-      ? buildCatalogHref(locale, category, page - 1, q)
+      ? buildCatalogHref(locale, category, page - 1, q, catalogType)
       : null,
-    nextHref: hasNext ? buildCatalogHref(locale, category, page + 1, q) : null,
+    nextHref: hasNext ? buildCatalogHref(locale, category, page + 1, q, catalogType) : null,
   };
 }
 
@@ -205,34 +211,42 @@ export async function getProductionSoftwareCatalog({
   category,
   page,
   q,
+  catalogType = "software",
 }: {
   locale: RedesignLocale;
   category?: SoftwareLeafCategoryId;
   page: number;
   q?: string;
+  catalogType?: "software" | "ai_model";
 }) {
-  const { getPublicSoftwareCatalogRows } = await import("@/lib/public-content");
-  const rows = await getPublicSoftwareCatalogRows();
+  const publicContent = await import("@/lib/public-content");
+  const rows = catalogType === "ai_model"
+    ? await publicContent.getPublicAiModelCatalogRows()
+    : await publicContent.getPublicSoftwareCatalogRows();
 
-  return buildSoftwareCatalogPage({ rows, locale, category, page, q });
+  return buildSoftwareCatalogPage({ rows, locale, category, page, q, catalogType });
 }
 
 export async function getProductionSoftwareRouteData({
   locale,
   searchParams,
+  catalogType = "software",
 }: {
   locale: RedesignLocale;
   searchParams: SoftwareCatalogSearchParams;
+  catalogType?: "software" | "ai_model";
 }) {
   const request = parseSoftwareCatalogSearchParams(searchParams);
   if (!request) return null;
 
   let rows: PublicSoftwareCatalogRow[] = [];
   if (process.env.DATABASE_URL?.trim()) {
-    const { getPublicSoftwareCatalogRows } = await import("@/lib/public-content");
-    rows = await getPublicSoftwareCatalogRows();
+    const publicContent = await import("@/lib/public-content");
+    rows = catalogType === "ai_model"
+      ? await publicContent.getPublicAiModelCatalogRows()
+      : await publicContent.getPublicSoftwareCatalogRows();
   }
-  const listing = buildSoftwareCatalogPage({ rows, locale, ...request });
+  const listing = buildSoftwareCatalogPage({ rows, locale, ...request, catalogType });
   if (!listing) return null;
 
   return {
@@ -242,6 +256,7 @@ export async function getProductionSoftwareRouteData({
       request.category,
       request.page,
       request.q,
+      catalogType,
     ),
   };
 }
@@ -251,6 +266,7 @@ export function buildSoftwareCatalogLanguageHrefs(
   category: SoftwareLeafCategoryId | undefined,
   page: number,
   q?: string,
+  catalogType: "software" | "ai_model" = "software",
 ) {
   return Object.fromEntries(
     (["zh", "en"] as const).map((locale) => {
@@ -260,11 +276,12 @@ export function buildSoftwareCatalogLanguageHrefs(
         category,
         page,
         q,
+        catalogType,
       });
 
       return [
         locale,
-        buildCatalogHref(locale, category, targetPage ? page : 1, q),
+        buildCatalogHref(locale, category, targetPage ? page : 1, q, catalogType),
       ];
     }),
   ) as Record<RedesignLocale, string>;
@@ -288,6 +305,7 @@ function isVisibleInLocale(
 function resolveSoftwareCatalogCategory(
   row: PublicSoftwareCatalogRow,
 ): SoftwareLeafCategoryId {
+  if (row.type === "ai_model") return resolveAiModelCatalogCategory(row);
   if (row.type === "ai_skill" || row.type === "ai_workflow" || row.type === "skill_learning") {
     return "skill";
   }
@@ -324,6 +342,19 @@ function resolveSoftwareCatalogCategory(
   if (matchesCategory(category, ["视频", "video"])) return "video";
 
   return "efficiency";
+}
+
+function resolveAiModelCatalogCategory(row: PublicSoftwareCatalogRow): SoftwareLeafCategoryId {
+  const identity = normalizeCategoryText(`${row.name} ${row.englishName ?? ""} ${row.slug}`);
+  const category = normalizeCategoryText(row.category?.name ?? "");
+  const combined = `${identity} ${category}`;
+  if (matchesCategory(combined, ["多模态", "multimodal", "vision language"])) return "presenter";
+  if (matchesCategory(combined, ["视频", "video"])) return "video";
+  if (matchesCategory(combined, ["图像", "图片", "image", "vision"])) return "image";
+  if (matchesCategory(combined, ["语音", "音频", "audio", "speech", "voice"])) return "audio";
+  if (matchesCategory(combined, ["轻量", "小模型", "compact", "small model", "lightweight"])) return "efficiency";
+  if (matchesCategory(combined, ["部署", "deployment", "inference server", "运行框架"])) return "skill";
+  return "agent";
 }
 
 function normalizeCategoryText(value: string) {
@@ -381,13 +412,13 @@ function buildCatalogItem(
     : row.valueProposition?.trim();
   const primaryPrice = getPrimaryToolPrice(
     row.priceSpecs,
-    row.type === "software" || row.type === "ai_skill" || row.type === "ai_workflow"
+    row.type === "software" || row.type === "ai_skill" || row.type === "ai_workflow" || row.type === "ai_model"
       ? row.downloadPrice
       : 0,
   );
   const isPaid =
     primaryPrice > 0 &&
-    (row.type === "software" || row.type === "ai_skill" || row.type === "ai_workflow"
+    (row.type === "software" || row.type === "ai_skill" || row.type === "ai_workflow" || row.type === "ai_model"
       ? row.isDownloadPaid
       : true);
   const mediaSrc = resolvePublicToolImageSrc(row.id, row.coverImage, row.updatedAt);
@@ -428,8 +459,11 @@ function buildCatalogHref(
   category: SoftwareLeafCategoryId | undefined,
   page: number,
   q?: string,
+  catalogType: "software" | "ai_model" = "software",
 ) {
-  const basePath = locale === "en" ? "/en/software" : "/software";
+  const basePath = catalogType === "ai_model"
+    ? locale === "en" ? "/en/ai-models" : "/ai-models"
+    : locale === "en" ? "/en/software" : "/software";
   const params = new URLSearchParams();
   if (category) params.set("category", category);
   if (page > 1) params.set("page", String(page));

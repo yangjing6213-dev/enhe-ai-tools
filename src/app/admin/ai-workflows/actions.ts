@@ -172,14 +172,90 @@ export async function requestAiWorkflowBatchAction() {
   if (!process.env.AI_WORKFLOW_WORKER_TOKEN?.trim() || !cosServerConfigured) redirectWorkflowError("执行凭据或服务器文件存储未就绪，暂不能请求批次。");
 
   const batchDate = getShanghaiDate();
-  const [existing, alreadyUsedToday, activeBatch] = await Promise.all([
+  const [existing, alreadyUsedToday, initialActiveBatch] = await Promise.all([
     prisma.aiWorkflowBatch.findUnique({ where: { batchDate }, select: { id: true } }),
     prisma.aiWorkflowBatch.findFirst({ where: { lastRunDate: batchDate }, select: { id: true } }),
-    prisma.aiWorkflowBatch.findFirst({ where: { status: { in: ["queued", "paused", "running"] } }, select: { id: true } }),
+    prisma.aiWorkflowBatch.findFirst({
+      where: { status: { in: ["queued", "paused", "running"] } },
+      select: {
+        id: true,
+        batchDate: true,
+        status: true,
+        createdAt: true,
+        attemptCount: true,
+        startedAt: true,
+        completedAt: true,
+        lastHeartbeatAt: true,
+        lastWorkerStage: true,
+        leaseOwnerId: true,
+        leaseTokenHash: true,
+        leaseExpiresAt: true,
+        _count: { select: { candidates: true } },
+      },
+    }),
   ]);
   if (existing) redirect("/admin/ai-workflows?batchExists=1");
   if (alreadyUsedToday) redirect("/admin/ai-workflows?dailyQuotaUsed=1");
-  if (activeBatch) redirect("/admin/ai-workflows?batchInProgress=1");
+
+  let hasActiveBatch = Boolean(initialActiveBatch);
+  const activeBatch = initialActiveBatch;
+  const staleBefore = new Date(Date.now() - 15 * 60 * 1000);
+  const isAbandonedQueue = Boolean(
+    activeBatch &&
+    activeBatch.status === "queued" &&
+    activeBatch.batchDate < batchDate &&
+    activeBatch.createdAt < staleBefore &&
+    activeBatch.attemptCount === 0 &&
+    activeBatch.startedAt === null &&
+    activeBatch.completedAt === null &&
+    activeBatch.lastHeartbeatAt === null &&
+    activeBatch.lastWorkerStage === null &&
+    activeBatch.leaseOwnerId === null &&
+    activeBatch.leaseTokenHash === null &&
+    activeBatch.leaseExpiresAt === null &&
+    activeBatch._count.candidates === 0,
+  );
+  if (activeBatch && isAbandonedQueue) {
+    const staleBatch = activeBatch;
+    const released = await prisma.aiWorkflowBatch.updateMany({
+      where: {
+        id: staleBatch.id,
+        status: "queued",
+        batchDate: { lt: batchDate },
+        createdAt: { lt: staleBefore },
+        attemptCount: 0,
+        startedAt: null,
+        completedAt: null,
+        lastHeartbeatAt: null,
+        lastWorkerStage: null,
+        leaseOwnerId: null,
+        leaseTokenHash: null,
+        leaseExpiresAt: null,
+        candidates: { none: {} },
+      },
+      data: {
+        status: "failed",
+        failureReason: "worker_never_claimed",
+        completedAt: new Date(),
+        lastWorkerStage: "stale_queue_released",
+      },
+    });
+    if (released.count === 1) {
+      await writeAdminAuditLog({
+        adminId: admin.id,
+        action: "ai_workflow.batch.release_stale_queue",
+        targetType: "ai_workflow_batch",
+        targetId: staleBatch.id,
+        summary: "Released a stale queued AI Workflow batch that had never been claimed by a worker.",
+        metadata: { batchDate: staleBatch.batchDate.toISOString().slice(0, 10), attemptCount: staleBatch.attemptCount },
+      });
+      hasActiveBatch = Boolean(await prisma.aiWorkflowBatch.findFirst({
+        where: { status: { in: ["queued", "paused", "running"] } },
+        select: { id: true },
+      }));
+    }
+  }
+  if (hasActiveBatch) redirect("/admin/ai-workflows?batchInProgress=1");
   const topicOrderVersion = setting?.topicListVersion ?? 0;
   const topic = topics[randomInt(topics.length)]!;
   try {

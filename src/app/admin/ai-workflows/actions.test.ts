@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
     create: vi.fn(),
     findFirst: vi.fn(),
     findUnique: vi.fn(),
+    updateMany: vi.fn(),
   },
   collectionSetting: {
     findUnique: vi.fn(),
@@ -169,5 +170,82 @@ describe("AI Workflow admin collection safeguards", () => {
       }),
     }));
     expect(mocks.randomInt).toHaveBeenCalledWith(2);
+  });
+
+  it("releases a previous-day queued batch only when it was never claimed and has no candidates", async () => {
+    mocks.collectionSetting.findUnique.mockResolvedValue({
+      topicListVersion: 7,
+      topicListConfirmedAt: new Date("2026-10-20T00:00:00.000Z"),
+      isPaused: false,
+    });
+    mocks.batches.findUnique.mockResolvedValue(null);
+    mocks.batches.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        id: "stale-batch",
+        batchDate: new Date("2026-11-10T00:00:00.000Z"),
+        status: "queued",
+        createdAt: new Date("2026-11-10T01:00:00.000Z"),
+        attemptCount: 0,
+        startedAt: null,
+        completedAt: null,
+        lastHeartbeatAt: null,
+        lastWorkerStage: null,
+        leaseOwnerId: null,
+        leaseTokenHash: null,
+        leaseExpiresAt: null,
+        _count: { candidates: 0 },
+      })
+      .mockResolvedValueOnce(null);
+    mocks.batches.updateMany.mockResolvedValue({ count: 1 });
+    mocks.batches.count.mockResolvedValue(0);
+    mocks.batches.create.mockResolvedValue({ id: "batch-new" });
+
+    await expect(requestAiWorkflowBatchAction()).rejects.toThrow("NEXT_REDIRECT:/admin/ai-workflows?batchQueued=1");
+
+    expect(mocks.batches.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
+        id: "stale-batch",
+        status: "queued",
+        attemptCount: 0,
+        candidates: { none: {} },
+      }),
+      data: expect.objectContaining({ status: "failed", failureReason: "worker_never_claimed" }),
+    }));
+    expect(mocks.audit).toHaveBeenCalledWith(expect.objectContaining({
+      action: "ai_workflow.batch.release_stale_queue",
+      targetId: "stale-batch",
+    }));
+  });
+
+  it("does not release a queued batch that is still within the worker claim window", async () => {
+    mocks.collectionSetting.findUnique.mockResolvedValue({
+      topicListVersion: 7,
+      topicListConfirmedAt: new Date("2026-10-20T00:00:00.000Z"),
+      isPaused: false,
+    });
+    mocks.batches.findUnique.mockResolvedValue(null);
+    mocks.batches.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        id: "recent-batch",
+        batchDate: new Date("2026-11-28T00:00:00.000Z"),
+        status: "queued",
+        createdAt: new Date(),
+        attemptCount: 0,
+        startedAt: null,
+        completedAt: null,
+        lastHeartbeatAt: null,
+        lastWorkerStage: null,
+        leaseOwnerId: null,
+        leaseTokenHash: null,
+        leaseExpiresAt: null,
+        _count: { candidates: 0 },
+      });
+
+    await expect(requestAiWorkflowBatchAction()).rejects.toThrow("NEXT_REDIRECT:/admin/ai-workflows?batchInProgress=1");
+
+    expect(mocks.batches.updateMany).not.toHaveBeenCalled();
+    expect(mocks.batches.create).not.toHaveBeenCalled();
   });
 });

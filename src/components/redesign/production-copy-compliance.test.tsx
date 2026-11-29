@@ -45,33 +45,35 @@ describe("ENHE Phase 2C.1.2 production copy compliance", () => {
     expect(REDESIGN_ZH_NAV_ITEMS.map(({ label }) => label)).toEqual([
       "首页",
       "AI工具",
+      "AI模型",
       "AI社区",
       "AI资源",
       "AI资讯",
-      "AI应用场景",
       "关于恩禾",
     ]);
     expect(REDESIGN_EN_NAV_ITEMS.map(({ label }) => label)).toEqual([
       "Home",
       "AI Tools",
+      "AI Models",
       "AI Community",
       "AI Resources",
       "AI News",
-      "AI Use Cases",
       "About ENHE",
     ]);
   });
 
   it("uses the exact localized AI Resources dropdown labels", () => {
-    expect(REDESIGN_ZH_NAV_ITEMS[3].children?.map(({ label }) => label)).toEqual([
+    expect(REDESIGN_ZH_NAV_ITEMS.find((item) => item.href === "/ai-skills")?.children?.map(({ label }) => label)).toEqual([
       "提示词库",
       "AI技能包",
       "项目与资料",
+      "AI应用场景",
     ]);
-    expect(REDESIGN_EN_NAV_ITEMS[3].children?.map(({ label }) => label)).toEqual([
+    expect(REDESIGN_EN_NAV_ITEMS.find((item) => item.href === "/en/ai-skills")?.children?.map(({ label }) => label)).toEqual([
       "Prompt Library",
       "AI Skill Packs",
       "Projects & Resources",
+      "AI Use Cases",
     ]);
   });
 

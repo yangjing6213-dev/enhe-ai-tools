@@ -230,7 +230,7 @@ export async function createSoftwareDownloadOrderAction(formData: FormData) {
   const requestedPriceSpecId = String(formData.get("priceSpecId") ?? "").trim() || null;
   const paymentMethod = z.enum(["alipay", "wechat"]).parse(formData.get("paymentMethod") ?? "alipay");
   const tool = await prisma.tool.findFirst({
-    where: { id: toolId, type: { in: ["software", "online", "skill_learning", "ai_skill", "ai_workflow"] }, status: "published" },
+    where: { id: toolId, type: { in: ["software", "online", "skill_learning", "ai_skill", "ai_workflow", "ai_model"] }, status: "published" },
     include: {
       priceSpecs: { where: { status: "active" }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] },
       aiWorkflowCandidate: true
@@ -241,7 +241,7 @@ export async function createSoftwareDownloadOrderAction(formData: FormData) {
   if (tool.type === "ai_workflow" && (tool.priceSpecs.length > 0 || selectedPriceSpec)) {
     throw new Error("AI 工作流不能通过额外购买方案绕过已确认价格。");
   }
-  const fallbackOrderAmount = tool.type === "software" || tool.type === "ai_skill" || tool.type === "ai_workflow" ? tool.downloadPrice : 0;
+  const fallbackOrderAmount = tool.type === "software" || tool.type === "ai_skill" || tool.type === "ai_workflow" || tool.type === "ai_model" ? tool.downloadPrice : 0;
   const orderAmount = selectedPriceSpec?.price ?? fallbackOrderAmount;
   if (tool.type === "ai_workflow" && !isAiWorkflowPurchaseReady({
     candidateStatus: tool.aiWorkflowCandidate?.status ?? "",
@@ -253,7 +253,7 @@ export async function createSoftwareDownloadOrderAction(formData: FormData) {
     confirmedPrice: Number(tool.aiWorkflowCandidate?.confirmedPrice ?? 0),
   })) throw new Error("该 AI 工作流尚未完成价格确认或交付版本归档。");
   const redirectTarget = `/api/tools/${tool.id}/download`;
-  const isPaidSoftware = tool.type === "software" && tool.isDownloadPaid && Number(orderAmount) > 0;
+  const isPaidSoftware = (tool.type === "software" || tool.type === "ai_model") && tool.isDownloadPaid && Number(orderAmount) > 0;
   const isPaidAiSkill = tool.type === "ai_skill" && tool.isDownloadPaid && Number(orderAmount) > 0;
   const isPaidAiWorkflow = tool.type === "ai_workflow" && tool.isDownloadPaid && Number(orderAmount) > 0;
   const isPaidAccountService = tool.type === "online" && Number(orderAmount) > 0;
@@ -543,7 +543,7 @@ export async function sendCreatorMessageAction(
       creator: { select: { nickname: true } },
     },
   });
-  if (!tool || (tool.type !== "software" && tool.type !== "ai_skill") || tool.status !== "published" || !tool.creatorId) {
+  if (!tool || (tool.type !== "software" && tool.type !== "ai_skill" && tool.type !== "ai_model") || tool.status !== "published" || !tool.creatorId) {
     return { status: "error", message: locale === "en" ? "This creator cannot be contacted for this product." : "该产品暂未开放创作者联系。" };
   }
   if (tool.creatorId === user.id) {

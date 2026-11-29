@@ -47,6 +47,28 @@ describe("public navigation current-page state", () => {
     expect(mobileMenuSource).not.toContain("redesign-search-icon");
   });
 
+  it("places AI Models between Tools and Community and nests Use Cases under Resources", () => {
+    const zh = REDESIGN_NAV_ITEMS.zh;
+    const en = REDESIGN_NAV_ITEMS.en;
+    const zhTools = zh.findIndex((item) => item.href === "/software");
+    const zhModels = zh.findIndex((item) => item.href === "/ai-models");
+    const zhCommunity = zh.findIndex((item) => item.href === "/forum");
+    const enTools = en.findIndex((item) => item.href === "/en/software");
+    const enModels = en.findIndex((item) => item.href === "/en/ai-models");
+    const enCommunity = en.findIndex((item) => item.href === "/en/forum");
+    const zhResources = zh.find((item) => item.href === "/ai-skills");
+    const enResources = en.find((item) => item.href === "/en/ai-skills");
+
+    expect(zhModels).toBe(zhTools + 1);
+    expect(zhCommunity).toBe(zhModels + 1);
+    expect(enModels).toBe(enTools + 1);
+    expect(enCommunity).toBe(enModels + 1);
+    expect(zhResources?.children).toContainEqual({ label: "AI应用场景", href: "/ai-trends" });
+    expect(enResources?.children).toContainEqual({ label: "AI Use Cases", href: "/en/ai-trends" });
+    expect(zh.some((item) => String(item.href) === "/ai-trends")).toBe(false);
+    expect(en.some((item) => String(item.href) === "/en/ai-trends")).toBe(false);
+  });
+
   it("keeps the language switch at the far right after the account control", () => {
     const accountControlIndex = headerSource.indexOf("<EnheAccountMenu>");
     const languageSwitchIndex = headerSource.indexOf("<EnheRedesignLanguageSwitch");
@@ -79,8 +101,8 @@ describe("public navigation current-page state", () => {
     const enResources = enResourcesMenu?.children ?? [];
     expect(zhResourcesMenu?.label).toBe("AI资源");
     expect(enResourcesMenu?.label).toBe("AI Resources");
-    expect(zhResources.map((item) => item.label)).toEqual(["提示词库", "AI技能包", "项目与资料"]);
-    expect(enResources.map((item) => item.label)).toEqual(["Prompt Library", "AI Skill Packs", "Projects & Resources"]);
+    expect(zhResources.map((item) => item.label)).toEqual(["提示词库", "AI技能包", "项目与资料", "AI应用场景"]);
+    expect(enResources.map((item) => item.label)).toEqual(["Prompt Library", "AI Skill Packs", "Projects & Resources", "AI Use Cases"]);
   });
 
   it("allows desktop dropdown content to float without expanding the header", () => {

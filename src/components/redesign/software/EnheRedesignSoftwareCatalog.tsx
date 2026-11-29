@@ -1,11 +1,14 @@
 import type { RedesignLocale } from "@/components/redesign/types";
 import {
+  AI_MODEL_CATEGORY_LABELS,
+  AI_MODEL_CATEGORIES,
   SOFTWARE_CATEGORIES,
+  SOFTWARE_FILTER_CATEGORIES,
   type SoftwareCategoryId,
   type SoftwareLeafCategoryId,
 } from "@/lib/redesign/software/software-categories";
 import { buildToolCardHighlights } from "@/lib/tool-card-highlights";
-import { SOFTWARE_COPY } from "@/lib/redesign/software/software-copy";
+import { AI_MODEL_COPY, SOFTWARE_COPY } from "@/lib/redesign/software/software-copy";
 import type {
   RedesignSoftwareProductId,
   SoftwareProduct,
@@ -32,6 +35,7 @@ type ProductionCatalogProps = {
   locale: RedesignLocale;
   mode: "production";
   listing: SoftwareCatalogPage;
+  catalogKind?: "software" | "ai_model";
   selectedCategory?: SoftwareLeafCategoryId;
   initialQuery?: string;
 };
@@ -57,7 +61,8 @@ function getProduct(
   return product;
 }
 
-function getCategoryLabel(locale: RedesignLocale, categoryId: SoftwareLeafCategoryId) {
+function getCategoryLabel(locale: RedesignLocale, categoryId: SoftwareLeafCategoryId, catalogKind: "software" | "ai_model" = "software") {
+  if (catalogKind === "ai_model") return AI_MODEL_CATEGORY_LABELS[categoryId][locale];
   const category = SOFTWARE_CATEGORIES.find((candidate) => candidate.id === categoryId);
 
   if (!category) {
@@ -80,14 +85,22 @@ export function EnheRedesignSoftwareCatalog(
 function renderProductionCatalog({
   locale,
   listing,
+  catalogKind = "software",
   selectedCategory,
   initialQuery = "",
 }: ProductionCatalogProps) {
-  const copy = SOFTWARE_COPY[locale];
+  const isModelCatalog = catalogKind === "ai_model";
+  const copy = (isModelCatalog ? AI_MODEL_COPY : SOFTWARE_COPY)[locale];
+  const categories = isModelCatalog ? AI_MODEL_CATEGORIES : SOFTWARE_FILTER_CATEGORIES;
   const activeCategory: SoftwareCategoryId = selectedCategory ?? "all";
-  const basePath = locale === "en" ? "/en/software" : "/software";
+  const catalogRootId = isModelCatalog ? "redesign-ai-model-catalog" : SOFTWARE_CATALOG_ROOT_ID;
+  const categoryTriggerId = isModelCatalog ? "redesign-ai-model-category-trigger" : SOFTWARE_CATEGORY_TRIGGER_ID;
+  const categoryPanelId = isModelCatalog ? "redesign-ai-model-category-panel" : SOFTWARE_CATEGORY_PANEL_ID;
+  const basePath = isModelCatalog
+    ? locale === "en" ? "/en/ai-models" : "/ai-models"
+    : locale === "en" ? "/en/software" : "/software";
   const categoryHrefs = Object.fromEntries(
-    SOFTWARE_CATEGORIES.map((category) => {
+    categories.map((category) => {
       const params = new URLSearchParams();
       if (category.id !== "all") params.set("category", category.id);
       if (initialQuery) params.set("q", initialQuery);
@@ -109,10 +122,11 @@ function renderProductionCatalog({
 
   return (
     <EnheRedesignSoftwareLayout
-      id={SOFTWARE_CATALOG_ROOT_ID}
+      id={catalogRootId}
       className="redesign-software redesign-software-page"
       data-locale={locale}
       data-software-catalog-root
+      data-catalog-kind={catalogKind}
       data-selected-category={activeCategory}
       data-production-catalog
     >
@@ -124,16 +138,18 @@ function renderProductionCatalog({
       <div className="redesign-software-toolbar">
         <EnheRedesignSoftwareCategorySelector
           locale={locale}
-          rootId={SOFTWARE_CATALOG_ROOT_ID}
-          triggerId={SOFTWARE_CATEGORY_TRIGGER_ID}
-          panelId={SOFTWARE_CATEGORY_PANEL_ID}
+          rootId={catalogRootId}
+          triggerId={categoryTriggerId}
+          panelId={categoryPanelId}
           selectedCategoryId={activeCategory}
           categoryHrefs={categoryHrefs}
+          categories={categories}
         />
         <EnheRedesignSoftwareSearch
           locale={locale}
           category={selectedCategory}
           initialQuery={initialQuery}
+          catalogKind={catalogKind}
         />
       </div>
 
@@ -143,12 +159,13 @@ function renderProductionCatalog({
           heading={copy.sections.featuredProducts.heading}
           description={
             locale === "en"
-              ? "Explore selected AI tools."
+              ? isModelCatalog ? "Explore selected models for local deployment." : "Explore selected AI tools."
               : undefined
           }
           items={listing.featuredProducts}
           sectionId="featured-products"
           rail="featured"
+          catalogKind={catalogKind}
         />
       ) : null}
 
@@ -173,7 +190,7 @@ function renderProductionCatalog({
             <EnheRedesignSoftwareCard
               key={`all-${product.id}`}
               product={product}
-              categoryLabel={getCategoryLabel(locale, product.categoryId)}
+              categoryLabel={getCategoryLabel(locale, product.categoryId, catalogKind)}
               locale={locale}
               sectionId="all-products"
               listItem
@@ -243,6 +260,7 @@ function CatalogSection({
   items,
   sectionId,
   rail,
+  catalogKind = "software",
 }: {
   locale: RedesignLocale;
   heading: string;
@@ -250,6 +268,7 @@ function CatalogSection({
   items: SoftwareCatalogItem[];
   sectionId: "new-releases" | "featured-products";
   rail: "new" | "featured";
+  catalogKind?: "software" | "ai_model";
 }) {
   return (
     <section className="redesign-software-section" data-section={sectionId}>
@@ -266,7 +285,7 @@ function CatalogSection({
           <EnheRedesignSoftwareCard
             key={`${rail}-${product.id}`}
             product={product}
-            categoryLabel={getCategoryLabel(locale, product.categoryId)}
+            categoryLabel={getCategoryLabel(locale, product.categoryId, catalogKind)}
             locale={locale}
             sectionId={sectionId}
           />
@@ -311,6 +330,7 @@ function renderPreviewCatalog({
         rootId={SOFTWARE_CATALOG_ROOT_ID}
         triggerId={SOFTWARE_CATEGORY_TRIGGER_ID}
         panelId={SOFTWARE_CATEGORY_PANEL_ID}
+        categories={SOFTWARE_FILTER_CATEGORIES}
       />
 
       <CatalogSection

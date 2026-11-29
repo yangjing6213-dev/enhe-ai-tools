@@ -42,8 +42,8 @@ export async function generatePricingPageMetadata(forceLocale: Locale): Promise<
     : metadata;
 }
 
-function getSchemaItemType(type: "software" | "ai_skill" | "ai_workflow" | "account_service" | "course") {
-  if (type === "software" || type === "ai_skill" || type === "ai_workflow") return "SoftwareApplication";
+function getSchemaItemType(type: "software" | "ai_skill" | "ai_workflow" | "ai_model" | "account_service" | "course") {
+  if (type === "software" || type === "ai_skill" || type === "ai_workflow" || type === "ai_model") return "SoftwareApplication";
   if (type === "course") return "Course";
   return "Service";
 }

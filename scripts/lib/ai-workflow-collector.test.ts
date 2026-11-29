@@ -240,6 +240,12 @@ describe("AI Workflow collector diagnostics", () => {
     expect(getAiWorkflowFailureCode({ code: "ENOTFOUND", message: "network unavailable" })).toBe("NETWORK_UNAVAILABLE");
   });
 
+  it("classifies empty local COS credential files as local configuration errors, not upload failures", () => {
+    expect(getAiWorkflowFailureCode(new Error(
+      "COS credential CSV must have non-empty COS_SECRET_ID and COS_SECRET_KEY columns; a non-empty file was left unchanged.",
+    ))).toBe("LOCAL_CONFIGURATION_MISSING");
+  });
+
   it("classifies request timeouts as transient network failures", () => {
     expect(getAiWorkflowFailureCode({ name: "TimeoutError", message: "The operation was aborted due to timeout" })).toBe("NETWORK_UNAVAILABLE");
   });

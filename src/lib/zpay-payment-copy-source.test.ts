@@ -57,7 +57,7 @@ describe("zpay payment page copy", () => {
   });
 
   it("explains reconciliation without encouraging another payment attempt", () => {
-    const payPage = readFileSync(resolve(root, "src/app/orders/[id]/pay/page.tsx"), "utf8");
+    const payPage = readFileSync(resolve(root, "src/app/orders/[id]/pay/page.tsx"), "utf8").replace(/\r\n/g, "\n");
 
     expect(payPage).toContain("getZpayPaymentErrorCopy(zpayError, order.orderNo)");
     expect(payPage).toContain(") : paymentErrorCopy ? (");
