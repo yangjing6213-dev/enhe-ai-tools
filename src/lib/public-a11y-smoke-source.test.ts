@@ -41,7 +41,7 @@ describe("public a11y smoke source contract", () => {
 
     expect(ui).toContain('<h2 className="text-lg font-bold text-[var(--marketing-text)]">');
     expect(ui).not.toContain('<h3 className="text-lg font-bold text-[var(--marketing-text)]">');
-    expect(read("src/app/projects-resources/page.tsx")).toContain("当前没有公开的项目或资料");
+    expect(read("src/app/(zh-public)/projects-resources/page.tsx")).toContain("当前没有公开的项目或资料");
   });
 
   it("keeps public page landmarks explicit without changing indexable content", () => {
