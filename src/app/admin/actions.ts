@@ -24,7 +24,7 @@ import {
 } from "@/lib/admin-form";
 import { parseNewsRelationIds, resolveAiNewsCanonicalSlug, resolveNewsSlug } from "@/lib/ai-news";
 import { normalizeSupportedAgents } from "@/lib/ai-skill";
-import { requireAdmin, updatePasswordAndRevokeSessions } from "@/lib/auth";
+import { hashPassword, requireAdmin } from "@/lib/auth";
 import { isPasswordWithinBcryptLimit } from "@/lib/password";
 import {
   createRefundRecordForAdmin,
@@ -452,11 +452,17 @@ export async function resetUserPasswordAction(formData: FormData) {
   const id = idSchema.parse(formData.get("id"));
   const password = z.string().min(8).max(72).refine(isPasswordWithinBcryptLimit).parse(formData.get("password"));
 
-  const user = await prisma.user.findUnique({ where: { id }, select: { googleSubject: true } });
-  if (user?.googleSubject) {
-    redirect(`/admin/users/${id}?error=${encodeURIComponent("此账号通过 Google 登录，请在 Google 账号中管理密码。")}`);
-  }
-  await updatePasswordAndRevokeSessions(id, password);
+  const resetAt = new Date();
+  await prisma.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id },
+      data: { passwordHash: await hashPassword(password) }
+    });
+    await tx.session.updateMany({
+      where: { userId: id, revokedAt: null },
+      data: { revokedAt: resetAt }
+    });
+  });
   await writeAdminAuditLog({
     adminId: admin.id,
     action: "user.password.reset",
