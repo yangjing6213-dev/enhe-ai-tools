@@ -36,8 +36,8 @@ test("shows the homepage featured products in a smaller borderless window and ke
 
   const activeProduct = content.locator("[data-product-current='true']");
   const firstProductId = await activeProduct.getAttribute("data-product-id");
-  await page.getByRole("button", { name: "下一款产品" }).click();
+  await page.getByRole("button", { name: "下一个推荐" }).click();
   await expect(activeProduct).not.toHaveAttribute("data-product-id", firstProductId ?? "");
   await expect(content.getByRole("link", { name: "查看产品" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "显示第 2 款产品" })).toHaveAttribute("aria-current", "true");
+  await expect(page.getByRole("button", { name: "显示第 2 个推荐" })).toHaveAttribute("aria-current", "true");
 });

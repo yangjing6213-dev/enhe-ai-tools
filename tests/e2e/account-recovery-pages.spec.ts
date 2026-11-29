@@ -36,6 +36,9 @@ test("links to the matching localized password recovery route from login", async
     { path: "/en/login", label: "Forgot password?", href: "/en/forgot-password" },
   ]) {
     await page.goto(route.path);
-    await expect(page.getByRole("link", { name: route.label })).toHaveAttribute("href", route.href);
+    const recoveryLinks = page.getByRole("link", { name: route.label });
+    await expect(recoveryLinks).toHaveCount(2);
+    await expect(recoveryLinks.nth(0)).toHaveAttribute("href", route.href);
+    await expect(recoveryLinks.nth(1)).toHaveAttribute("href", route.href);
   }
 });

@@ -15,8 +15,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const route of [
-  { path: "/ai-skills", menu: "菜单", href: "/ai-skills", label: "AI资源", child: "AI技能包" },
-  { path: "/en/ai-skills", menu: "Menu", href: "/en/ai-skills", label: "AI Resources", child: "AI Skill Packs" },
+  { path: "/ai-skills", menu: "菜单", href: "/ai-skills", label: "AI资源", child: "AI Skills" },
+  { path: "/en/ai-skills", menu: "Menu", href: "/en/ai-skills", label: "AI Resources", child: "AI Skills" },
 ] as const) {
   test(`${route.path} marks only one current page in desktop and mobile navigation`, async ({
     page,

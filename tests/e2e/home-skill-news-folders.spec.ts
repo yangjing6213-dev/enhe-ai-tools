@@ -3,8 +3,8 @@ for (const prefix of ['', '/en']) {
   test(`skill and news folders expose real localized destinations ${prefix || 'zh'}`, async ({ page }) => {
     const groups = [
       {
-        paths: ['/skill-learning/ai-prompt-management', '/ai-skills', '/ai-workflows'],
-        labels: prefix ? ['Prompt Library', 'AI Skill Packs', 'Projects & Resources'] : ['提示词库', 'AI技能包', '项目与资料'],
+        paths: ['/ai-skills', '/comfyui-workflows', '/projects-resources'],
+        labels: ['AI Skills', prefix ? 'AI Workflow' : 'AI 工作流', prefix ? 'Projects & Resources' : '项目与资料'],
       },
       {
         paths: ['/ai-news/topics/ai-agent', '/ai-news/topics/local-ai', '/ai-news/topics/open-source-models', '/ai-news/topics/ai-tutorials', '/ai-news/topics/ai-regulation'],
@@ -32,10 +32,10 @@ for (const prefix of ['', '/en']) {
     await skillFolder.locator('.folder-float__trigger').focus();
     await page.keyboard.press('Enter');
     await expect(skillFolder).toHaveAttribute('open', '');
-    const workflowLink = skillFolder.locator(`a[href="${prefix}/ai-workflows"]`);
+    const workflowLink = skillFolder.locator(`a[href="${prefix}/comfyui-workflows"]`);
     await workflowLink.focus();
     await page.keyboard.press('Enter');
-    await page.waitForURL(new RegExp(`${prefix}/ai-workflows$`), { waitUntil: 'commit' });
+    await page.waitForURL(new RegExp(`${prefix}/comfyui-workflows$`), { waitUntil: 'commit' });
   });
   test(`mobile routes fit the viewport and news opens with the keyboard ${prefix || 'zh'}`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 1000 });
@@ -71,12 +71,12 @@ for (const prefix of ['', '/en']) {
       await expect(summary).toBeVisible();
       await summary.click();
       await expect(folder).toHaveAttribute('open','');
-      const href = `${prefix}/ai-workflows`;
+      const href = `${prefix}/comfyui-workflows`;
       const workflowLink = folder.locator(`a[href="${href}"]`);
       await expect(workflowLink).toBeVisible();
       await page.waitForTimeout(800);
       await workflowLink.click();
-      await expect(page).toHaveURL(new RegExp(`${prefix}/ai-workflows$`));
+      await expect(page).toHaveURL(new RegExp(`${prefix}/comfyui-workflows$`));
     } finally {
       await context.close();
     }
