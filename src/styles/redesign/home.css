@@ -226,7 +226,7 @@
   display: block;
   min-width: 0;
   padding: 4px;
-  --redesign-home-product-showcase-width: calc(82% - clamp(48px, 6vw, 84px));
+  --redesign-home-product-showcase-width: calc(75% - clamp(66px, 9vw, 120px));
 }
 
 .redesign-home-product-stage:focus-visible {

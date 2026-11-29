@@ -12,7 +12,7 @@ const styles = readFileSync(join(process.cwd(), "src/styles/redesign/home.css"),
 describe("homepage featured products without display effects", () => {
   it("uses the responsive desktop showcase width and keeps the mobile width override", () => {
     expect(styles).toContain(
-      "--redesign-home-product-showcase-width: calc(82% - clamp(48px, 6vw, 84px))",
+      "--redesign-home-product-showcase-width: calc(75% - clamp(66px, 9vw, 120px))",
     );
     expect(styles).toContain(
       "--redesign-home-product-showcase-width: calc(75% - 60px)",

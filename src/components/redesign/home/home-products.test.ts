@@ -192,7 +192,7 @@ describe("homepage approved product showcase", () => {
 
   it("reduces the featured display to about three quarters while keeping its controls", () => {
     expect(homeStyles).toMatch(
-      /--redesign-home-product-showcase-width:\s*calc\(82% - clamp\(48px, 6vw, 84px\)\)/,
+      /--redesign-home-product-showcase-width:\s*calc\(75% - clamp\(66px, 9vw, 120px\)\)/,
     );
     expect(homeStyles).toMatch(
       /\.redesign-home-product-content\s*\{[\s\S]*?width:\s*var\(--redesign-home-product-showcase-width\)/,
