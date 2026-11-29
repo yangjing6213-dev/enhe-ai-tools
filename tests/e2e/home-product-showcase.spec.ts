@@ -11,12 +11,19 @@ test("shows the homepage featured products in a smaller borderless window and ke
   await expect(stage).toBeVisible();
   await expect(content.locator("[data-product-current='true']")).toBeVisible();
 
-  const showcaseSize = await content.evaluate((element) => {
-    const stageWidth = element.parentElement?.getBoundingClientRect().width ?? 0;
-    return element.getBoundingClientRect().width / stageWidth;
+  const usableShowcaseRatio = await content.evaluate((element) => {
+    const stage = element.closest(".redesign-home-product-stage");
+    if (!stage) return 0;
+    const stageStyle = window.getComputedStyle(stage);
+    const stageContentWidth =
+      stage.clientWidth -
+      Number.parseFloat(stageStyle.paddingLeft) -
+      Number.parseFloat(stageStyle.paddingRight);
+    const sideMargin = Math.min(80, Math.max(44, window.innerWidth * 0.06));
+    return element.getBoundingClientRect().width / (stageContentWidth - 2 * sideMargin);
   });
-  expect(showcaseSize).toBeGreaterThan(0.72);
-  expect(showcaseSize).toBeLessThan(0.78);
+  expect(usableShowcaseRatio).toBeGreaterThan(0.73);
+  expect(usableShowcaseRatio).toBeLessThan(0.77);
 
   const frameStyle = await frame.evaluate((element) => {
     const style = getComputedStyle(element);
