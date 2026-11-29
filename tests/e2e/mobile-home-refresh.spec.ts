@@ -54,20 +54,28 @@ test("mobile homepage matches the requested layout and keeps the drawer compact 
         heroRight: heroRect.right,
         heroLeft: heroRect.left,
         artworkWidth: Number.parseFloat(artwork.width),
+        artworkHeight: Number.parseFloat(artwork.height),
+        artworkBackgroundSize: artwork.backgroundSize,
+        innerWidth: innerRect.width,
+        innerHeight: innerRect.height,
         artworkRight: innerRect.right - Number.parseFloat(artwork.right),
         artworkBackground: artwork.backgroundImage,
         ctaLeft: ctaRect.left,
         ctaRight: ctaRect.right,
+        ctaWidth: ctaRect.width,
         innerLeft: innerRect.left,
         innerRight: innerRect.right,
       };
     });
-    expect(heroGeometry.artworkWidth).toBeGreaterThanOrEqual(180);
+    expect(heroGeometry.artworkWidth).toBeGreaterThanOrEqual(heroGeometry.innerWidth - 1);
     expect(heroGeometry.artworkWidth).toBeLessThanOrEqual(width);
+    expect(heroGeometry.artworkHeight).toBeGreaterThanOrEqual(heroGeometry.innerHeight - 1);
+    expect(heroGeometry.artworkBackgroundSize).toContain("cover");
     expect(heroGeometry.artworkRight).toBeLessThanOrEqual(heroGeometry.heroRight);
     expect(heroGeometry.artworkBackground).toContain("mobile-hero-background.png");
     expect(heroGeometry.ctaLeft).toBeGreaterThanOrEqual(heroGeometry.innerLeft);
     expect(heroGeometry.ctaRight).toBeLessThanOrEqual(heroGeometry.innerRight);
+    if (width <= 380) expect(heroGeometry.ctaWidth).toBeLessThanOrEqual(144);
     const heroArtworkLoads = await page.evaluate(async () => {
       const image = new Image();
       image.src = "/images/home/mobile-hero-background.png";
