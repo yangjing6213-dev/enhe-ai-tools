@@ -2122,8 +2122,23 @@ body .customer-support-widget .customer-support-launcher,
     width: 100%;
     max-width: none;
     margin: 0;
-    padding: 36px 24px 112px;
+    padding: 36px 20px 292px;
     text-align: left;
+  }
+
+  .redesign-home .redesign-home-hero-inner::after {
+    position: absolute;
+    z-index: 0;
+    right: 0;
+    bottom: 0;
+    width: min(100%, 390px);
+    height: 292px;
+    background-image: linear-gradient(90deg, #0751d7 0%, rgb(7 81 215 / 0%) 56%), url("/images/home/mobile-hero-background.png");
+    background-repeat: no-repeat;
+    background-position: center, right bottom;
+    background-size: 100% 100%, auto 360px;
+    content: "";
+    pointer-events: none;
   }
 
   .redesign-home .redesign-home-mobile-label {
@@ -2186,9 +2201,10 @@ body .customer-support-widget .customer-support-launcher,
 
   .redesign-home .redesign-home-cta-row > .redesign-home-cta:first-child {
     width: auto;
-    min-height: 54px;
+    min-height: 46px;
+    padding: 10px 20px;
     border: 0 !important;
-    border-radius: 14px;
+    border-radius: 12px;
     background: #ffd60a !important;
     color: #082459 !important;
     -webkit-text-fill-color: #082459 !important;
@@ -2196,22 +2212,6 @@ body .customer-support-widget .customer-support-launcher,
     font-size: 1rem;
     font-weight: 700;
     font-synthesis: weight;
-  }
-
-  .redesign-home .redesign-home-mobile-mascot {
-    position: absolute;
-    z-index: 0;
-    right: 8px;
-    bottom: 10px;
-    display: block;
-    width: clamp(218px, 68vw, 270px);
-    height: clamp(152px, 48vw, 188px);
-    background-image: url("/images/home/mobile-hero-mascot.webp");
-    background-repeat: no-repeat;
-    background-position: center;
-    background-size: 100% 100%;
-    pointer-events: none;
-    filter: drop-shadow(0 10px 18px rgb(0 20 85 / 35%));
   }
 
   .redesign-home-products {

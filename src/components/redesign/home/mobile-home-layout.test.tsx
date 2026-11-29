@@ -17,7 +17,7 @@ describe("mobile homepage reference", () => {
 
     expect(logo).toContain("enhe-standard-white-plain-1024.gif");
     expect(hero).toContain("redesign-home-mobile-title");
-    expect(hero).toContain("redesign-home-mobile-mascot");
+    expect(hero).not.toContain("redesign-home-mobile-mascot");
     expect(hero.match(/class="redesign-home-mobile-card"/g)).toHaveLength(3);
     expect(hero).toContain("探索工具");
     expect(hero).toContain("进入社区");
@@ -27,6 +27,7 @@ describe("mobile homepage reference", () => {
   it("sets the dark brand header, blue mobile hero, yellow action, and white stacked cards", () => {
     expect(refreshStyles).toMatch(/@media\s*\(max-width:\s*767px\)[\s\S]*?\.redesign-header\[data-home="true"\][\s\S]*?background:\s*#(?:071|081|0b1|0c1)/i);
     expect(refreshStyles).toContain(".redesign-home-mobile-cards");
+    expect(refreshStyles).toContain('url("/images/home/mobile-hero-background.png")');
     expect(refreshStyles).toContain("#ffd60a");
   });
 });

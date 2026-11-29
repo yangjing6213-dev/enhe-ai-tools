@@ -86,7 +86,6 @@ export function EnheRedesignHero({ locale }: { locale: RedesignLocale }) {
             </StarBorder>
           ))}
         </div>
-        <span className="redesign-home-mobile-mascot" aria-hidden="true" />
       </div>
       <nav className="redesign-home-mobile-cards" aria-label={locale === "en" ? "Explore ENHE AI" : "探索 ENHE AI"}>
         {mobileCards.map(({ href, title, description, iconSrc }) => <a className="redesign-home-mobile-card" key={href} href={href}>

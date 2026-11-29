@@ -43,20 +43,38 @@ test("mobile homepage matches the requested layout and keeps the drawer compact 
 
     const heroGeometry = await page.evaluate(() => {
       const hero = document.querySelector<HTMLElement>(".redesign-home-hero");
-      const mascot = document.querySelector<HTMLElement>(".redesign-home-mobile-mascot");
-      if (!hero || !mascot) throw new Error("Mobile homepage mascot is missing.");
+      const inner = document.querySelector<HTMLElement>(".redesign-home-hero-inner");
+      const cta = document.querySelector<HTMLElement>(".redesign-home-cta");
+      if (!hero || !inner || !cta) throw new Error("Mobile homepage hero is missing.");
       const heroRect = hero.getBoundingClientRect();
-      const mascotRect = mascot.getBoundingClientRect();
+      const innerRect = inner.getBoundingClientRect();
+      const ctaRect = cta.getBoundingClientRect();
+      const artwork = getComputedStyle(inner, "::after");
       return {
         heroRight: heroRect.right,
-        mascotRight: mascotRect.right,
-        mascotWidth: mascotRect.width,
-        mascotBackground: getComputedStyle(mascot).backgroundImage,
+        heroLeft: heroRect.left,
+        artworkWidth: Number.parseFloat(artwork.width),
+        artworkRight: innerRect.right - Number.parseFloat(artwork.right),
+        artworkBackground: artwork.backgroundImage,
+        ctaLeft: ctaRect.left,
+        ctaRight: ctaRect.right,
+        innerLeft: innerRect.left,
+        innerRight: innerRect.right,
       };
     });
-    expect(heroGeometry.mascotWidth).toBeGreaterThanOrEqual(180);
-    expect(heroGeometry.mascotRight).toBeLessThanOrEqual(heroGeometry.heroRight);
-    expect(heroGeometry.mascotBackground).toContain("mobile-hero-mascot.webp");
+    expect(heroGeometry.artworkWidth).toBeGreaterThanOrEqual(180);
+    expect(heroGeometry.artworkWidth).toBeLessThanOrEqual(width);
+    expect(heroGeometry.artworkRight).toBeLessThanOrEqual(heroGeometry.heroRight);
+    expect(heroGeometry.artworkBackground).toContain("mobile-hero-background.png");
+    expect(heroGeometry.ctaLeft).toBeGreaterThanOrEqual(heroGeometry.innerLeft);
+    expect(heroGeometry.ctaRight).toBeLessThanOrEqual(heroGeometry.innerRight);
+    const heroArtworkLoads = await page.evaluate(async () => {
+      const image = new Image();
+      image.src = "/images/home/mobile-hero-background.png";
+      await image.decode();
+      return image.naturalWidth > 0 && image.naturalHeight > 0;
+    });
+    expect(heroArtworkLoads).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await page.screenshot({ path: `test-results/mobile-home-refresh-${width}.png` });
 
