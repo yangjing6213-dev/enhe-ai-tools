@@ -13,6 +13,7 @@ export function PaymentQrCode({ value, label }: PaymentQrCodeProps) {
       size={248}
       level="M"
       includeMargin
+      className="h-auto max-w-full"
       role="img"
       aria-label={label}
     />

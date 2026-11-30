@@ -6,11 +6,13 @@ import { useRouter } from "next/navigation";
 type ZpayPaymentStatusPollerProps = {
   orderId: string;
   toolHref?: string | null;
+  awaitingQr?: boolean;
 };
 
-export function ZpayPaymentStatusPoller({ orderId, toolHref }: ZpayPaymentStatusPollerProps) {
+export function ZpayPaymentStatusPoller({ orderId, toolHref, awaitingQr = false }: ZpayPaymentStatusPollerProps) {
   const router = useRouter();
-  const [message, setMessage] = useState("正在等待支付结果，请保持页面打开。");
+  const waitingMessage = awaitingQr ? "正在生成支付二维码，生成后会自动显示。" : "正在等待支付结果，请保持页面打开。";
+  const [message, setMessage] = useState(waitingMessage);
 
   useEffect(() => {
     let stopped = false;
@@ -22,7 +24,7 @@ export function ZpayPaymentStatusPoller({ orderId, toolHref }: ZpayPaymentStatus
       try {
         const response = await fetch(`/api/orders/${orderId}/payment-status`, { cache: "no-store" });
         if (!response.ok) {
-          if (!stopped) setMessage("暂时无法读取支付结果，请稍后刷新页面。");
+          if (!stopped) setMessage(awaitingQr ? "暂时无法读取二维码状态，正在重试。" : "暂时无法读取支付结果，请稍后刷新页面。");
           if (!stopped && attempts < 300) timer = window.setTimeout(poll, 3000);
           return;
         }
@@ -30,6 +32,8 @@ export function ZpayPaymentStatusPoller({ orderId, toolHref }: ZpayPaymentStatus
           unlocked?: boolean;
           orderStatus?: string;
           paymentExpired?: boolean;
+          paymentEntryReady?: boolean;
+          paymentEntryNeedsAttention?: boolean;
         };
         if (stopped) return;
         if (data.unlocked) {
@@ -43,11 +47,16 @@ export function ZpayPaymentStatusPoller({ orderId, toolHref }: ZpayPaymentStatus
           router.refresh();
           return;
         }
+        if (awaitingQr && (data.paymentEntryReady || data.paymentEntryNeedsAttention)) {
+          stopped = true;
+          router.refresh();
+          return;
+        }
         if (!stopped) {
-          setMessage("正在等待支付结果，请保持页面打开。");
+          setMessage(waitingMessage);
         }
       } catch {
-        if (!stopped) setMessage("正在等待支付结果，请保持页面打开。");
+        if (!stopped) setMessage(waitingMessage);
       }
 
       if (!stopped && attempts < 300) {
@@ -60,7 +69,7 @@ export function ZpayPaymentStatusPoller({ orderId, toolHref }: ZpayPaymentStatus
       stopped = true;
       window.clearTimeout(timer);
     };
-  }, [orderId, router, toolHref]);
+  }, [awaitingQr, orderId, router, toolHref, waitingMessage]);
 
   return (
     <div className="status-success mt-6" aria-live="polite">

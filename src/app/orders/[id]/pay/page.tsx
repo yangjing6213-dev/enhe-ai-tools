@@ -52,6 +52,7 @@ export default async function PayPage({ params }: PayPageProps) {
 
   let zpayPayment: ZpayPaymentView | null = null;
   let zpayError: string | null = null;
+  let isPaymentPreparing = false;
   const presentation = getOrderPaymentPresentation({
     orderType: order.orderType,
     orderStatus: order.orderStatus,
@@ -71,7 +72,11 @@ export default async function PayPage({ params }: PayPageProps) {
     try {
       zpayPayment = await ensureZpayPaymentForOrder({ orderId: order.id, userId: user.id, clientIp });
     } catch (error) {
-      zpayError = error instanceof Error ? error.message : "支付订单创建失败。";
+      if (error instanceof Error && error.message === "ZPAY_PAYMENT_CREATION_IN_PROGRESS") {
+        isPaymentPreparing = true;
+      } else {
+        zpayError = error instanceof Error ? error.message : "支付订单创建失败。";
+      }
     }
   } else if (order.paymentTransaction && !isTerminalUnpayable) {
     zpayPayment = {
@@ -106,7 +111,9 @@ export default async function PayPage({ params }: PayPageProps) {
         intro={
           paymentErrorCopy
             ? "请根据下方提示处理当前订单。"
-            : `请使用当前订单二维码完成支付。${presentation.paymentCompletionText}`
+            : isPaymentPreparing
+              ? "正在生成当前订单的支付二维码，请稍候。"
+              : `请使用当前订单二维码完成支付。${presentation.paymentCompletionText}`
         }
       />
 
@@ -143,6 +150,17 @@ export default async function PayPage({ params }: PayPageProps) {
                 </Button>
               </div>
             </div>
+          ) : isPaymentPreparing ? (
+            <div>
+              <h2 className="text-xl font-semibold text-card-foreground">支付二维码生成中</h2>
+              <p className="mt-3 text-sm leading-6 text-muted-foreground">生成完成后将自动显示，请保持页面打开。</p>
+              <ZpayPaymentStatusPoller
+                key="preparing"
+                orderId={order.id}
+                toolHref={order.tool ? `${buildCanonicalToolPath(order.tool, "zh")}#download-links` : null}
+                awaitingQr
+              />
+            </div>
           ) : paymentErrorCopy ? (
             <div>
               <h2 className="text-xl font-bold text-[var(--marketing-accent)]">
@@ -168,22 +186,23 @@ export default async function PayPage({ params }: PayPageProps) {
 
               <div className="mt-6 grid gap-5 md:grid-cols-[280px_1fr]">
                 <div className="rounded-2xl border border-border bg-white p-4">
-                  {zpayPayment.displayImageUrl ? (
+                  {zpayPayment.qrcodeUrl?.trim() ? (
+                    <div className="flex aspect-square w-full items-center justify-center rounded-xl bg-slate-100 p-4 text-center text-sm text-slate-900">
+                      <PaymentQrCode
+                        value={zpayPayment.qrcodeUrl}
+                        label={isWechatPayment ? "微信支付二维码" : "支付宝支付二维码"}
+                      />
+                    </div>
+                  ) : zpayPayment.displayImageUrl ? (
                     <Image
                       src={zpayPayment.displayImageUrl}
                       alt="动态支付二维码"
                       width={280}
                       height={280}
                       className="aspect-square w-full rounded-xl object-contain"
+                      loading="eager"
                       unoptimized
                     />
-                  ) : zpayPayment.qrcodeUrl ? (
-                    <div className="flex aspect-square w-full items-center justify-center rounded-xl bg-slate-100 p-4 text-center text-sm text-slate-900">
-                      <PaymentQrCode
-                        value={zpayPayment.qrcodeUrl}
-                        label={`${paymentChannelCopy.methodLabel}支付二维码`}
-                      />
-                    </div>
                   ) : (
                     <div className="flex aspect-square w-full items-center justify-center rounded-xl bg-slate-100 text-sm text-slate-900">
                       暂无二维码图片
