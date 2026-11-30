@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { NewsContent } from "@/app/ai-news/[slug]/page-shell";
 import {
   buildAiNewsDescriptionFallback,
   buildAiNewsLanguageHrefs,
@@ -26,6 +29,8 @@ import {
   toNewsIsoDate,
 } from "@/lib/ai-news";
 import { buildMetadataTitle } from "@/lib/seo";
+
+Object.assign(globalThis, { React });
 
 describe("AI news helpers", () => {
   it.each([
@@ -283,6 +288,84 @@ describe("AI news helpers", () => {
         rows: [[{ parts: [{ type: "bold", text: "重点" }] }, "AI 工具"]],
       },
     ]);
+  });
+
+  it("preserves combined visual-editor marks as nested news parts and rendered HTML", () => {
+    const blocks = renderNewsContentBlocks("[[size=24]][[bg=#dbeafe]]**[ENHE](https://example.com/docs)**[[/bg]][[/size]]");
+    expect(blocks).toEqual([{
+      type: "paragraph", parts: [{
+        type: "size", size: 24, text: "ENHE", parts: [{
+          type: "background", color: "#dbeafe", text: "ENHE", parts: [{
+            type: "bold", text: "ENHE", parts: [{ type: "link", href: "https://example.com/docs", text: "ENHE" }],
+          }],
+        }],
+      }],
+    }]);
+    const html = renderToStaticMarkup(React.createElement(NewsContent, { blocks }));
+    expect(html).toContain("ai-news-article-content");
+    expect(html).toContain("font-size:24px");
+    expect(html).toContain("background-color:#dbeafe");
+    expect(html).toContain("<strong>");
+    expect(html).toContain('href="https://example.com/docs"');
+    expect(html).not.toContain("[[bg=");
+    expect(html).not.toContain("**[");
+  });
+
+  it("decodes escaped visual-editor literals without creating formatting", () => {
+    const content = "\\*\\*Literal\\*\\* \\[link\\] \\`code\\` \\| \\\\";
+    expect(renderNewsContentBlocks(content)).toEqual([{ type: "paragraph", text: "**Literal** [link] `code` | \\" }]);
+    const html = renderToStaticMarkup(React.createElement(NewsContent, { blocks: renderNewsContentBlocks("**[A\\] B](https://example.com/docs)** **tail\\***") }));
+    expect(html).toContain("A] B");
+    expect(html).toContain("tail*");
+    expect(html).not.toContain("\\]");
+    expect(html).not.toContain("\\*");
+  });
+
+  it.each([
+    { content: "**`\\*\\*x\\*\\*`**", type: "bold", text: "**x**", html: "<strong><code>**x**</code></strong>" },
+    { content: "[[bg=#dbeafe]]`\\[\\[/bg\\]\\]`[[/bg]]", type: "background", text: "[[/bg]]", html: "<code>[[/bg]]</code>" },
+  ])("preserves escaped inline-code literals inside $type formatting", ({ content, type, text, html }) => {
+    const blocks = renderNewsContentBlocks(content);
+    expect(blocks).toEqual([{
+      type: "paragraph", parts: [{
+        type, ...(type === "background" ? { color: "#dbeafe" } : {}), text,
+        parts: [{ type: "code", text }],
+      }],
+    }]);
+    expect(renderToStaticMarkup(React.createElement(NewsContent, { blocks }))).toContain(html);
+  });
+
+  it("renders heading and quote marks while keeping news anchors and visible table-of-contents titles", () => {
+    const content = "## [[size=24]]**ENHE & tools**[[/size]]\n> [[bg=#dbeafe]][Reference](https://example.com/docs)[[/bg]]\n```md\n## Not a heading\n```\n### Next";
+    const blocks = renderNewsContentBlocks(content);
+    expect(extractNewsTableOfContents(content)).toEqual([
+      { id: "section-1", level: 2, title: "ENHE & tools" },
+      { id: "section-2", level: 3, title: "Next" },
+    ]);
+    expect(blocks[0]).toMatchObject({ type: "heading", id: "section-1", level: 2, parts: [{ type: "size", size: 24 }] });
+    expect(blocks[1]).toMatchObject({ type: "quote", parts: [{ type: "background", color: "#dbeafe" }] });
+    const html = renderToStaticMarkup(React.createElement(NewsContent, { blocks }));
+    expect(html).toContain('id="section-1"');
+    expect(html).toContain('id="section-2"');
+    expect(html).toContain("<strong>ENHE &amp; tools</strong>");
+    expect(html).toContain('href="https://example.com/docs"');
+  });
+
+  it("keeps escaped pipes inside their original table cells", () => {
+    expect(renderNewsContentBlocks("| Topic\\|Tag | Note |\n| --- | --- |\n| **One\\|Two** | \\[literal\\] |" )).toEqual([{
+      type: "table", headers: ["Topic|Tag", "Note"],
+      rows: [[{ parts: [{ type: "bold", text: "One|Two" }] }, "[literal]"]],
+    }]);
+  });
+
+  it("retains news invalid-size and background fallbacks and escapes nested HTML and unsafe links", () => {
+    expect(renderNewsContentBlocks("[[size=99]]Plain[[/size]] [[bg=#000000]]Only[[/bg]] [unsafe](javascript:alert%281%29)")).toEqual([{ type: "paragraph", text: "Plain Only unsafe" }]);
+    const content = "[[size=24]]**[<img onerror=alert(1)>](javascript:alert%281%29)**[[/size]]";
+    const html = renderToStaticMarkup(React.createElement(NewsContent, { blocks: renderNewsContentBlocks(content) }));
+    expect(html).toContain("&lt;img onerror=alert(1)&gt;");
+    expect(html).not.toContain("<img onerror");
+    expect(html).not.toContain('href="javascript:');
+    expect(html).not.toContain("&amp;lt;img");
   });
 
   it("builds deduped related keywords without generic automation tags", () => {

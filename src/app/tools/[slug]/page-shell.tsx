@@ -1441,7 +1441,7 @@ export async function ToolDetailPageShell({
                 </div>
               ) : null}
               <div className="tool-detail-copy-card rounded-2xl border border-white/10 bg-white/8 p-5">
-                {isAiWorkflow ? <AiWorkflowContent content={localizedLongContent} /> : <ToolRichContent content={localizedLongContent} />}
+                {isAiWorkflow ? <AiWorkflowContent content={localizedLongContent} toolId={tool.id} /> : <ToolRichContent content={localizedLongContent} toolId={tool.id} />}
               </div>
               </div>
             </div>

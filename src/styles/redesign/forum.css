@@ -341,6 +341,36 @@
 .rich-text-content pre { overflow-x: auto; border-radius: 10px; padding: 14px; background: #07112d; color: #e8eefb; }
 .rich-text-content code { border-radius: 4px; padding: .12em .32em; background: rgba(100, 116, 139, .14); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
 .rich-text-content pre code { padding: 0; background: transparent; }
+.rich-text-content a,
+.rich-text-content a * {
+  color: var(--enhe-action, #0462c2) !important;
+  -webkit-text-fill-color: var(--enhe-action, #0462c2) !important;
+}
+.rich-text-content a { text-decoration: underline; text-underline-offset: 3px; }
+
+.rich-text-editor__surface {
+  position: relative;
+  display: block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-weight: 400;
+  cursor: text;
+}
+.rich-text-editor__surface:focus-visible { outline: 2px solid var(--enhe-action, #0462c2); outline-offset: 3px; }
+.rich-text-editor__surface[aria-invalid="true"] { border-color: #b42318; }
+.rich-text-editor__surface[data-empty="true"]::before { position: absolute; content: attr(data-placeholder); color: var(--enhe-text-muted, #667085); pointer-events: none; }
+.rich-text-editor__surface p { margin: 0; }
+.rich-text-editor__surface :is(blockquote, pre, table, figure) { margin: 0 0 12px; }
+.rich-text-editor__surface > :last-child { margin-bottom: 0; }
+.rich-text-editor__surface :is(figure, .rich-text-editor__media) { display: block; max-width: 100%; }
+.rich-text-editor__surface :is(img, video) { display: block; width: auto; max-width: 100%; height: auto; max-height: 480px; object-fit: contain; }
+.rich-text-editor__surface [data-rich-forum-media]:not(:has(img, video)) { padding: 8px 12px; border: 1px solid var(--enhe-border, #d8d8d8); border-radius: 8px; background: rgba(4, 98, 194, .06); }
+.rich-text-editor__surface table { width: 100%; border-collapse: collapse; }
+.rich-text-editor__surface :is(th, td) { min-width: 5rem; border: 1px solid var(--enhe-border, #d8d8d8); padding: 8px 10px; vertical-align: top; text-align: left; }
+.rich-text-editor__surface th { background: rgba(4, 98, 194, .08); }
+.rich-text-content pre,
+.rich-text-content pre * { color: #fff !important; -webkit-text-fill-color: #fff !important; }
 @keyframes forum-heart-pop { 0% { transform: scale(1); } 35% { transform: scale(1.45) rotate(-12deg); } 65% { transform: scale(0.9) rotate(8deg); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .forum-like-heart[data-animated] { animation: none; } }
 .forum-post-detail h1 { margin: 20px 0 10px; font-size: clamp(1.8rem, 4vw, 2.7rem); line-height: 1.25; overflow-wrap: anywhere; }

@@ -71,6 +71,7 @@ export function AiNewsEnglishFields({ article }: AiNewsEnglishFieldsProps) {
         <RichTextEditor
           name="englishContent"
           locale="en"
+          headingStyle="news"
           ariaLabel="English content"
           newsMedia
           value={englishContent}

@@ -1,18 +1,21 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { insertMarkdownTableAtSelection, RichTextEditor, wrapTextSelection } from "./rich-text-editor";
+import { insertMarkdownTableAtSelection, insertTextAtSelection, RichTextEditor, wrapTextSelection } from "./rich-text-editor";
 import { RichTextContent } from "./rich-text-content";
 
 Object.assign(globalThis, { React });
 
 describe("rich text editor", () => {
-  it("exposes localized formatting tools and keeps the named textarea in the form", () => {
+  it("exposes visual formatting tools and keeps a hidden named storage field in the form", () => {
     const html = renderToStaticMarkup(<RichTextEditor name="content" locale="zh" required maxLength={5000} />);
     for (const label of ["加粗", "字号", "超链接", "背景色", "行内代码", "代码块", "插入表格"]) expect(html).toContain(label);
     expect(html.match(/rich-text-editor__action/g)).toHaveLength(5);
     expect(html).toContain('name="content"');
     expect(html).toContain("maxLength=");
+    expect(html).toContain('contentEditable="true"');
+    expect(html).toContain('role="textbox"');
+    expect(html).toMatch(/<textarea[^>]*hidden=""[^>]*name="content"|<textarea[^>]*name="content"[^>]*hidden=""/);
   });
 
   it("offers the same formatting actions in English", () => {
@@ -22,10 +25,37 @@ describe("rich text editor", () => {
     expect(html).toContain('name="englishContent"');
   });
 
-  it("exposes a stable label on the editable textarea", () => {
+  it("exposes a stable label on the visible editor", () => {
     const html = renderToStaticMarkup(<RichTextEditor name="content" locale="zh" id="forum-post-content" ariaLabel="内容" />);
     expect(html).toContain('id="forum-post-content"');
     expect(html).toContain('aria-label="内容"');
+  });
+
+  it("opts only an explicitly enabled visual editor into the site sticker picker", () => {
+    const enabled = renderToStaticMarkup(<RichTextEditor name="content" locale="zh" emojiPicker />);
+    const disabled = renderToStaticMarkup(<RichTextEditor name="content" locale="zh" />);
+    expect(enabled).toMatch(/<div[^>]*contentEditable="true"[^>]*data-emoji-picker="on"/);
+    expect(disabled).not.toMatch(/<div[^>]*data-emoji-picker="on"/);
+  });
+
+  it("loads saved formatting visually while preserving original markers only in the backing field", () => {
+    const saved = "**ENHE** [[size=24]]Large[[/size]] [[bg=#dbeafe]]Marked[[/bg]]";
+    const html = renderToStaticMarkup(<RichTextEditor name="content" locale="zh" defaultValue={saved} />);
+    expect(html).toContain("<strong>");
+    expect(html).toContain("font-size:24px");
+    expect(html).toContain("background-color:#dbeafe");
+    expect(html).toContain(saved);
+  });
+
+  it("sends external attachment insertion to the visual surface with its metadata", () => {
+    let inserted: CustomEvent | undefined;
+    const textarea = {
+      dataset: { visualEditor: "true" },
+      dispatchEvent(event: CustomEvent) { inserted = event; return true; },
+    } as unknown as HTMLTextAreaElement;
+    insertTextAtSelection(textarea, "[[media:example]]\n", { id: "example", kind: "image", name: "example.webp" });
+    expect(inserted?.type).toBe("rich-text-insert");
+    expect(inserted?.detail).toEqual({ text: "[[media:example]]\n", media: { id: "example", kind: "image", name: "example.webp" } });
   });
 
   it.each([

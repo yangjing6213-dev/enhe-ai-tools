@@ -152,7 +152,7 @@ export function ForumMediaEditor({ locale, allowVideo, allowCover = false, surfa
     if (!item.id) return;
     const textarea = container.current?.closest("form")?.querySelector<HTMLTextAreaElement>('textarea[name="content"]');
     if (!textarea) return;
-    insertTextAtSelection(textarea, `[[media:${item.id}]]\n`);
+    insertTextAtSelection(textarea, `[[media:${item.id}]]\n`, { id: item.id, kind: item.kind, name: item.name });
   }
 
   return <div className="forum-media-editor" ref={container} tabIndex={-1} aria-busy={items.some((item) => item.status === "uploading" || item.status === "removing")}>

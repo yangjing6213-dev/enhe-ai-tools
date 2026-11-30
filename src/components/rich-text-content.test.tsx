@@ -6,6 +6,14 @@ import { RichTextContent } from "./rich-text-content";
 Object.assign(globalThis, { React });
 
 describe("RichTextContent", () => {
+  it("applies combined formatting recursively in saved content", () => {
+    const html = renderToStaticMarkup(<RichTextContent content="[[size=24]][[bg=#dbeafe]]**[ENHE](https://example.test/docs)**[[/bg]][[/size]]" />);
+    expect(html).toContain('font-size:24px');
+    expect(html).toContain('background-color:#dbeafe');
+    expect(html).toContain('<strong><a href="https://example.test/docs"');
+    expect(html).not.toContain("[[");
+    expect(html).not.toContain("**");
+  });
   it("renders supported inline formatting, links, and inserted media", () => {
     const html = renderToStaticMarkup(<RichTextContent
       content={'**bold** [[size=24]]large[[/size]] [[bg=#dbeafe]]marked[[/bg]] [site](/forum) `code`\n\n[[media=image-1]]'}

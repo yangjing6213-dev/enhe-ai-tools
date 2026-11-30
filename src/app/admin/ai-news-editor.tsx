@@ -64,12 +64,13 @@ export function NewsArticleEditor({ article, categories, relatedArticles, tools,
           <RichTextEditor
             name="content"
             locale="zh"
+            headingStyle="news"
             ariaLabel="正文内容"
             newsMedia
             required
             defaultValue={article?.content ?? ""}
             className={`${textareaClass} min-h-[360px]`}
-            placeholder="支持 ## H2、### H3、列表、引用和代码块。"
+            placeholder="直接编辑文字，可插入图片、视频、链接、表格和代码块。"
           />
         </div>
         <Field label="核心要点，每行一条" className="md:col-span-2">

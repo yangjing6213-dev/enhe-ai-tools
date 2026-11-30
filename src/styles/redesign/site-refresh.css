@@ -772,6 +772,22 @@
   color: var(--enhe-text) !important;
 }
 
+.ai-news-article-content pre,
+.ai-news-article-content pre * {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+
+.ai-news-article-content a,
+.ai-news-article-content a *,
+.enhe-authored-text a,
+.enhe-authored-text a * {
+  color: var(--enhe-action, #0462c2) !important;
+  -webkit-text-fill-color: var(--enhe-action, #0462c2) !important;
+}
+.ai-news-article-content a,
+.enhe-authored-text a { text-decoration: underline; text-underline-offset: 3px; }
+
 .enhe-redesign-production .tool-detail-page [class*="text-[#FFB86B]"],
 .enhe-redesign-production .tool-detail-page [class*="text-[#5EF1C7]"] {
   color: var(--enhe-action) !important;

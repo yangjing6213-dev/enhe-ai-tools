@@ -8,10 +8,19 @@ import { insertEmojiAtCaret, isOrdinaryTextField } from "@/lib/emojis-input";
 const EmojiContext = createContext<readonly EmojiEntry[]>(defaultEmojis);
 export const useEmojiCatalog = () => useContext(EmojiContext);
 type TextField = HTMLInputElement | HTMLTextAreaElement;
+type EmojiTarget = TextField | HTMLDivElement;
+
+function isVisualEmojiField(field: EventTarget | null): field is HTMLDivElement {
+  return field instanceof HTMLDivElement && field.isContentEditable && field.classList.contains("rich-text-editor__surface") && field.dataset.emojiPicker === "on";
+}
+
+function isEmojiTarget(field: EventTarget | null): field is EmojiTarget {
+  return isVisualEmojiField(field) || ((field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) && isOrdinaryTextField(field));
+}
 
 export function EmojiProvider({ children }: { children: React.ReactNode }) {
   const [entries, setEntries] = useState<readonly EmojiEntry[]>(defaultEmojis);
-  const [field, setField] = useState<TextField | null>(null);
+  const [field, setField] = useState<EmojiTarget | null>(null);
   const [mount, setMount] = useState<HTMLElement | null>(null);
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
@@ -58,10 +67,10 @@ export function EmojiProvider({ children }: { children: React.ReactNode }) {
       const target = event.target;
       if (dismissTimer) window.clearTimeout(dismissTimer);
       if (target instanceof Node && pickerRef.current?.contains(target)) return;
-      if ((target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) && isOrdinaryTextField(target)) {
+      if (isEmojiTarget(target)) {
         setField(target);
         setOpen(false);
-        selectionRef.current = { start: target.selectionStart, end: target.selectionEnd };
+        if (!isVisualEmojiField(target)) selectionRef.current = { start: target.selectionStart, end: target.selectionEnd };
         setMessage("");
       } else {
         if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
@@ -72,7 +81,7 @@ export function EmojiProvider({ children }: { children: React.ReactNode }) {
         dismissTimer = window.setTimeout(() => {
           const active = document.activeElement;
           if (active && pickerRef.current?.contains(active)) return;
-          if ((active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) && isOrdinaryTextField(active)) return;
+          if (isEmojiTarget(active)) return;
           setField(null);
           setOpen(false);
         }, 150);
@@ -108,7 +117,16 @@ export function EmojiProvider({ children }: { children: React.ReactNode }) {
   }, [field]);
 
   const insert = (entry: EmojiEntry) => {
-    if (!field?.isConnected || !isOrdinaryTextField(field)) { setField(null); setOpen(false); return; }
+    if (!field?.isConnected || !isEmojiTarget(field)) { setField(null); setOpen(false); return; }
+    if (isVisualEmojiField(field)) {
+      const backing = field.closest(".rich-text-editor")?.querySelector<HTMLTextAreaElement>('textarea[data-visual-editor="true"]');
+      if (!backing) { setField(null); setOpen(false); return; }
+      backing.dispatchEvent(new CustomEvent("rich-text-insert", { bubbles: true, detail: { text: `:${entry.id}:` } }));
+      setOpen(false);
+      setMessage("");
+      requestAnimationFrame(() => { if (field.isConnected) field.focus(); });
+      return;
+    }
     const next = insertEmojiAtCaret(field.value, selectionRef.current.start, selectionRef.current.end, `:${entry.id}:`, field.maxLength);
     if (!next) { setMessage("这个输入框的字数已不够放入此表情，请先删减一些文字。"); return; }
     const prototype = field instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;

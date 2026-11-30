@@ -523,7 +523,7 @@ export function ToolEditor({
               <EmojiTextarea locale={locale} name="shortDescription" required defaultValue={tool?.shortDescription ?? ""} className={textareaClass} />
             </EmojiField>
             <EmojiField label={copy.content}>
-              <RichTextEditor locale={locale} name="content" newsMedia required defaultValue={tool?.content ?? ""} className={`${textareaClass} enhe-authored-text`} />
+              <RichTextEditor locale={locale} name="content" newsMedia ariaLabel={copy.content} required defaultValue={tool?.content ?? ""} className={`${textareaClass} enhe-authored-text`} />
             </EmojiField>
             <p className="text-sm leading-6 text-[#8B95A7]">{copy.contentMediaHint}</p>
             {tool?.screenshots.map((image, index) => <input key={`${image}-${index}`} type="hidden" name="existingScreenshots" value={image} />)}
@@ -805,7 +805,7 @@ const toolAdminCopy = {
     englishValueProposition: "价值文案（英文）",
     shortDescription: "简介",
     content: "详细介绍",
-    contentMediaHint: "可在光标位置插入图片、视频、代码块和表格。支持 JPG、PNG、WebP、GIF、MP4、WebM、MOV，单个文件最大 500MB；编辑正文中的标记可调整位置或移除内容。",
+    contentMediaHint: "可直接调整文字格式，并在光标位置插入图片、视频、代码块和表格。支持 JPG、PNG、WebP、GIF、MP4、WebM、MOV，单个文件最大 500MB。",
     productVideo: "详细介绍产品视频",
     productVideoUrl: "当前视频地址",
     productVideoUrlPlaceholder: "/uploads/tool-videos/demo.mp4 或 https://...",
@@ -944,7 +944,7 @@ const toolAdminCopy = {
     englishValueProposition: "Value proposition (English)",
     shortDescription: "Short description",
     content: "Detailed introduction",
-    contentMediaHint: "Insert images, videos, code blocks and tables at the caret. Supports JPG, PNG, WebP, GIF, MP4, WebM and MOV, up to 500MB per file. Move or delete the markers in the text to rearrange or remove content.",
+    contentMediaHint: "Format text directly and insert images, videos, code blocks and tables at the caret. Supports JPG, PNG, WebP, GIF, MP4, WebM and MOV, up to 500MB per file.",
     productVideo: "Product video in detail intro",
     productVideoUrl: "Current video URL",
     productVideoUrlPlaceholder: "/uploads/tool-videos/demo.mp4 or https://...",

@@ -56,56 +56,96 @@ test("AI news editor exposes the same text formatting tools as forum topics", as
     await page.goto("/admin/ai-news/new");
     await expect(page.getByRole("heading", { name: "新增 AI 资讯", exact: true })).toBeVisible();
 
-    const content = page.locator('textarea[name="content"]');
+    const content = page.getByRole("textbox", { name: "正文内容", exact: true });
+    const contentField = page.locator('textarea[name="content"]');
+    const resetPlainContent = async (value: string) => {
+      await contentField.evaluate((node, text) => {
+        (node as HTMLTextAreaElement).value = text;
+        node.dispatchEvent(new Event("input", { bubbles: true }));
+      }, value);
+      await expect(content).toHaveText(value);
+    };
+    await expect(contentField).toBeHidden();
     await content.fill("AI资讯加粗");
     await content.selectText();
     await page.getByRole("button", { name: "加粗", exact: true }).click();
-    await expect(content).toHaveValue("**AI资讯加粗**");
+    await expect(contentField).toHaveValue("**AI资讯加粗**");
+    await expect(content.locator("b, strong, [style*='font-weight']")).toHaveText("AI资讯加粗");
 
-    await content.fill("AI资讯字号");
+    await resetPlainContent("AI资讯字号");
     await content.selectText();
     await page.getByRole("combobox", { name: "字体大小", exact: true }).selectOption("24");
-    await expect(content).toHaveValue("[[size=24]]AI资讯字号[[/size]]");
+    await expect(contentField).toHaveValue("[[size=24]]AI资讯字号[[/size]]");
+    await expect(content.locator("[style*='font-size']")).toHaveCSS("font-size", "24px");
 
-    await content.fill("AI资讯背景");
+    await resetPlainContent("AI资讯背景");
     await content.selectText();
     await page.getByRole("combobox", { name: "文字背景", exact: true }).selectOption("#dbeafe");
-    await expect(content).toHaveValue("[[bg=#dbeafe]]AI资讯背景[[/bg]]");
+    await expect(contentField).toHaveValue("[[bg=#dbeafe]]AI资讯背景[[/bg]]");
+    await expect(content.locator("[style*='background-color']")).toHaveCSS("background-color", "rgb(219, 234, 254)");
 
     page.once("dialog", (dialog) => void dialog.accept("https://example.com/source"));
-    await content.fill("来源链接");
+    await resetPlainContent("来源链接");
     await content.selectText();
     await page.getByRole("button", { name: "超链接", exact: true }).click();
-    await expect(content).toHaveValue("[来源链接](https://example.com/source)");
+    await expect(contentField).toHaveValue("[来源链接](https://example.com/source)");
+    await expect(content.getByRole("link", { name: "来源链接" })).toHaveAttribute("href", "https://example.com/source");
 
-    await content.fill("代码片段");
+    await resetPlainContent("代码片段");
     await content.selectText();
     await page.getByRole("button", { name: "代码块", exact: true }).click();
-    await expect(content).toHaveValue("```\n代码片段\n```");
+    await expect(contentField).toHaveValue("```\n代码片段\n```");
+    await expect(content.locator("pre code")).toHaveText("代码片段");
     const enContent = page.getByRole("textbox", { name: "English content", exact: true });
+    const enContentField = page.locator('textarea[name="englishContent"]');
     const englishStart = "In this local demonstration, readers can watch the process unfold in a short example. ";
     const englishEnd = "The notes after this video explain the final result and how to follow each step at home.";
-    for (const [editor, start, end, label, fileName, mimeType, filePath, marker] of [
-      [content, "配图前的段落。", "配图后的段落。", "插入图片或视频", imageName, "image/webp", "public/images/home/flowing-menu/productivity.webp", "!["],
-      [enContent, englishStart, englishEnd, "Insert image or video", videoName, "video/mp4", "tests/fixtures/forum-media-video.mp4", "!video["],
+    for (const [editor, backing, start, end, label, fileName, mimeType, filePath, marker] of [
+      [content, contentField, "配图前的段落。", "配图后的段落。", "插入图片或视频", imageName, "image/webp", "public/images/home/flowing-menu/productivity.webp", "!["],
+      [enContent, enContentField, englishStart, englishEnd, "Insert image or video", videoName, "video/mp4", "tests/fixtures/forum-media-video.mp4", "!video["],
     ] as const) {
+      await backing.evaluate(node => {
+        (node as HTMLTextAreaElement).value = "";
+        node.dispatchEvent(new Event("input", { bubbles: true }));
+      });
       await editor.fill(start + end);
-      await editor.evaluate((field, offset) => (field as HTMLTextAreaElement).setSelectionRange(offset, offset), start.length);
+      await editor.evaluate((root, offset) => {
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        let current = walker.nextNode() as Text | null;
+        while (current && offset > current.length) {
+          offset -= current.length;
+          current = walker.nextNode() as Text | null;
+        }
+        if (!current) throw new Error("Expected editable text at the insertion caret.");
+        const range = document.createRange();
+        range.setStart(current, offset);
+        range.collapse(true);
+        (root as HTMLElement).focus();
+        window.getSelection()!.removeAllRanges();
+        window.getSelection()!.addRange(range);
+        root.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+      }, start.length);
       const upload = page.waitForResponse((response) => response.url().endsWith("/api/admin/upload") && response.request().method() === "POST");
       await page.getByLabel(label, { exact: true }).setInputFiles({ name: fileName, mimeType, buffer: await readFile(resolve(filePath)) });
       const uploaded = await upload;
       expect(uploaded.ok(), await uploaded.text()).toBe(true);
       const result = await uploaded.json();
-      await expect(editor).toHaveValue(`${start}\n\n${marker}${fileName}](${result.fileUrl})\n\n${end}`);
+      await expect.poll(() => backing.inputValue()).toContain(`${marker}${fileName}](${result.fileUrl})`);
+      const saved = await backing.inputValue();
+      expect(saved).toContain(`${marker}${fileName}](${result.fileUrl})`);
+      expect(saved.indexOf(start)).toBeLessThan(saved.indexOf(marker));
+      expect(saved.indexOf(marker)).toBeLessThan(saved.indexOf(end));
+      await expect(editor.locator(mimeType.startsWith("image/") ? "img" : "video")).toBeVisible();
+      await expect(editor).not.toContainText(`${marker}${fileName}]`);
       const media = await context.request.get(new URL(`/api${result.fileUrl}`, baseURL).href);
       expect(media.ok()).toBe(true);
       expect(media.headers()["content-type"]).toContain(mimeType);
     }
     await page.screenshot({ path: test.info().outputPath("ai-news-rich-text-editor.png"), fullPage: true });
     await db.newsArticle.create({ data: {
-      id: userId, slug: userId, title: "正文配图位置测试", summary: "验证媒体在中英文正文中的位置。", content: await content.inputValue(),
+      id: userId, slug: userId, title: "正文配图位置测试", summary: "验证媒体在中英文正文中的位置。", content: await contentField.inputValue(),
       englishTitle: "Testing the embedded video", englishSummary: "This demonstration uses local test media to verify placement in both article views.",
-      englishContent: await enContent.inputValue(), status: "published", publishedAt: new Date(),
+      englishContent: await enContentField.inputValue(), status: "published", publishedAt: new Date(),
     } });
     await page.goto(`/ai-news/${userId}`);
     await expect(page.locator(`figure img[alt="${imageName}"]`)).toBeVisible();

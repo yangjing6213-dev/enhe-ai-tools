@@ -5,7 +5,7 @@ const sectionHeadings = new Set([
   "Project overview", "Use cases", "What it does and problems it solves", "How to use", "Installation", "Source and usage notes",
 ]);
 
-export function AiWorkflowContent({ content }: { content: string }) {
+export function AiWorkflowContent({ content, toolId }: { content: string; toolId?: string }) {
   const sections: { heading?: string; body: string }[] = [];
   let heading: string | undefined;
   let start = 0;
@@ -25,7 +25,7 @@ export function AiWorkflowContent({ content }: { content: string }) {
       {sections.map((section, index) => (
         <section key={index}>
           {section.heading ? <h3 className="mb-3 text-xl font-semibold text-[#F6FAFF]">{section.heading}</h3> : null}
-          <ToolRichContent content={section.body} />
+          <ToolRichContent content={section.body} toolId={toolId} />
         </section>
       ))}
     </div>

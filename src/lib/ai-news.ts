@@ -22,15 +22,16 @@ export type NewsTocItem = {
 
 export type NewsInlinePart =
   | { type: "text"; text: string }
-  | { type: "link"; href: string; text: string }
-  | { type: "bold" | "code"; text: string }
-  | { type: "size"; size: number; text: string }
-  | { type: "background"; color: string; text: string };
+  | { type: "link"; href: string; text: string; parts?: NewsInlinePart[] }
+  | { type: "bold"; text: string; parts?: NewsInlinePart[] }
+  | { type: "code"; text: string }
+  | { type: "size"; size: number; text: string; parts?: NewsInlinePart[] }
+  | { type: "background"; color: string; text: string; parts?: NewsInlinePart[] };
 
 type NewsTableCell = string | { parts: NewsInlinePart[] };
 
 export type NewsContentBlock =
-  | { type: "heading"; level: 2 | 3; id: string; text: string }
+  | { type: "heading"; level: 2 | 3; id: string; text: string; parts?: NewsInlinePart[] }
   | { type: "paragraph"; text?: string; parts?: NewsInlinePart[] }
   | { type: "image"; src: string; alt: string; caption?: string }
   | { type: "video"; src: string; label: string }
@@ -39,7 +40,7 @@ export type NewsContentBlock =
       ordered: boolean;
       items: Array<string | { parts: NewsInlinePart[] }>;
     }
-  | { type: "quote"; text: string }
+  | { type: "quote"; text: string; parts?: NewsInlinePart[] }
   | { type: "table"; headers: NewsTableCell[]; rows: NewsTableCell[][] }
   | { type: "code"; language?: string; code: string };
 
@@ -216,16 +217,20 @@ function stripHeadingPrefix(line: string) {
 
 export function extractNewsTableOfContents(content: string): NewsTocItem[] {
   let count = 0;
+  let inCode = false;
   return content
     .split(/\r?\n/)
     .map((line) => {
+      if (/^```/u.test(line)) { inCode = !inCode; return null; }
+      if (inCode) return null;
       const match = line.match(/^(##|###)\s+(.+)$/);
       if (!match) return null;
       count += 1;
       return {
         id: `section-${count}`,
         level: match[1] === "###" ? 3 : 2,
-        title: stripHeadingPrefix(line),
+        title: parseInlineParts(stripHeadingPrefix(line)).map((part) => part.text).join("")
+          .replace(/&lt;/gu, "<").replace(/&gt;/gu, ">").replace(/&quot;/gu, '"').replace(/&#39;/gu, "'").replace(/&amp;/gu, "&"),
       } satisfies NewsTocItem;
     })
     .filter((item): item is NewsTocItem => Boolean(item));
@@ -353,9 +358,14 @@ function normalizeNewsHref(value: string) {
   return /^https?:\/\//i.test(href) ? href : null;
 }
 
-function parseInlineParts(value: string): NewsInlinePart[] {
+function unescapeNewsInlineLiterals(value: string) {
+  return value.replace(/\\([\\*\[\]`|])/gu, "$1");
+}
+
+function parseInlineParts(value: string, depth = 0): NewsInlinePart[] {
+  if (depth >= 12) return [{ type: "text", text: escapeNewsText(value) }];
   const parts: NewsInlinePart[] = [];
-  const pattern = /\*\*([^*]+?)\*\*|\[\[size=(\d{2})\]\]([\s\S]*?)\[\[\/size\]\]|\[\[bg=(#[0-9a-fA-F]{6})\]\]([\s\S]*?)\[\[\/bg\]\]|\[([^\]]+)\]\(([^)\s]+)\)|`([^`]+)`/gu;
+  const pattern = /\\([\\*\[\]`|])|\*\*((?:\\[\s\S]|(?!\*\*)[^\\])+?)\*\*|\[\[size=(\d{2})\]\]([\s\S]*?)\[\[\/size\]\]|\[\[bg=(#[0-9a-fA-F]{6})\]\]([\s\S]*?)\[\[\/bg\]\]|\[((?:\\[\s\S]|[^\]\\])+)\]\(([^)\s]+)\)|`((?:\\[\s\S]|[^`\\])+)`/gu;
   let cursor = 0;
   let match: RegExpExecArray | null;
 
@@ -363,24 +373,29 @@ function parseInlineParts(value: string): NewsInlinePart[] {
     const before = value.slice(cursor, match.index);
     if (before) parts.push({ type: "text", text: escapeNewsText(before) });
 
-    if (match[1]) parts.push({ type: "bold", text: escapeNewsText(match[1]) });
-    else if (match[2]) {
-      const size = Number(match[2]);
+    const nested = (inner: string) => {
+      const children = parseInlineParts(inner, depth + 1);
+      return { text: children.map((part) => part.text).join(""), ...(hasInlineFormatting(children) ? { parts: children } : {}) };
+    };
+    if (match[1]) parts.push({ type: "text", text: escapeNewsText(match[1]) });
+    else if (match[2]) parts.push({ type: "bold", ...nested(match[2]) });
+    else if (match[3]) {
+      const size = Number(match[3]);
       parts.push(size >= 12 && size <= 48
-        ? { type: "size", size, text: escapeNewsText(match[3]) }
-        : { type: "text", text: escapeNewsText(match[3]) });
-    } else if (match[4]) {
-      const color = match[4].toLowerCase();
+        ? { type: "size", size, ...nested(match[4]) }
+        : { type: "text", text: escapeNewsText(unescapeNewsInlineLiterals(match[4])) });
+    } else if (match[5]) {
+      const color = match[5].toLowerCase();
       parts.push(["#fff3cd", "#dbeafe", "#fce7f3"].includes(color)
-        ? { type: "background", color, text: escapeNewsText(match[5]) }
-        : { type: "text", text: escapeNewsText(match[5]) });
-    } else if (match[6]) {
-      const href = normalizeNewsHref(match[7]);
-      const text = match[6].trim();
+        ? { type: "background", color, ...nested(match[6]) }
+        : { type: "text", text: escapeNewsText(unescapeNewsInlineLiterals(match[6])) });
+    } else if (match[7]) {
+      const href = normalizeNewsHref(match[8]);
+      const text = match[7].trim();
       parts.push(href && text
-        ? { type: "link", href, text: escapeNewsText(text) }
-        : { type: "text", text: escapeNewsText(text || match[0]) });
-    } else if (match[8]) parts.push({ type: "code", text: escapeNewsText(match[8]) });
+        ? { type: "link", href, ...nested(text) }
+        : { type: "text", text: escapeNewsText(unescapeNewsInlineLiterals(text || match[0])) });
+    } else if (match[9]) parts.push({ type: "code", text: escapeNewsText(unescapeNewsInlineLiterals(match[9])) });
     cursor = pattern.lastIndex;
   }
 
@@ -409,10 +424,31 @@ function inlineListItem(value: string): string | { parts: NewsInlinePart[] } {
     : parts.map((part) => part.text).join("");
 }
 
+function newsInlineContent(value: string): { text: string; parts?: NewsInlinePart[] } {
+  const parts = parseInlineParts(value);
+  return { text: parts.map((part) => part.text).join(""), ...(hasInlineFormatting(parts) ? { parts } : {}) };
+}
+
 function parseNewsTableRow(value: string) {
   const trimmed = value.trim();
   if (!trimmed.includes("|")) return null;
-  return trimmed.replace(/^\|/u, "").replace(/\|$/u, "").split("|").map((cell) => cell.trim());
+  const cells: string[] = [];
+  let cell = "";
+  let escaped = false;
+  let trailingDelimiter = false;
+  for (const character of trimmed) {
+    if (character === "|" && !escaped) {
+      cells.push(cell.trim()); cell = ""; trailingDelimiter = true;
+      continue;
+    }
+    trailingDelimiter = false;
+    cell += character;
+    escaped = character === "\\" ? !escaped : false;
+  }
+  cells.push(cell.trim());
+  if (trimmed.startsWith("|")) cells.shift();
+  if (trailingDelimiter) cells.pop();
+  return cells;
 }
 
 export function renderNewsContentBlocks(content: string): NewsContentBlock[] {
@@ -488,7 +524,7 @@ export function renderNewsContentBlocks(content: string): NewsContentBlock[] {
         type: "heading",
         level: heading[1] === "###" ? 3 : 2,
         id: `section-${headingCount}`,
-        text: escapeNewsText(stripHeadingPrefix(line)),
+        ...newsInlineContent(stripHeadingPrefix(line)),
       });
       continue;
     }
@@ -518,7 +554,7 @@ export function renderNewsContentBlocks(content: string): NewsContentBlock[] {
     if (quote) {
       pushParagraph(paragraphLines, blocks);
       pushList(listItems, currentListOrdered, blocks);
-      blocks.push({ type: "quote", text: escapeNewsText(quote[1]) });
+      blocks.push({ type: "quote", ...newsInlineContent(quote[1]) });
       continue;
     }
 

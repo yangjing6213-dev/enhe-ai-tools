@@ -529,9 +529,9 @@ function localizeArticle(article: NewsArticle, locale: Locale) {
   };
 }
 
-function NewsContent({ blocks }: { blocks: NewsContentBlock[] }) {
+export function NewsContent({ blocks }: { blocks: NewsContentBlock[] }) {
   return (
-    <div className="space-y-5">
+    <div className="ai-news-article-content space-y-5">
       {blocks.map((block, index) => {
         if (block.type === "heading") {
           const Tag = block.level === 2 ? "h2" : "h3";
@@ -544,8 +544,7 @@ function NewsContent({ blocks }: { blocks: NewsContentBlock[] }) {
                   ? "scroll-mt-28 text-2xl font-black text-[var(--marketing-text)]"
                   : "scroll-mt-28 text-xl font-bold text-[var(--marketing-text)]"
               }
-              dangerouslySetInnerHTML={{ __html: block.text }}
-            />
+            >{block.parts ? <InlineParts parts={block.parts} /> : <span dangerouslySetInnerHTML={{ __html: block.text }} />}</Tag>
           );
         }
 
@@ -580,8 +579,7 @@ function NewsContent({ blocks }: { blocks: NewsContentBlock[] }) {
             <blockquote
               key={index}
               className="rounded-2xl border border-[var(--marketing-accent)]/25 bg-[var(--marketing-accent)]/8 p-5 text-base leading-8 text-[var(--marketing-text)]"
-              dangerouslySetInnerHTML={{ __html: block.text }}
-            />
+            >{block.parts ? <InlineParts parts={block.parts} /> : <span dangerouslySetInnerHTML={{ __html: block.text }} />}</blockquote>
           );
         }
 
@@ -662,15 +660,21 @@ function InlineParts({ parts }: { parts: NewsInlinePart[] }) {
         if (part.type === "link") {
           const href = normalizeAiNewsInternalHref(part.href);
           const className = "font-semibold text-[var(--marketing-accent)] underline decoration-[var(--marketing-accent)]/35 underline-offset-4 transition-[text-decoration-color] hover:decoration-[var(--marketing-accent)]";
-          const content = <span dangerouslySetInnerHTML={{ __html: part.text }} />;
+          const content = part.parts ? <InlineParts parts={part.parts} /> : <span dangerouslySetInnerHTML={{ __html: part.text }} />;
           return href.startsWith("/")
             ? <Link key={`${href}-${index}`} href={href} className={className}>{content}</Link>
             : <a key={`${href}-${index}`} href={href} className={className} target="_blank" rel="noopener noreferrer">{content}</a>;
         }
 
-        if (part.type === "bold") return <strong key={`bold-${index}`} dangerouslySetInnerHTML={{ __html: part.text }} />;
-        if (part.type === "size") return <span key={`size-${index}`} style={{ fontSize: `${part.size}px` }} dangerouslySetInnerHTML={{ __html: part.text }} />;
-        if (part.type === "background") return <span key={`background-${index}`} style={{ backgroundColor: part.color, borderRadius: 3, paddingInline: 2 }} dangerouslySetInnerHTML={{ __html: part.text }} />;
+        if (part.type === "bold") return part.parts
+          ? <strong key={`bold-${index}`}><InlineParts parts={part.parts} /></strong>
+          : <strong key={`bold-${index}`} dangerouslySetInnerHTML={{ __html: part.text }} />;
+        if (part.type === "size") return part.parts
+          ? <span key={`size-${index}`} style={{ fontSize: `${part.size}px` }}><InlineParts parts={part.parts} /></span>
+          : <span key={`size-${index}`} style={{ fontSize: `${part.size}px` }} dangerouslySetInnerHTML={{ __html: part.text }} />;
+        if (part.type === "background") return part.parts
+          ? <span key={`background-${index}`} style={{ backgroundColor: part.color, borderRadius: 3, paddingInline: 2 }}><InlineParts parts={part.parts} /></span>
+          : <span key={`background-${index}`} style={{ backgroundColor: part.color, borderRadius: 3, paddingInline: 2 }} dangerouslySetInnerHTML={{ __html: part.text }} />;
         if (part.type === "code") return <code key={`code-${index}`} dangerouslySetInnerHTML={{ __html: part.text }} />;
 
         return (

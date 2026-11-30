@@ -6,6 +6,15 @@ import { ToolRichContent } from "./tool-rich-content";
 Object.assign(globalThis, { React });
 
 describe("product detailed introduction rich content", () => {
+  it("routes private COS images and videos through the current published product context", () => {
+    const image = "https://bucket.cos.region.myqcloud.com/files/product.webp";
+    const video = "https://bucket.cos.region.myqcloud.com/files/demo.mp4";
+    const html = renderToStaticMarkup(<ToolRichContent toolId="published-tool" content={`![Product](${image})\n\n!video[Demo](${video})`} />);
+    expect(html).toContain(`src="/api/product-content-media?toolId=published-tool&amp;src=${encodeURIComponent(image)}"`);
+    expect(html).toContain(`src="/api/product-content-media?toolId=published-tool&amp;src=${encodeURIComponent(video)}"`);
+    expect(html).not.toContain(`src="${image}"`);
+    expect(html).not.toContain(`src="${video}"`);
+  });
   it("renders product media, code and formatting rather than showing editor markers", () => {
     const html = renderToStaticMarkup(<ToolRichContent content={'**Before**\n\n![产品图](/uploads/product.webp)\n\n[[size=24]]Middle[[/size]]\n\n!video[产品演示](/uploads/demo.mp4)\n\n```ts\nconst count = 1 < 2;\n```\n\n[[bg=#dbeafe]]After[[/bg]]'} />);
     expect(html).toContain('rich-text-content');

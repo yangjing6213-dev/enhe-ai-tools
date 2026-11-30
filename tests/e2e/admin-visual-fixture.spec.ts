@@ -394,21 +394,34 @@ test("Forum topic editor can change its cover and apply text formatting", async 
   await secondAttachment.getByRole("button", { name: "设为封面" }).click();
   await expect(coverField).toHaveValue("local-visual-forum-image-2");
 
-  const content = page.locator('textarea[name="content"]');
+  const content = page.getByRole("textbox", { name: "内容", exact: true });
+  const contentField = page.locator('textarea[name="content"]');
+  const resetPlainContent = async (value: string) => {
+    // Start each independent formatting case without marks retained by native contenteditable replacement.
+    await contentField.evaluate((node, text) => {
+      (node as HTMLTextAreaElement).value = text;
+      node.dispatchEvent(new Event("input", { bubbles: true }));
+    }, value);
+    await expect(content).toHaveText(value);
+  };
+  await expect(contentField).toBeHidden();
   await content.fill("AI社区加粗");
   await content.selectText();
   await page.getByRole("button", { name: "加粗", exact: true }).click();
-  await expect(content).toHaveValue("**AI社区加粗**");
+  await expect(contentField).toHaveValue("**AI社区加粗**");
+  await expect(content.locator("b, strong, [style*='font-weight']")).toHaveText("AI社区加粗");
 
-  await content.fill("AI社区字号");
+  await resetPlainContent("AI社区字号");
   await content.selectText();
   await page.getByRole("combobox", { name: "字体大小", exact: true }).selectOption("24");
-  await expect(content).toHaveValue("[[size=24]]AI社区字号[[/size]]");
+  await expect(contentField).toHaveValue("[[size=24]]AI社区字号[[/size]]");
+  await expect(content.locator("[style*='font-size']")).toHaveCSS("font-size", "24px");
 
-  await content.fill("AI社区背景");
+  await resetPlainContent("AI社区背景");
   await content.selectText();
   await page.getByRole("combobox", { name: "文字背景", exact: true }).selectOption("#dbeafe");
-  await expect(content).toHaveValue("[[bg=#dbeafe]]AI社区背景[[/bg]]");
+  await expect(contentField).toHaveValue("[[bg=#dbeafe]]AI社区背景[[/bg]]");
+  await expect(content.locator("[style*='background-color']")).toHaveCSS("background-color", "rgb(219, 234, 254)");
 });
 
 test("Admin AI News desktop pages keep the shared shell", async ({ page }) => {
