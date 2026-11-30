@@ -46,6 +46,62 @@ describe("product editor isolated save path", () => {
     expect(mocks.db.file.update.mock.calls[0][0].data.fileUrl).toBe(copy);
     expect(mocks.audit).toHaveBeenCalled();
   });
+  it("preserves inline image, video and code content together with retained gallery images on edit", async () => {
+    const content = [
+      "Before the image ✅",
+      "",
+      "![Product diagram](/uploads/product-diagram.png)",
+      "",
+      "Between the image and video",
+      "",
+      "!video[Demo](/uploads/product-demo.mp4)",
+      "",
+      "```typescript",
+      'const message = "Hello <product>";',
+      "  console.log(message);",
+      "```",
+      "",
+      "After the code 👩🏽‍💻"
+    ].join("\n");
+    const data = form({ id: "local-tool", type: "software", name: "Local product", slug: "local-product", shortDescription: "Summary", content, status: "draft" });
+    data.append("existingScreenshots", "/uploads/second.png");
+    data.append("existingScreenshots", "/uploads/first.png");
+
+    await expect(upsertToolAction(data)).rejects.toThrow("?saved=1");
+
+    expect(mocks.db.tool.update.mock.calls[0][0].data).toMatchObject({
+      content,
+      screenshots: ["/uploads/second.png", "/uploads/first.png"]
+    });
+    expect(mocks.storage).not.toHaveBeenCalled();
+  });
+
+  it.each(["software", "online", "skill_learning", "ai_skill", "ai_workflow", "ai_model", "comfyui_workflow"])("stores an unnamed price specification under the %s product name", async (type) => {
+    const workflowDraft = type === "ai_workflow";
+    const name = `${type} product`;
+    const price = workflowDraft ? "0" : "19.9";
+    const data = form({
+      type,
+      name,
+      slug: "new-product",
+      shortDescription: "Summary",
+      content: "Details",
+      status: "draft",
+      priceSpecRowCount: "2",
+      priceSpecName_0: "  ",
+      priceSpecPrice_0: price,
+      priceSpecName_1: "",
+      priceSpecPrice_1: ""
+    });
+    if (!workflowDraft) data.set("priceSpecActive_0", "on");
+
+    await expect(upsertToolAction(data)).rejects.toThrow("?saved=1");
+
+    expect(mocks.db.tool.create.mock.calls[0][0].data).toMatchObject({ name, type, content: "Details" });
+    expect(mocks.db.toolPriceSpec.create).toHaveBeenCalledExactlyOnceWith({
+      data: { toolId: "new-tool", name, price: Number(price), sortOrder: 0, status: workflowDraft ? "disabled" : "active" }
+    });
+  });
   it("clears a software download binding when its edited content is emptied", async () => {
     const data = form({ id: "local-tool", type: "software", name: "Local", slug: "local-product", shortDescription: "Summary", content: "Detail", downloadFileId: "local-file", downloadFileUrl: "", status: "draft" });
     await expect(upsertToolAction(data)).rejects.toThrow("?saved=1");

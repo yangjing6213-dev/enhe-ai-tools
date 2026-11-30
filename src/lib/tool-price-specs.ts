@@ -39,15 +39,17 @@ function parseSortOrder(value: FormDataEntryValue | null, fallback: number) {
 
 export function parseToolPriceSpecsFromFormData(formData: FormData) {
   const rowCount = Math.min(Math.max(Number.parseInt(String(formData.get("priceSpecRowCount") ?? "0"), 10) || 0, 0), 20);
+  const toolName = parseOptionalText(formData.get("name"));
   const specs: Array<ToolPriceSpecDraft & { rowIndex: number }> = [];
 
   for (let index = 0; index < rowCount; index += 1) {
     const id = parseOptionalText(formData.get(`priceSpecId_${index}`));
-    const name = parseOptionalText(formData.get(`priceSpecName_${index}`));
+    const submittedName = parseOptionalText(formData.get(`priceSpecName_${index}`));
     const price = parsePrice(formData.get(`priceSpecPrice_${index}`));
-    const hasAnyValue = Boolean(id || name || price !== null);
+    const hasAnyValue = Boolean(id || submittedName || price !== null);
     if (!hasAnyValue) continue;
-    if (id && !name && price === null) continue;
+    if (id && !submittedName && price === null) continue;
+    const name = submittedName ?? toolName;
     if (!name) throw new Error("请填写价格规格名称");
     if (price === null) throw new Error("请填写价格规格金额");
 

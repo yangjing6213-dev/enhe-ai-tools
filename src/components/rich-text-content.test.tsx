@@ -27,4 +27,38 @@ describe("RichTextContent", () => {
     expect(html).not.toContain("<img src=x");
     expect(html).not.toContain('href="javascript:');
   });
+
+  it("renders opt-in uploaded images and videos between the surrounding paragraphs", () => {
+    const html = renderToStaticMarkup(<RichTextContent allowUrlMedia content={
+      "Before\n![Product view](/uploads/product.webp)\nBetween\n!video[Demonstration](https://cdn.example.test/demo.mp4)\nAfter"
+    } />);
+    expect(html).toContain('src="/api/uploads/product.webp"');
+    expect(html).toContain('alt="Product view"');
+    expect(html).toContain('class="h-auto w-full');
+    expect(html).toMatch(/<video[^>]*src="https:\/\/cdn\.example\.test\/demo\.mp4"[^>]*controls=""/u);
+    expect(html).toContain('aria-label="Demonstration"');
+    expect(html.indexOf("Before")).toBeLessThan(html.indexOf('<img'));
+    expect(html.indexOf('<img')).toBeLessThan(html.indexOf("Between"));
+    expect(html.indexOf("Between")).toBeLessThan(html.indexOf('<video'));
+    expect(html.indexOf('<video')).toBeLessThan(html.indexOf("After"));
+  });
+
+  it("keeps URL media disabled for existing forum content", () => {
+    const html = renderToStaticMarkup(<RichTextContent content={"![Image](/uploads/product.webp)\n!video[Video](/uploads/demo.mp4)"} />);
+    expect(html).not.toContain("<img");
+    expect(html).not.toContain("<video");
+  });
+
+  it.each(["javascript:alert(1)", "data:image/png;base64,abc", "//example.test/image.png", "https://", "https://example.test/\\image.png"])("rejects an unsafe or invalid URL media source: %s", (source) => {
+    const html = renderToStaticMarkup(<RichTextContent allowUrlMedia content={`![Image](${source})\n!video[Video](${source})`} />);
+    expect(html).not.toContain("<img");
+    expect(html).not.toContain("<video");
+  });
+
+  it("keeps media markers and HTML inside language-fenced code as literal code", () => {
+    const html = renderToStaticMarkup(<RichTextContent allowUrlMedia content={'```html\n<img src=x onerror=alert(1)>\n![Image](/uploads/image.webp)\n```'} />);
+    expect(html).toContain('<pre><code>&lt;img');
+    expect(html).toContain('![Image](/uploads/image.webp)');
+    expect(html).not.toContain('<img');
+  });
 });

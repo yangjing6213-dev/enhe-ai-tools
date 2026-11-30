@@ -45,7 +45,8 @@ describe("admin tool content workflow presentation", () => {
     expect(component).toContain("action={upsertToolAction}");
     expect(component).toContain("action={deleteToolAction}");
     expect(component).toContain("ToolMediaUploadGuard");
-    expect(component).toContain("ToolProductImageManager");
+    expect(component).toContain("RichTextEditor");
+    expect(component).not.toContain("ToolProductImageManager");
     expect(component).toContain("ToolVideoUploadField");
     expect(component).toContain("AiSkillPackageUploadField");
     expect(shell).toContain(".enhe-admin-tool-workflow");

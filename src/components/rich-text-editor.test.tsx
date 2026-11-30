@@ -42,6 +42,30 @@ describe("rich text editor", () => {
     expect(html).toContain(marker);
   });
 
+  it("separates a code block selected inside a paragraph and keeps the code selected", () => {
+    const code = "const count = 1 < 2;";
+    const value = `Before ${code} After`;
+    const start = value.indexOf(code);
+    const formatted = wrapTextSelection(value, start, start + code.length, "```\n", "\n```", "text", true);
+    const html = renderToStaticMarkup(<RichTextContent content={formatted.value} />);
+
+    expect(formatted.value).toBe(`Before \n\n\`\`\`\n${code}\n\`\`\`\n\n After`);
+    expect(formatted.value.slice(formatted.selectionStart, formatted.selectionEnd)).toBe(code);
+    expect(formatted.selectionStart).toBe("Before \n\n```\n".length);
+    expect(html).toContain("<p><span>Before</span></p>");
+    expect(html).toContain("<pre><code>const count = 1 &lt; 2;</code></pre>");
+    expect(html).toContain("<p><span>After</span></p>");
+    expect(html).not.toContain("```");
+  });
+
+  it("avoids adding outside blank lines when the code selection occupies the whole textarea", () => {
+    const formatted = wrapTextSelection("ENHE", 0, 4, "```\n", "\n```", "text", true);
+
+    expect(formatted.value).toBe("```\nENHE\n```");
+    expect(formatted.selectionStart).toBe(4);
+    expect(formatted.selectionEnd).toBe(8);
+  });
+
   it("inserts an editable markdown table at the current selection", () => {
     let focused = false;
     let inputDispatched = false;

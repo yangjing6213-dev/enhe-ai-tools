@@ -1792,6 +1792,17 @@
   align-items: center;
 }
 
+.enhe-admin-shell .enhe-admin-tool-workflow .rich-text-editor__toolbar > :is(button, label:has(input[type="file"])) {
+  border-color: var(--enhe-action);
+  background: var(--enhe-action) !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+
+.enhe-admin-shell .enhe-admin-tool-workflow .rich-text-editor__toolbar > :is(button, label:has(input[type="file"])):hover {
+  background: var(--enhe-action-hover) !important;
+}
+
 .enhe-admin-shell .enhe-admin-tool-workflow :is(a, button, input, select, textarea):focus-visible {
   outline: 3px solid var(--enhe-focus);
   outline-offset: 2px;

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -21,7 +21,7 @@ describe("admin tool editor source", () => {
     expect(actions).toContain('englishValueProposition: z.string().trim().max(240).parse(String(formData.get("englishValueProposition") ?? "")) || null');
   });
 
-  it("places an unrestricted download link field below product images", () => {
+  it("places an unrestricted download link field after the detailed introduction", () => {
     const source = readFileSync(join(process.cwd(), "src/app/admin/tool-admin-list.tsx"), "utf8");
 
     expect(source).toContain('name="downloadFileUrl"');
@@ -29,7 +29,7 @@ describe("admin tool editor source", () => {
     expect(source).toContain("downloadFileUrl: \"下载链接\"");
     expect(source).not.toContain("下载链接 URL");
     expect(source).not.toContain("Download link URL");
-    expect(source.indexOf("{copy.productImages}")).toBeLessThan(source.indexOf('name="downloadFileUrl"'));
+    expect(source.indexOf("{copy.content}")).toBeLessThan(source.indexOf('name="downloadFileUrl"'));
     expect(source).toMatch(/<EmojiTextarea\s+locale=\{locale\}\s+name="downloadFileUrl"/);
   });
 
@@ -55,22 +55,13 @@ describe("admin tool editor source", () => {
     expect(source).toContain('className="flex flex-wrap items-center gap-2 self-center"');
   });
 
-  it("uses an interactive product image manager that submits existing images in sorted order", () => {
+  it("uses the shared rich editor and retains existing images without separate gallery controls", () => {
     const editorSource = readFileSync(join(process.cwd(), "src/app/admin/tool-admin-list.tsx"), "utf8");
-    const managerPath = join(process.cwd(), "src/app/admin/tool-product-image-manager.tsx");
-
-    expect(editorSource).toContain("ToolProductImageManager");
-    expect(editorSource).not.toContain('name="existingScreenshots" type="checkbox"');
-    expect(existsSync(managerPath)).toBe(true);
-
-    const managerSource = existsSync(managerPath) ? readFileSync(managerPath, "utf8") : "";
-    expect(managerSource).toContain('"use client"');
-    expect(managerSource).toContain("moveImage");
-    expect(managerSource).toContain('name="existingScreenshots"');
-    expect(managerSource).toContain("ArrowUp");
-    expect(managerSource).toContain("ArrowDown");
-    expect(managerSource).toContain("productImageMoveUp");
-    expect(managerSource).toContain("productImageMoveDown");
+    expect(editorSource).toMatch(/<RichTextEditor\s+locale=\{locale\}\s+name="content"\s+newsMedia/);
+    expect(editorSource).toContain('type="hidden" name="existingScreenshots"');
+    expect(editorSource).not.toContain("ToolProductImageManager");
+    expect(editorSource).not.toContain('name="screenshotFiles"');
+    expect(editorSource).not.toContain("{copy.productImages}");
   });
 
   it("keeps the AI software list featured option and explains its scope", () => {

@@ -5,7 +5,7 @@ import { deleteToolAction, upsertToolAction } from "@/app/admin/actions";
 import { AdminContentShell, Field, inputClass, selectClass, SubmitButton, textareaClass } from "@/app/admin/admin-ui";
 import { HoldDeleteForm } from "@/components/hold-delete-form";
 import { ToolMediaUploadGuard } from "@/app/admin/tool-media-upload-guard";
-import { ToolProductImageManager } from "@/app/admin/tool-product-image-manager";
+import { RichTextEditor } from "@/components/rich-text-editor";
 import { ToolVideoUploadField } from "@/app/admin/tool-video-upload-field";
 import { AiSkillPackageUploadField } from "@/app/admin/ai-skill-package-upload-field";
 import { ToolUsageEditor } from "@/app/admin/tool-usage-editor";
@@ -495,7 +495,7 @@ export function ToolEditor({
               <div key={spec.id || `blank-${index}`} className="grid gap-3 rounded-2xl border border-white/10 bg-white/6 p-4 md:grid-cols-[1.1fr_0.8fr_0.55fr_auto]">
                 <input type="hidden" name={`priceSpecId_${index}`} value={spec.id} />
                 <Field label={copy.priceSpecName}>
-                  <input name={`priceSpecName_${index}`} defaultValue={spec.name} placeholder={index === 0 ? copy.priceSpecNamePlaceholderA : copy.priceSpecNamePlaceholderB} className={inputClass} />
+                  <input name={`priceSpecName_${index}`} defaultValue={spec.name} placeholder={copy.priceSpecNamePlaceholder} className={inputClass} />
                 </Field>
                 <Field label={copy.purchasePrice}>
                   <input name={`priceSpecPrice_${index}`} type="number" step="0.01" min="0" defaultValue={spec.price != null ? String(spec.price) : ""} placeholder="9.90" className={inputClass} />
@@ -523,8 +523,10 @@ export function ToolEditor({
               <EmojiTextarea locale={locale} name="shortDescription" required defaultValue={tool?.shortDescription ?? ""} className={textareaClass} />
             </EmojiField>
             <EmojiField label={copy.content}>
-              <EmojiTextarea locale={locale} name="content" required defaultValue={tool?.content ?? ""} className={textareaClass} />
+              <RichTextEditor locale={locale} name="content" newsMedia required defaultValue={tool?.content ?? ""} className={`${textareaClass} enhe-authored-text`} />
             </EmojiField>
+            <p className="text-sm leading-6 text-[#8B95A7]">{copy.contentMediaHint}</p>
+            {tool?.screenshots.map((image, index) => <input key={`${image}-${index}`} type="hidden" name="existingScreenshots" value={image} />)}
             <div>
               <p className="mb-2 block text-sm text-[#F6FAFF]">{copy.productVideo}</p>
               <div className="rounded-2xl border border-white/10 bg-white/6 p-4">
@@ -608,28 +610,6 @@ export function ToolEditor({
                   </div>
                 </div>
                 <p className="mt-2 text-xs leading-5 text-[#8B95A7]">{copy.productVideoHint}</p>
-              </div>
-            </div>
-            <div>
-              <p className="mb-2 block text-sm text-[#F6FAFF]">{copy.productImages}</p>
-              <div className="rounded-2xl border border-white/10 bg-white/6 p-4">
-                <ToolMediaUploadGuard name="screenshotFiles" inputClass={inputClass} multiple />
-                <p className="mt-2 text-xs leading-5 text-[#8B95A7]">{copy.productImagesHint}</p>
-                {tool?.screenshots.length ? (
-                  <ToolProductImageManager
-                    screenshots={tool.screenshots}
-                    copy={{
-                      productImageAlt: copy.productImageAlt,
-                      keepProductImage: copy.keepProductImage,
-                      productImagePosition: copy.productImagePosition,
-                      productImageMoveUp: copy.productImageMoveUp,
-                      productImageMoveDown: copy.productImageMoveDown,
-                      productImageRemoved: copy.productImageRemoved
-                    }}
-                  />
-                ) : (
-                  <p className="mt-4 rounded-xl border border-white/10 bg-white/6 px-4 py-3 text-sm text-[#8B95A7]">{copy.noProductImages}</p>
-                )}
               </div>
             </div>
             {isSkillLearning ? (
@@ -728,7 +708,7 @@ const toolAdminCopy = {
     listIntro: "以清单模式管理已保存工具，点击查看/编辑进入单独详情页后再修改、上下架或删除。",
     serviceListIntro: "以清单模式管理 AI 账号服务，点击查看/编辑进入单独详情页后再修改服务信息、价格、上下架或删除。",
     aiSkillListIntro: "管理可出售的 AI Skill、支持智能体、价格和 ZIP 交付包。",
-    aiModelListIntro: "管理本地部署模型的模型信息、运行要求、许可、封面、商品图和下载交付。",
+    aiModelListIntro: "管理本地部署模型的模型信息、运行要求、许可、封面、图文介绍和下载交付。",
     comfyUiWorkflowListIntro: "发布和管理 ComfyUI 工作流、节点依赖、模型要求、使用步骤与工作流文件。",
     comfyUiWorkflowEditorIntro: "为 ComfyUI 工作流维护双语介绍、分类、适用代理、依赖说明、截图和交付包。",
     basicComfyUiWorkflowIntro: "维护 ComfyUI 工作流名称、分类、状态和排序。",
@@ -759,8 +739,8 @@ const toolAdminCopy = {
     free: "免费",
     publishable: "可上架",
     viewEdit: "查看/编辑",
-    editorIntro: "在单独详情页编辑工具基础信息、权限、封面、商品图、下载文件和下载链接。",
-    serviceEditorIntro: "在单独详情页编辑 AI 账号服务的基础信息、服务价格、封面、商品图、简介和详细介绍。",
+    editorIntro: "在单独详情页编辑工具基础信息、权限、封面、图文介绍、下载文件和下载链接。",
+    serviceEditorIntro: "在单独详情页编辑 AI 账号服务的基础信息、服务价格、封面、简介和图文介绍。",
     aiSkillEditorIntro: "编辑 AI Skill 的商品信息、支持智能体、价格和购买后可下载的 ZIP 交付包。",
     aiModelEditorIntro: "在这里发布本地部署模型，维护模型介绍、运行环境、兼容工具、许可说明和下载交付。",
     basicSection: "基础信息",
@@ -773,10 +753,9 @@ const toolAdminCopy = {
     softwarePriceSpecIntro: "按授权规格设置购买价格。第一条启用且大于 0 的规格会作为列表和筛选中的主价格。",
     servicePriceSpecIntro: "按服务规格设置服务价格。可配置不同账号、时长或套餐规格。",
     detailSection: "详情内容",
-    detailSectionIntro: "维护简介、详细介绍、产品视频、商品图和购买后可见的下载链接内容。",
+    detailSectionIntro: "维护简介、图文介绍、产品视频和购买后可见的下载链接内容。",
     priceSpecName: "规格名称",
-    priceSpecNamePlaceholderA: "例如：单机授权",
-    priceSpecNamePlaceholderB: "例如：终身授权",
+    priceSpecNamePlaceholder: "留空自动使用工具名称",
     purchasePrice: "购买价格",
     priceSpecSortOrder: "排序",
     priceSpecActive: "启用",
@@ -826,6 +805,7 @@ const toolAdminCopy = {
     englishValueProposition: "价值文案（英文）",
     shortDescription: "简介",
     content: "详细介绍",
+    contentMediaHint: "可在光标位置插入图片、视频、代码块和表格。支持 JPG、PNG、WebP、GIF、MP4、WebM、MOV，单个文件最大 500MB；编辑正文中的标记可调整位置或移除内容。",
     productVideo: "详细介绍产品视频",
     productVideoUrl: "当前视频地址",
     productVideoUrlPlaceholder: "/uploads/tool-videos/demo.mp4 或 https://...",
@@ -836,15 +816,6 @@ const toolAdminCopy = {
     productVideoDescriptionPlaceholder: "可简要说明视频内容、适用场景或观看重点",
     productVideoHint: "最多上传 3 个产品视频，支持 MP4/WebM/MOV，建议单个 500MB 以内。上传新视频会自动替换对应视频地址；不上传则保留已填写的视频地址。",
     currentProductVideo: "当前视频",
-    productImages: "详细介绍商品图",
-    productImagesHint: "支持多张 JPG/PNG/WebP，建议 1200x900 或 4:3。图片会在工具详情页按电商图文格式展示；用上移/下移调整展示顺序，取消勾选后保存会移除。",
-    productImageAlt: "商品图",
-    keepProductImage: "保留此图",
-    productImagePosition: "第 {position} 张",
-    productImageMoveUp: "上移商品图",
-    productImageMoveDown: "下移商品图",
-    productImageRemoved: "保存后移除",
-    noProductImages: "暂无商品图，上传后会在详情页展示。",
     saveTool: "保存工具",
     createTool: "新增工具",
     saveService: "保存服务",
@@ -876,7 +847,7 @@ const toolAdminCopy = {
     listIntro: "Manage saved tools in list mode. Open View/Edit to update details, publish status, or delete a tool.",
     serviceListIntro: "Manage AI account services in list mode. Open View/Edit to update service details, price, publish status, or delete a service.",
     aiSkillListIntro: "Manage sellable AI Skills, supported agents, pricing, and ZIP delivery packages.",
-    aiModelListIntro: "Manage local deployment model details, runtime requirements, licensing, cover images, product images, and download delivery.",
+    aiModelListIntro: "Manage local deployment model details, runtime requirements, licensing, cover images, rich introductions, and download delivery.",
     comfyUiWorkflowListIntro: "Publish and manage ComfyUI workflows, node dependencies, model requirements, setup steps, and workflow files.",
     comfyUiWorkflowEditorIntro: "Maintain bilingual workflow details, categories, compatible agents, dependencies, screenshots, and delivery files.",
     basicComfyUiWorkflowIntro: "Maintain the ComfyUI workflow name, category, status, and sort order.",
@@ -907,8 +878,8 @@ const toolAdminCopy = {
     free: "Free",
     publishable: "Publishable",
     viewEdit: "View/Edit",
-    editorIntro: "Edit tool basics, permissions, cover image, product images, download file, and download-link content on this detail page.",
-    serviceEditorIntro: "Edit AI account service basics, service price, cover image, product images, short description, and detailed introduction.",
+    editorIntro: "Edit tool basics, permissions, cover image, rich introduction, download file, and download-link content on this detail page.",
+    serviceEditorIntro: "Edit AI account service basics, service price, cover image, short description, and rich introduction.",
     aiSkillEditorIntro: "Edit AI Skill product details, supported agents, pricing, and the ZIP package unlocked after purchase.",
     aiModelEditorIntro: "Publish a locally deployable model with its overview, runtime requirements, compatible tools, license notes, and download delivery.",
     basicSection: "Basic information",
@@ -921,10 +892,9 @@ const toolAdminCopy = {
     softwarePriceSpecIntro: "Set purchase prices by authorization specification. The first active price above zero becomes the primary list price.",
     servicePriceSpecIntro: "Set service prices by account, duration, or package specification.",
     detailSection: "Detail content",
-    detailSectionIntro: "Maintain short description, detailed intro, product video, product images, and post-purchase download-link content.",
+    detailSectionIntro: "Maintain short description, rich introduction, product video, and post-purchase download-link content.",
     priceSpecName: "Specification name",
-    priceSpecNamePlaceholderA: "e.g. Single-machine license",
-    priceSpecNamePlaceholderB: "e.g. Lifetime license",
+    priceSpecNamePlaceholder: "Leave blank to use the product name",
     purchasePrice: "Purchase price",
     priceSpecSortOrder: "Sort",
     priceSpecActive: "Active",
@@ -974,6 +944,7 @@ const toolAdminCopy = {
     englishValueProposition: "Value proposition (English)",
     shortDescription: "Short description",
     content: "Detailed introduction",
+    contentMediaHint: "Insert images, videos, code blocks and tables at the caret. Supports JPG, PNG, WebP, GIF, MP4, WebM and MOV, up to 500MB per file. Move or delete the markers in the text to rearrange or remove content.",
     productVideo: "Product video in detail intro",
     productVideoUrl: "Current video URL",
     productVideoUrlPlaceholder: "/uploads/tool-videos/demo.mp4 or https://...",
@@ -984,15 +955,6 @@ const toolAdminCopy = {
     productVideoDescriptionPlaceholder: "Briefly describe the video content, scenario, or viewing focus",
     productVideoHint: "Upload up to 3 product videos. MP4/WebM/MOV is supported, under 500MB each recommended. Uploading a new video replaces the matching video URL; leaving it empty keeps the URL you entered.",
     currentProductVideo: "Current video",
-    productImages: "Product images in detail intro",
-    productImagesHint: "Upload multiple JPG/PNG/WebP images. 1200x900 or 4:3 is recommended. Images appear in the tool detail page like an ecommerce product gallery; use move up/down to adjust display order, or uncheck images before saving to remove.",
-    productImageAlt: "Product image",
-    keepProductImage: "Keep this image",
-    productImagePosition: "Image {position}",
-    productImageMoveUp: "Move product image up",
-    productImageMoveDown: "Move product image down",
-    productImageRemoved: "Will be removed",
-    noProductImages: "No product images yet. Upload images to display them on the detail page.",
     saveTool: "Save tool",
     createTool: "Create tool",
     saveService: "Save service",

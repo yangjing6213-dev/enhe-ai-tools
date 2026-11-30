@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
+import Image from "next/image";
 import type { ForumMediaAttachment } from "@/components/forum/forum-media-display";
 import { EmojiText } from "@/components/emoji-text";
+import { normalizeMediaSrc } from "@/lib/media";
 
 type ContentBlock =
   | { type: "paragraph"; text: string }
@@ -8,7 +10,8 @@ type ContentBlock =
   | { type: "quote"; text: string }
   | { type: "code"; text: string }
   | { type: "table"; rows: string[][] }
-  | { type: "media"; id: string };
+  | { type: "media"; id: string }
+  | { type: "url-media"; kind: "image" | "video"; src: string; label: string };
 
 function parseTableRow(line: string) {
   const trimmed = line.trim();
@@ -16,7 +19,22 @@ function parseTableRow(line: string) {
   return trimmed.replace(/^\|/u, "").replace(/\|$/u, "").split("|").map((cell) => cell.trim());
 }
 
-function parseBlocks(content: string): ContentBlock[] {
+function parseUrlMedia(line: string): Extract<ContentBlock, { type: "url-media" }> | null {
+  const match = line.trim().match(/^!(video)?\[([^\]]*)\]\(([^)\s]+)\)$/u);
+  if (!match) return null;
+  const rawSrc = match[3];
+  if (/[\\<>"'\u0000-\u0020\u007f]/u.test(rawSrc)) return null;
+  if (/^https?:\/\//i.test(rawSrc)) {
+    try {
+      const url = new URL(rawSrc);
+      if (!url.hostname || !["http:", "https:"].includes(url.protocol)) return null;
+    } catch { return null; }
+  } else if (!/^\/(?:api\/)?uploads\/[\w%./~-]+$/u.test(rawSrc)) return null;
+  const src = normalizeMediaSrc(rawSrc);
+  return src ? { type: "url-media", kind: match[1] ? "video" : "image", src, label: match[2] } : null;
+}
+
+function parseBlocks(content: string, allowUrlMedia: boolean): ContentBlock[] {
   const blocks: ContentBlock[] = [];
   const paragraph: string[] = [];
   const code: string[] = [];
@@ -42,6 +60,12 @@ function parseBlocks(content: string): ContentBlock[] {
       continue;
     }
     if (inCode) { code.push(line); continue; }
+    const urlMedia = allowUrlMedia ? parseUrlMedia(line) : null;
+    if (urlMedia) {
+      flushParagraph();
+      blocks.push(urlMedia);
+      continue;
+    }
     const headers = parseTableRow(line);
     const divider = parseTableRow(lines[index + 1] ?? "");
     if (headers?.length && divider?.length === headers.length && divider.every((cell) => /^:?-{3,}:?$/u.test(cell))) {
@@ -119,15 +143,20 @@ function InlineMedia({ id, mediaById, locale }: { id: string; mediaById: Map<str
   </span>;
 }
 
-export function RichTextContent({ content, attachments = [], locale = "zh", className }: { content: string; attachments?: ForumMediaAttachment[]; locale?: "zh" | "en"; className?: string }) {
+export function RichTextContent({ content, attachments = [], locale = "zh", className, allowUrlMedia = false }: { content: string; attachments?: ForumMediaAttachment[]; locale?: "zh" | "en"; className?: string; allowUrlMedia?: boolean }) {
   const mediaById = new Map(attachments.map((item) => [item.id, item]));
   return <div className={className ?? "rich-text-content"}>
-    {parseBlocks(content).map((block, index) => {
+    {parseBlocks(content, allowUrlMedia).map((block, index) => {
       if (block.type === "heading") return block.level === 2 ? <h2 key={index}><InlineText text={block.text} mediaById={mediaById} locale={locale} /></h2> : <h3 key={index}><InlineText text={block.text} mediaById={mediaById} locale={locale} /></h3>;
       if (block.type === "quote") return <blockquote key={index}><InlineText text={block.text} mediaById={mediaById} locale={locale} /></blockquote>;
       if (block.type === "code") return <pre key={index}><code>{block.text}</code></pre>;
       if (block.type === "table") return <div className="rich-text-table-wrapper" key={index}><table className="rich-text-table"><thead><tr>{block.rows[0].map((cell, column) => <th key={column} scope="col"><InlineText text={cell} mediaById={mediaById} locale={locale} /></th>)}</tr></thead><tbody>{block.rows.slice(1).map((row, rowIndex) => <tr key={rowIndex}>{block.rows[0].map((_, column) => <td key={column}><InlineText text={row[column] ?? ""} mediaById={mediaById} locale={locale} /></td>)}</tr>)}</tbody></table></div>;
       if (block.type === "media") return <div className="rich-text-media-block" key={index}><InlineMedia id={block.id} mediaById={mediaById} locale={locale} /></div>;
+      if (block.type === "url-media") return <div className="rich-text-media-block" key={index}>
+        {block.kind === "image"
+          ? <Image className="h-auto w-full max-w-full rounded-xl" src={block.src} alt={block.label} width={1200} height={900} unoptimized />
+          : <video className="w-full max-w-full rounded-xl" src={block.src} controls playsInline preload="metadata" aria-label={block.label || (locale === "en" ? "Product video" : "产品视频")} />}
+      </div>;
       return <p key={index}><InlineText text={block.text} mediaById={mediaById} locale={locale} /></p>;
     })}
   </div>;

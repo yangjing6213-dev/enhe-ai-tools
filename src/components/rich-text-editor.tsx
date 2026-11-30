@@ -40,14 +40,18 @@ export function insertMarkdownTableAtSelection(textarea: HTMLTextAreaElement | n
   insertTextAtSelection(textarea, `${prefix}${table}${suffix}`);
 }
 
-export function wrapTextSelection(value: string, start: number, end: number, prefix: string, suffix: string, fallback: string) {
+export function wrapTextSelection(value: string, start: number, end: number, prefix: string, suffix: string, fallback: string, block = false) {
+  const before = value.slice(0, start);
+  const after = value.slice(end);
+  const leading = block && before ? (before.endsWith("\n\n") ? "" : before.endsWith("\n") ? "\n" : "\n\n") : "";
+  const trailing = block && after ? (after.startsWith("\n\n") ? "" : after.startsWith("\n") ? "\n" : "\n\n") : "";
   const selected = value.slice(start, end) || fallback;
-  const replacement = `${prefix}${selected}${suffix}`;
+  const replacement = `${leading}${prefix}${selected}${suffix}${trailing}`;
   return {
-    value: `${value.slice(0, start)}${replacement}${value.slice(end)}`,
+    value: `${before}${replacement}${after}`,
     replacement,
-    selectionStart: start + prefix.length,
-    selectionEnd: start + prefix.length + selected.length,
+    selectionStart: start + leading.length + prefix.length,
+    selectionEnd: start + leading.length + prefix.length + selected.length,
   };
 }
 
@@ -87,12 +91,12 @@ export function RichTextEditor({ name, locale, id, ariaLabel, defaultValue, valu
     }
   }
 
-  function wrapSelection(prefix: string, suffix: string) {
+  function wrapSelection(prefix: string, suffix: string, block = false) {
     const textarea = textareaRef.current;
     if (!textarea) return;
     const start = textarea.selectionStart;
     const end = textarea.selectionEnd;
-    const formatted = wrapTextSelection(textarea.value, start, end, prefix, suffix, english ? "text" : "文字");
+    const formatted = wrapTextSelection(textarea.value, start, end, prefix, suffix, english ? "text" : "文字", block);
     textarea.setRangeText(formatted.replacement, start, end, "select");
     textarea.setSelectionRange(formatted.selectionStart, formatted.selectionEnd);
     textarea.focus();
@@ -141,7 +145,7 @@ export function RichTextEditor({ name, locale, id, ariaLabel, defaultValue, valu
           </select>
         </label>
         <button type="button" className={actionButtonClass} onClick={() => wrapSelection("`", "`")}>{english ? "Inline code" : "行内代码"}</button>
-        <button type="button" className={actionButtonClass} onClick={() => wrapSelection("```\n", "\n```")}>{english ? "Code block" : "代码块"}</button>
+        <button type="button" className={actionButtonClass} onClick={() => wrapSelection("```\n", "\n```", true)}>{english ? "Code block" : "代码块"}</button>
         <button type="button" className={actionButtonClass} onClick={() => {
           const editor = textareaRef.current;
           insertMarkdownTableAtSelection(editor, locale);

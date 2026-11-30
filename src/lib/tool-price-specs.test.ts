@@ -50,6 +50,41 @@ describe("tool price specs", () => {
     expect(getPrimaryToolPriceSpec(specs)?.name).toBe("有效规格");
   });
 
+  it("uses the tool name for unnamed priced rows while preserving named specs and ignoring unused rows", () => {
+    const formData = new FormData();
+    formData.set("name", "  本地模型部署工具  ");
+    formData.set("priceSpecRowCount", "4");
+    formData.set("priceSpecName_0", "  ");
+    formData.set("priceSpecPrice_0", "29.9");
+    formData.set("priceSpecActive_0", "on");
+    formData.set("priceSpecName_1", "终身授权");
+    formData.set("priceSpecPrice_1", "99");
+    formData.set("priceSpecActive_1", "on");
+    formData.set("priceSpecName_2", "");
+    formData.set("priceSpecPrice_2", "");
+    formData.set("priceSpecId_3", "spec-cleared");
+    formData.set("priceSpecName_3", "");
+    formData.set("priceSpecPrice_3", "");
+
+    expect(parseToolPriceSpecsFromFormData(formData)).toEqual([
+      { id: null, name: "本地模型部署工具", price: 29.9, sortOrder: 0, status: "active" },
+      { id: null, name: "终身授权", price: 99, sortOrder: 1, status: "active" }
+    ]);
+  });
+
+  it("defaults an existing zero-price specification name to the tool name", () => {
+    const formData = new FormData();
+    formData.set("name", "ComfyUI 工作流");
+    formData.set("priceSpecRowCount", "1");
+    formData.set("priceSpecId_0", "spec-old");
+    formData.set("priceSpecName_0", "");
+    formData.set("priceSpecPrice_0", "0");
+
+    expect(parseToolPriceSpecsFromFormData(formData)).toEqual([
+      { id: "spec-old", name: "ComfyUI 工作流", price: 0, sortOrder: 0, status: "disabled" }
+    ]);
+  });
+
   it("treats a cleared existing specification row as removed from the submitted set", () => {
     const formData = new FormData();
     formData.set("priceSpecRowCount", "1");
