@@ -354,7 +354,7 @@ export function RichTextEditor({ name, locale, id, ariaLabel, defaultValue, valu
   const buttonClass = `${buttonBaseClass} bg-white text-[var(--enhe-text,#080808)] hover:bg-slate-50`;
   const actionButtonClass = `${buttonBaseClass} bg-white text-[var(--enhe-text,#080808)] rich-text-editor__action`;
   return (
-    <div className="rich-text-editor grid min-w-0 gap-2" aria-busy={uploading}>
+    <div className="rich-text-editor grid min-w-0 gap-2" aria-busy={uploading} data-no-card-glow>
       <div className="rich-text-editor__toolbar flex flex-wrap items-center gap-2" role="toolbar" aria-label={english ? "Text formatting" : "文字格式工具"}>
         <button type="button" className={actionButtonClass} aria-pressed={boldActive} onMouseDown={keepSelection} onClick={() => applyCommand("bold")}>{english ? "Bold" : "加粗"}</button>
         <label className="flex items-center gap-1 text-sm text-[var(--enhe-text,#080808)]">

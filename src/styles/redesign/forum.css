@@ -348,6 +348,22 @@
 }
 .rich-text-content a { text-decoration: underline; text-underline-offset: 3px; }
 
+/* Keep writing and formatting controls static, including global button effects. */
+.rich-text-editor,
+.rich-text-editor *,
+.rich-text-editor::before,
+.rich-text-editor::after,
+.rich-text-editor *::before,
+.rich-text-editor *::after {
+  animation: none !important;
+  transition: none !important;
+}
+.rich-text-editor,
+.rich-text-editor__surface,
+.rich-text-editor__toolbar :is(button, select, label) {
+  transform: none !important;
+}
+
 .rich-text-editor__surface {
   position: relative;
   display: block;

@@ -29,6 +29,46 @@ async function selectText(surface: Locator, start: number, end: number) {
   }, { start, end });
 }
 
+for (const route of ["/admin/software/local-visual-tool", "/admin/forum/local-visual-forum-post/edit", "/forum/new"]) {
+  for (const width of [390, 1440]) {
+    test(`editor controls stay still while formatting remains usable on ${route} at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.goto(route, { waitUntil: "networkidle" });
+      const editor = page.locator(".rich-text-editor");
+      const surface = editor.locator(".rich-text-editor__surface");
+      const bold = editor.getByRole("button", { name: "加粗", exact: true });
+      await surface.fill("静态编辑 ENHE");
+      await surface.focus();
+      await expect(surface).toBeFocused();
+      await expect(surface).toHaveCSS("transform", "none");
+      await surface.scrollIntoViewIfNeeded();
+      const bounds = await surface.boundingBox();
+      if (!bounds) throw new Error("The visible editor has no bounds.");
+      await page.mouse.move(bounds.x + 8, bounds.y + 8);
+      await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+      await expect(page.locator(".enhe-edge-effect")).toHaveCount(0);
+      await bold.hover();
+      await expect(bold).toHaveCSS("transform", "none");
+      await page.mouse.down();
+      try {
+        await expect(bold).toHaveCSS("transform", "none");
+        expect(await editor.evaluate(root => root.getAnimations({ subtree: true }).filter(animation => animation.playState === "running" || animation.pending).length)).toBe(0);
+      } finally {
+        await page.mouse.move(0, 0);
+        await page.mouse.up();
+      }
+      await surface.selectText();
+      await bold.click();
+      expect(await surface.evaluate(root => {
+        const firstText = document.createTreeWalker(root, NodeFilter.SHOW_TEXT).nextNode();
+        return firstText?.parentElement ? getComputedStyle(firstText.parentElement).fontWeight : null;
+      })).toBe("700");
+      await expect(page.locator('textarea[name="content"]')).toHaveValue("**静态编辑 ENHE**");
+    });
+  }
+}
+
 test("formats selected product text visually and saves the actual combined formatting", async ({ page }) => {
   await page.goto("/admin/software/local-visual-tool", { waitUntil: "networkidle" });
   const surface = page.locator(".rich-text-editor__surface");
