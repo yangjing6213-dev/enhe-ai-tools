@@ -7,12 +7,17 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 100%;
+  width: 300px;
+  max-width: 100%;
+  min-height: 400px;
   overflow: hidden;
   border-radius: var(--pixel-card-radius, 24px);
   background: var(--pixel-card-surface);
   box-shadow: var(--pixel-card-shadow);
   isolation: isolate;
+  outline: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 .pixel-card[data-theme='light'] {
   --pixel-card-surface: linear-gradient(180deg, #fff 0%, #f6f6f8 100%);

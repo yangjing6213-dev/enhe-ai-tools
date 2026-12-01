@@ -1,0 +1,73 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+function hasDrawnPixels(canvas: Locator) {
+  return canvas.evaluate((element: HTMLCanvasElement) => {
+    const context = element.getContext("2d");
+    if (!context || !element.width || !element.height) return false;
+    return context.getImageData(0, 0, element.width, element.height).data
+      .some((value, index) => index % 4 === 3 && value > 12);
+  });
+}
+
+async function visiblePixelChanges(page: Page, idle: Buffer, hovered: Buffer) {
+  return page.evaluate(async ({ idle, hovered }) => {
+    const decode = (png: string) => createImageBitmap(new Blob([
+      Uint8Array.from(atob(png), character => character.charCodeAt(0)),
+    ], { type: "image/png" }));
+    const [before, after] = await Promise.all([decode(idle), decode(hovered)]);
+    const { width, height } = before;
+    const canvas = new OffscreenCanvas(width, height);
+    const context = canvas.getContext("2d")!;
+    context.drawImage(before, 0, 0);
+    const first = context.getImageData(0, 0, width, height).data;
+    context.drawImage(after, 0, 0);
+    const second = context.getImageData(0, 0, width, height).data;
+    let changed = 0;
+    // The first 10 px include the outline. Compare the visible interior instead.
+    for (let y = 10; y < height - 10; y++) {
+      for (let x = 10; x < width - 10; x++) {
+        const offset = (y * width + x) * 4;
+        const difference = Math.max(
+          Math.abs(first[offset] - second[offset]),
+          Math.abs(first[offset + 1] - second[offset + 1]),
+          Math.abs(first[offset + 2] - second[offset + 2]),
+        );
+        if (difference > 5) changed++;
+      }
+    }
+    before.close();
+    after.close();
+    return changed;
+  }, { idle: idle.toString("base64"), hovered: hovered.toString("base64") });
+}
+
+test("membership hover draws visible pixels over the light card surface", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+  await page.goto("/membership", { waitUntil: "domcontentloaded" });
+
+  const cards = page.locator(".enhe-membership-plan-grid .pixel-card");
+  await expect(cards).toHaveCount(3);
+  const card = cards.first();
+  const canvas = card.locator("canvas");
+  const position = { x: 70, y: 125 };
+
+  // Enter once to cancel the intro, then let the hover effect fade out.
+  await card.hover({ position });
+  await expect(card).toHaveAttribute("data-active", "true");
+  await page.mouse.move(0, 0);
+  await expect.poll(() => hasDrawnPixels(canvas)).toBe(false);
+  const idle = await card.screenshot({ scale: "css" });
+
+  await card.hover({ position });
+  await expect.poll(() => hasDrawnPixels(canvas)).toBe(true);
+  await expect.poll(async () => {
+    const hovered = await card.screenshot({ scale: "css" });
+    return visiblePixelChanges(page, idle, hovered);
+  }).toBeGreaterThan(500);
+
+  await expect(card).toHaveCSS("width", "300px");
+  await expect(card).toHaveCSS("height", "400px");
+  await expect(card).toHaveCSS("border-radius", "24px");
+  await expect(card).toHaveCSS("background-image", /^linear-gradient\(/);
+});

@@ -74,7 +74,7 @@ export async function MembershipPageShell({ locale, status }: { locale: Locale; 
           </p>
         ) : null}
         {statusMessage ? <p role="status" className="status-warning mt-4">{statusMessage}</p> : null}
-        <section className="enhe-membership-plan-grid" aria-label={en ? "Membership plans" : "会员套餐"}>
+        <section className="enhe-membership-plan-grid" data-no-card-glow aria-label={en ? "Membership plans" : "会员套餐"}>
           {membershipPlans.map(plan => {
             const title = en ? plan.englishName : plan.name;
             const duration = plan.days ? (en ? `${plan.days} days` : `${plan.days} 天`) : (en ? "Lifetime" : "永久");
@@ -100,9 +100,8 @@ export async function MembershipPageShell({ locale, status }: { locale: Locale; 
                 clickPulse
                 intro
                 theme="light"
-                noFocus
               >
-                <article className="enhe-membership-plan" data-no-card-glow>
+                <article className="enhe-membership-plan">
                   <MembershipCrown tier={plan.tier} label="" size={76} />
                   <h2>{title}</h2>
                   <p className="enhe-membership-price"><strong>¥{plan.amount}</strong><span>/ {duration}</span></p>
