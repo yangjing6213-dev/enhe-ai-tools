@@ -3,6 +3,7 @@ import {
   createAdminAuditCreateData,
   type AuditRequestContext,
 } from "@/lib/admin-audit";
+import { getMembershipPlan } from "@/lib/membership-plans";
 import { getOrderTimestampPatch } from "@/lib/admin-order";
 import { countFirstPaidProductDownload } from "@/lib/paid-product-downloads";
 import { lockVipEntitlementUser, revokeEntitlementsForRefundedOrder } from "@/lib/membership";
@@ -42,6 +43,12 @@ export async function updateOrderForAdmin(input: UpdateOrderForAdminInput) {
     });
     if (!order) throw new Error("ORDER_NOT_FOUND");
 
+    const isMembershipOrder = order.orderType === "vip" && Boolean(getMembershipPlan(order.planId));
+    if (isMembershipOrder && !order.amount.equals(input.amount)) throw new Error("会员套餐订单金额由套餐决定。");
+    if (isMembershipOrder && !input.paymentMethod) throw new Error("会员订单必须指定支付方式。");
+    if (isMembershipOrder && order.paymentTransaction && order.paymentMethod !== input.paymentMethod) {
+      throw new Error("会员订单已生成支付入口，不能修改支付方式。");
+    }
     assertAdminOrderStatusUpdateAllowed(input.orderStatus, order.orderStatus);
     assertAdminOrderFinancialUpdateAllowed({
       hasPaymentTransaction: Boolean(order.paymentTransaction || order.refundRecords.length),

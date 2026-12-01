@@ -1,5 +1,7 @@
 "use server";
 
+import { supportsMemberDownloads } from "@/lib/membership-plans";
+
 import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -1342,6 +1344,10 @@ export async function upsertToolAction(formData: FormData) {
     }
     const resolvedPurchasePrice = primaryPriceSpec?.price ?? (isDownloadProduct ? parseNumberField(formData.get("downloadPrice"), 0) : 0);
     const requestedStatus = z.enum(["draft", "published", "offline"]).parse(formData.get("status") ?? "draft");
+    const isMemberOnly = supportsMemberDownloads(type) && parseBooleanField(formData.get("isMemberOnly"));
+    if (isMemberOnly && requestedStatus === "published" && deliveryMode === "link" && !selectedDownloadFileId && !downloadFileUrl) {
+      throw new Error("发布会员专享资源前，请配置下载文件或链接。");
+    }
     if (type === "ai_workflow") {
       if (priceSpecs.some((spec) => spec.status === "active")) throw new Error("AI 工作流价格只能在待确认价格区域审核，不能通过商品方案绕过确认记录。");
       if (resolvedPurchasePrice > 0 && (resolvedPurchasePrice < 10 || resolvedPurchasePrice > 50 || Math.round(resolvedPurchasePrice * 100) !== resolvedPurchasePrice * 100)) {
@@ -1391,6 +1397,7 @@ export async function upsertToolAction(formData: FormData) {
       systemRequirement: parseOptionalMultilineText(formData.get("systemRequirement")),
       supportedAgents: type === "software" || type === "ai_skill" || type === "ai_workflow" || type === "ai_model" || type === "comfyui_workflow" ? normalizeSupportedAgents(formData.getAll("supportedAgents").map(String)) : [],
       isVipRequired: parseBooleanField(formData.get("isVipRequired")),
+      isMemberOnly,
       isDownloadPaid: isDownloadProduct && resolvedPurchasePrice > 0,
       isDownloadLinkVipOnly: isDownloadProduct && resolvedPurchasePrice > 0,
       isHomeRecommended: parseBooleanField(formData.get("isHomeRecommended")),
@@ -1439,7 +1446,7 @@ export async function upsertToolAction(formData: FormData) {
       targetType: "tool",
       targetId: savedToolId,
       summary: id ? "Updated tool." : "Created tool.",
-      metadata: { type, name, slug: data.slug, status: data.status, downloadFileUrl: downloadFileUrl ?? null, priceSpecs: priceSpecs.length, ...(supportsCreatorAndSafety ? { creatorId: creatorId ?? null, securityReviewed: Boolean(data.securityReviewedAt) } : {}) }
+      metadata: { type, name, slug: data.slug, status: data.status, isMemberOnly, downloadFileUrl: isMemberOnly ? null : downloadFileUrl ?? null, priceSpecs: priceSpecs.length, ...(supportsCreatorAndSafety ? { creatorId: creatorId ?? null, securityReviewed: Boolean(data.securityReviewedAt) } : {}) }
     });
     revalidatePath(adminPath);
     revalidatePath("/admin/files");

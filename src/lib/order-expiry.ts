@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { createAdminAuditCreateData } from "@/lib/admin-audit";
 import { isOrderPaymentExpired, unpaidOrderTimeoutMs } from "@/lib/order-payment-deadline";
 import { loadZpayConfig, type ZpayConfig } from "@/lib/zpay-config";
+import { getMembershipPlan, membershipPlans } from "@/lib/membership-plans";
 import { queryZpayOrder } from "@/lib/zpay-order-query";
 
 const onlineOrderTypes = ["software_download", "seo_audit_credit", "seo_audit_monitoring"] as const;
@@ -13,7 +14,7 @@ export type OrderExpiryResult = "cancelled" | "held" | "unchanged";
 
 function eligible(order: ExpiryOrder, now: Date) {
   return order.orderStatus === "pending_payment" &&
-    (onlineOrderTypes as readonly string[]).includes(order.orderType) &&
+    ((onlineOrderTypes as readonly string[]).includes(order.orderType) || (order.orderType === "vip" && Boolean(getMembershipPlan(order.planId)))) &&
     isOrderPaymentExpired(order.createdAt, now) &&
     !order.paidAt && !order.activatedAt && !order.paymentProof && !order.toolPurchase &&
     !order.seoAuditCredit && !order.seoAuditSubscriptionOrder &&
@@ -87,7 +88,11 @@ export async function expireUnpaidOrders(dependencies: Dependencies = {}) {
   const db = dependencies.db ?? prisma;
   const now = dependencies.now?.() ?? new Date();
   const orders = await db.order.findMany({
-    where: { orderStatus: "pending_payment", orderType: { in: [...onlineOrderTypes] },
+    where: { orderStatus: "pending_payment",
+      AND: [{ OR: [
+        { orderType: { in: [...onlineOrderTypes] } },
+        { orderType: "vip", planId: { in: membershipPlans.map(plan => plan.id) } },
+      ] }],
       createdAt: { lte: new Date(now.getTime() - unpaidOrderTimeoutMs) },
       paidAt: null, activatedAt: null, paymentProof: { is: null }, toolPurchase: { is: null },
       seoAuditCredit: { is: null }, seoAuditSubscriptionOrder: { is: null },

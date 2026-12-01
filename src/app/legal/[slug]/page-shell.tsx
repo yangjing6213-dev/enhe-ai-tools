@@ -60,8 +60,8 @@ const legalMetaDescriptionOverrides: Partial<
     en: "Review the ENHE AI Privacy Policy for registration, order, payment proof, comment, download, usage, and security data handling.",
   },
   "membership-refund": {
-    zh: "了解 ENHE AI 会员服务与退款规则，包括 VIP 权益、软件下载付费、人工审核、付款凭证、退款条件、不可退款情形、售后联系和处理方式，购买前先判断权益和风险。",
-    en: "Review ENHE AI membership and refund rules for VIP benefits, paid downloads, payment proof review, refund conditions, and after-sales handling.",
+    zh: "了解 ENHE AI 会员服务与退款规则，包括 VIP 权益、软件下载付费、支付开通、退款条件、不可退款情形、售后联系和处理方式，购买前先判断权益和风险。",
+    en: "Review ENHE AI membership and refund rules for VIP benefits, paid downloads, membership activation, refund conditions, and after-sales handling.",
   },
   disclaimer: {
     zh: "阅读 ENHE AI 免责声明，了解网站服务边界、AI工具使用风险、第三方服务、知识产权、会员付费、未成年人保护、用户决策责任和责任限制说明，使用前判断风险。",

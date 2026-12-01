@@ -11,6 +11,7 @@ import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { expireUnpaidOrder } from "@/lib/order-expiry";
 import { isOrderPaymentExpired } from "@/lib/order-payment-deadline";
+import { getMembershipPlan } from "@/lib/membership-plans";
 import { getOrderPaymentPresentation } from "@/lib/order-payment-presentation";
 import { buildCanonicalToolPath } from "@/lib/public-slugs";
 import { formatCurrency } from "@/lib/utils";
@@ -20,11 +21,13 @@ import { ensureZpayPaymentForOrder, type ZpayPaymentView } from "@/lib/zpay-orde
 
 type PayPageProps = {
   params: Promise<{ id: string }>;
+  searchParams?: Promise<{ existingChannel?: string }>;
 };
 
-export default async function PayPage({ params }: PayPageProps) {
+export default async function PayPage({ params, searchParams }: PayPageProps) {
   const user = await requireUser();
   const { id } = await params;
+  const reuseNotice = (await searchParams)?.existingChannel === "1";
   const requestHeaders = await headers();
   const clientIp =
     requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() ||
@@ -53,7 +56,9 @@ export default async function PayPage({ params }: PayPageProps) {
   let zpayPayment: ZpayPaymentView | null = null;
   let zpayError: string | null = null;
   let isPaymentPreparing = false;
+  const isCurrentMembershipPlan = order.orderType === "vip" && Boolean(getMembershipPlan(order.planId));
   const presentation = getOrderPaymentPresentation({
+    isCurrentMembershipPlan,
     orderType: order.orderType,
     orderStatus: order.orderStatus,
     hasToolPurchase: Boolean(order.toolPurchase),
@@ -117,6 +122,7 @@ export default async function PayPage({ params }: PayPageProps) {
         }
       />
 
+      {reuseNotice ? <p className="mb-4 text-sm" role="status">此订单已经生成支付入口，继续使用原支付方式。要更换方式，可前往<Link href="/user#orders" className="underline">我的订单</Link>取消后重新选择。</p> : null}
       <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
         <Card className="surface-panel gap-0 !border-border !bg-card p-7 text-card-foreground">
           <p className="text-sm text-muted-foreground">订单号</p>
@@ -144,6 +150,8 @@ export default async function PayPage({ params }: PayPageProps) {
                   <Button asChild>
                     <Link href={`${buildCanonicalToolPath(order.tool, "zh")}#download-links`}>查看下载链接</Link>
                   </Button>
+                ) : isCurrentMembershipPlan ? (
+                  <Button asChild><Link href="/user">查看我的会员</Link></Button>
                 ) : null}
                 <Button asChild variant="outline">
                   <Link href={`/orders/${order.id}`}>查看订单详情</Link>

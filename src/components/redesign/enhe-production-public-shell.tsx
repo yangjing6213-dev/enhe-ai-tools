@@ -1,5 +1,7 @@
 import { headers } from "next/headers";
-import { getHeaderUserSnapshot } from "@/lib/auth";
+import { getCurrentUser, getHeaderUserSnapshot } from "@/lib/auth";
+import { getActiveMembership } from "@/lib/membership";
+import { getMembershipPlan } from "@/lib/membership-plans";
 import { getDictionary, type Locale } from "@/lib/dictionaries";
 import { buildLanguageSwitcherHref, buildLocalePath } from "@/lib/seo";
 import { PRODUCTION_FILING } from "@/lib/production-filing";
@@ -30,10 +32,17 @@ export async function EnheRedesignPublicHeader({
   const redesignLocale = toRedesignLocale(locale);
   const pathname = requestHeaders.get("x-enhe-pathname") ?? buildLocalePath("/", locale);
   const t = getDictionary(locale);
+  const viewer = user && process.env.DATABASE_URL?.trim() ? await getCurrentUser() : null;
+  const membership = viewer ? await getActiveMembership(viewer.id) : null;
+  const plan = getMembershipPlan(membership?.planId);
   const account: RedesignAccount = user
     ? {
         status: "authenticated",
         displayName: user.nickname?.trim() || user.email || t.nav.user,
+        ...(membership ? { membership: {
+          tier: plan?.tier ?? "advanced",
+          label: plan ? (locale === "en" ? `${plan.englishName} membership` : plan.name) : membership.vipType,
+        } } : {}),
         avatarLabel: t.nav.user,
         userLabel: t.nav.user,
         userHref: buildLocalePath("/user", locale),

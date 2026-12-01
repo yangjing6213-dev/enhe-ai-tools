@@ -3,6 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { deleteToolAction, upsertToolAction } from "@/app/admin/actions";
 import { AdminContentShell, Field, inputClass, selectClass, SubmitButton, textareaClass } from "@/app/admin/admin-ui";
+import { supportsMemberDownloads } from "@/lib/membership-plans";
 import { HoldDeleteForm } from "@/components/hold-delete-form";
 import { ToolMediaUploadGuard } from "@/app/admin/tool-media-upload-guard";
 import { RichTextEditor } from "@/components/rich-text-editor";
@@ -50,6 +51,7 @@ type ToolItem = {
   securityReviewedAt?: Date | string | null;
   supportedAgents: string[];
   isVipRequired: boolean;
+  isMemberOnly?: boolean;
   isDownloadPaid: boolean;
   isDownloadLinkVipOnly: boolean;
   isHomeRecommended: boolean;
@@ -489,6 +491,19 @@ export function ToolEditor({
         </EditorSection>
 
         <EditorSection title={copy.priceSpecSection} intro={isAccountService ? copy.servicePriceSpecIntro : copy.softwarePriceSpecIntro}>
+          {supportsMemberDownloads(type) ? (
+            <div className="mb-4 grid gap-2">
+              <label className="flex w-fit items-center gap-2 text-sm font-semibold">
+                <input type="checkbox" name="isMemberOnly" defaultChecked={tool?.isMemberOnly ?? false} aria-describedby="member-download-hint" />
+                {locale === "en" ? "Members-only download" : "会员专享下载"}
+              </label>
+              <p id="member-download-hint" className="text-sm leading-6">
+                {locale === "en"
+                  ? "The introduction stays public. Membership unlocks delivery. New individual sales pause while checked, and earlier purchases keep access. Enter delivery links in the download field."
+                  : "详情介绍公开。会员可以下载。勾选期间暂停新的单独购买，已购订单仍可下载。请把交付链接填在下载字段。"}
+              </p>
+            </div>
+          ) : null}
           <input type="hidden" name="priceSpecRowCount" value={priceSpecRows.length} />
           <div className="grid gap-3">
             {priceSpecRows.map((spec, index) => (

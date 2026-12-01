@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { cancelOrderAction } from "@/app/actions";
 import { FormSubmitButton } from "@/components/form-submit-button";
+import { getMembershipPlan } from "@/lib/membership-plans";
 import { canUserCancelOrder } from "@/lib/order-rules";
 import { getDictionary, type Locale } from "@/lib/i18n";
 import { reviewCompletionNotice, reviewCompletionNoticeEn } from "@/lib/review-copy";
@@ -13,6 +14,7 @@ export type UserOrder = Prisma.OrderGetPayload<{
 
 export function UserOrderCard({ order, locale }: { order: UserOrder; locale: Locale }) {
   const t = getDictionary(locale);
+  const membershipPlan = getMembershipPlan(order.planId);
 
   return (
     <article className="user-center-record user-center-order rounded-xl border p-4">
@@ -21,7 +23,8 @@ export function UserOrderCard({ order, locale }: { order: UserOrder; locale: Loc
         <span className="font-semibold text-[var(--enhe-action)]">{formatCurrency(order.amount.toString())}</span>
       </div>
       <p className="mt-2 text-sm text-[var(--marketing-muted)]">
-        {order.plan ? formatLegacyPlanName(locale) : order.tool?.name ?? t.userCenter.orderItem}
+        {membershipPlan ? (locale === "en" ? `${membershipPlan.englishName} membership` : membershipPlan.name)
+          : order.plan ? formatLegacyPlanName(locale) : order.tool?.name ?? t.userCenter.orderItem}
       </p>
       <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
         <span className="user-center-badge rounded-full border px-2 py-1">{formatStatus(order.orderStatus, locale)}</span>

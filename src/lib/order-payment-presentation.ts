@@ -10,6 +10,7 @@ type OrderPaymentPresentationInput = {
   orderType: OrderType;
   orderStatus: OrderStatus;
   hasToolPurchase?: boolean;
+  isCurrentMembershipPlan?: boolean;
   hasSeoAuditCredit?: boolean;
   hasSeoAuditSubscriptionOrder?: boolean;
 };
@@ -26,6 +27,17 @@ export function getOrderPaymentPresentation(input: OrderPaymentPresentationInput
           : false;
   const isUnlocked = !isTerminalUnpayable && (input.orderStatus === "activated" || hasExpectedEntitlement);
 
+  if (input.orderType === "vip" && input.isCurrentMembershipPlan) {
+    return {
+      isZpayPayable: true,
+      isTerminalUnpayable,
+      isUnlocked,
+      typeLabel: "会员套餐",
+      paymentCompletionText: "支付成功后，自动开通对应的会员权益。",
+      unlockedTitle: "会员权益已开通",
+      unlockedDescription: "请前往个人资料查看会员等级及有效期。",
+    };
+  }
   if (input.orderType === "seo_audit_credit") {
     return {
       isZpayPayable: true,

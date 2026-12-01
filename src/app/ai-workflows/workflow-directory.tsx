@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { MemberDownloadBadge } from "@/components/membership/membership-marks";
 import { Search } from "lucide-react";
 
 import type { RedesignLocale } from "@/components/redesign/types";
@@ -22,6 +23,7 @@ export type AiWorkflowCatalogCard = {
   shortDescription: string;
   coverImage: string | null;
   isDownloadPaid: boolean;
+  isMemberOnly?: boolean;
   price: number;
   favoriteCount: number;
   isFavorite: boolean;
@@ -157,13 +159,14 @@ export function AiWorkflowDirectory({
             const priceLabel = item.isDownloadPaid
               ? Number.isFinite(item.price) && item.price > 0 ? `¥${item.price.toFixed(2)}` : text.pricePending
               : text.freeTag;
-            return <article key={item.id} className="flex min-h-[270px] flex-col rounded-2xl border border-[var(--marketing-border)] bg-white p-5 shadow-[0_12px_34px_rgba(29,78,126,0.06)]">
-              <div className="flex items-start gap-3">
+            return <article key={item.id} className="relative flex min-h-[270px] flex-col rounded-2xl border border-[var(--marketing-border)] bg-white p-5 shadow-[0_12px_34px_rgba(29,78,126,0.06)]">
+              {item.isMemberOnly ? <MemberDownloadBadge locale={locale} /> : null}
+              <div className={`flex items-start gap-3 ${item.isMemberOnly ? "pr-12" : ""}`}>
                 <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#e8f3ff] text-[var(--marketing-accent)]">
                   <AiWorkflowCoverImage coverImage={item.coverImage} slug={item.slug} alt="" width={56} height={56} unoptimized className="size-14 object-cover" />
                 </div>
                 <div className="min-w-0 flex-1"><Link href={href} className="font-semibold text-[var(--marketing-text)] hover:text-[var(--marketing-accent)]">{identity.primaryName}</Link>{locale === "zh" && identity.secondaryName ? <p className="mt-1 truncate text-xs text-[var(--marketing-muted)]">{identity.secondaryName}</p> : null}</div>
-                <span className="shrink-0 rounded-full bg-[#e8f3ff] px-2.5 py-1 text-xs font-semibold text-[var(--marketing-accent)]">{item.deliveryMode === "repository_link" ? text.repositoryLink : priceLabel}</span>
+                {!item.isMemberOnly ? <span className="shrink-0 rounded-full bg-[#e8f3ff] px-2.5 py-1 text-xs font-semibold text-[var(--marketing-accent)]">{item.deliveryMode === "repository_link" ? text.repositoryLink : priceLabel}</span> : null}
               </div>
               <p className="mt-4 line-clamp-3 text-sm leading-6 text-[var(--marketing-muted)]">{description}</p>
               <div className="mt-3 flex flex-wrap gap-2"><span className="rounded-full border border-[var(--marketing-border)] px-2.5 py-1 text-xs">{projectTypeLabel(item.projectType, locale)}</span>{item.topic ? <span className="rounded-full border border-[var(--marketing-border)] px-2.5 py-1 text-xs">{resolveAiWorkflowTopicLabel(item.topic, locale)}</span> : null}{tags.slice(0, 3).map((tag) => <span key={tag} className="rounded-full border border-[var(--marketing-border)] px-2.5 py-1 text-xs">{tag}</span>)}</div>

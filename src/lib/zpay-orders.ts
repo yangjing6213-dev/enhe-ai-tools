@@ -4,7 +4,8 @@ import { trackAnalyticsEvent } from "@/lib/analytics";
 import { prisma } from "@/lib/db";
 import { countFirstPaidProductDownload } from "@/lib/paid-product-downloads";
 import { isOrderPaymentExpired, unpaidOrderTimeoutMs } from "@/lib/order-payment-deadline";
-import { lockSoftwareEntitlement } from "@/lib/membership";
+import { grantPurchasedMembership, lockSoftwareEntitlement, lockVipEntitlementUser } from "@/lib/membership";
+import { getMembershipPlan, membershipPlans } from "@/lib/membership-plans";
 import { LATE_PAYMENT_AFTER_LOCAL_REFUND_ERROR_CODE } from "@/lib/refund-reconciliation";
 import { grantSeoAuditEntitlementsForPaidOrderInTransaction } from "@/lib/seo-audit/entitlements";
 import {
@@ -151,9 +152,14 @@ function buildPaidDownloadPaymentName(tool: Pick<Tool, "name" | "englishName" | 
 
 function buildOrderPaymentName(order: {
   orderType: Order["orderType"];
+  planId?: string | null;
   tool?: Pick<Tool, "name" | "englishName" | "type"> | null;
   seoAuditOffer?: { name: string } | null;
 }) {
+  if (order.orderType === "vip") {
+    const plan = getMembershipPlan(order.planId);
+    if (plan) return normalizeZpayItemName(`ENHE ${plan.name}`);
+  }
   if (order.orderType === "software_download" && order.tool) {
     return buildPaidDownloadPaymentName(order.tool);
   }
@@ -431,12 +437,19 @@ export async function ensureZpayPaymentForOrder(
       where: {
         id: input.orderId,
         ...(input.userId ? { userId: input.userId } : {}),
-        orderType: { in: ["software_download", "seo_audit_credit", "seo_audit_monitoring"] },
+        OR: [
+          { orderType: { in: ["software_download", "seo_audit_credit", "seo_audit_monitoring"] } },
+          { orderType: "vip", planId: { in: membershipPlans.map(plan => plan.id) } },
+        ],
       },
       include: { tool: true, seoAuditOffer: true, paymentTransaction: true },
     });
     if (!order) throw new Error("Order does not exist or is not payable by ZPAY.");
 
+    if (order.orderType === "vip") {
+      const plan = getMembershipPlan(order.planId);
+      if (!plan || !order.paymentMethod || !order.amount.equals(plan.amount)) throw new Error("MEMBERSHIP_ORDER_BINDING_MISMATCH");
+    }
     const currentTransaction = order.paymentTransaction;
     if (order.orderStatus === "cancelled") throw new Error("ZPAY_ORDER_CANCELLED");
     if (isPaidOrderStatus(order.orderStatus)) {
@@ -702,16 +715,18 @@ export async function activateOrderFromZpayNotify(
 
   const validation = validateZpayNotifyForOrder(payload, order, config);
   if (!validation.ok) return { ok: false, response: validation.reason, status: 400 };
+  const approvedMembershipPlan = order.orderType === "vip" ? getMembershipPlan(order.planId) : undefined;
   if (
     (order.orderType === "software_download" && !order.toolId) ||
     (order.orderType !== "software_download" &&
       order.orderType !== "seo_audit_credit" &&
-      order.orderType !== "seo_audit_monitoring")
+      order.orderType !== "seo_audit_monitoring" && !approvedMembershipPlan)
   ) {
     return { ok: false, response: "unsupported-order-type", status: 400 };
   }
 
   const activationResult = await db.$transaction(async (tx) => {
+    if (approvedMembershipPlan) await lockVipEntitlementUser(tx, order.userId);
     await tx.$queryRaw(
       Prisma.sql`SELECT id FROM orders WHERE id = ${order.id} FOR UPDATE`,
     );
@@ -727,6 +742,11 @@ export async function activateOrderFromZpayNotify(
       }
     });
     if (!current) throw new Error("Order disappeared during ZPAY callback.");
+    if (approvedMembershipPlan && (current.userId !== order.userId || current.orderType !== "vip" ||
+      current.planId !== approvedMembershipPlan.id || !current.amount.equals(approvedMembershipPlan.amount) ||
+      !current.paymentMethod || mapPaymentMethodToZpayType(current.paymentMethod) !== payload.type || !String(payload.trade_no ?? "").trim())) {
+      throw new Error("MEMBERSHIP_ORDER_BINDING_MISMATCH");
+    }
     const lockedValidation = validateZpayNotifyForOrder(payload, current, config);
     if (!lockedValidation.ok) {
       return { validationFailure: lockedValidation, purchaseEvents: [] };
@@ -912,6 +932,8 @@ export async function activateOrderFromZpayNotify(
           },
         });
       }
+    } else if (approvedMembershipPlan) {
+      if (!wasActivated) await grantPurchasedMembership(tx, current, now);
     } else {
       await grantSeoAuditEntitlementsForPaidOrderInTransaction(tx, current.id, now);
     }

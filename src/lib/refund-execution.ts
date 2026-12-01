@@ -525,6 +525,7 @@ async function finalizeRefund(
           id: refund.order.id,
           userId: refund.order.userId,
           orderType: refund.order.orderType,
+          planId: refund.order.planId,
           toolId: refund.order.toolId,
           activatedAt: refund.order.activatedAt,
           paidAt: refund.order.paidAt,

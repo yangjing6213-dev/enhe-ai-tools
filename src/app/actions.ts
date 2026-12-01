@@ -33,7 +33,7 @@ import {
   sendRefundRequestAdminEmail
 } from "@/lib/admin-email-notifications";
 import { sendUserFlowAdminEmail } from "@/lib/user-flow-admin-email";
-import { activateVipForOrder } from "@/lib/membership";
+import { activateVipForOrder, lockVipEntitlementUser } from "@/lib/membership";
 import {
   buildCreatorMessageNotification,
   buildCreatorMessageReplyNotification,
@@ -237,6 +237,7 @@ export async function createSoftwareDownloadOrderAction(formData: FormData) {
     }
   });
   if (!tool) throw new Error("工具或服务不存在，或尚未发布");
+  if (tool.isMemberOnly) redirect(`${buildCanonicalToolPath(tool, locale)}?download=membership-required`);
   const selectedPriceSpec = resolveToolOrderPriceSpec(tool.priceSpecs, requestedPriceSpecId);
   if (tool.type === "ai_workflow" && (tool.priceSpecs.length > 0 || selectedPriceSpec)) {
     throw new Error("AI 工作流不能通过额外购买方案绕过已确认价格。");
@@ -356,6 +357,7 @@ export async function createRefundRequestAction(formData: FormData) {
   const note = z.string().max(1000).optional().parse(String(formData.get("note") ?? "") || undefined);
   const refundReceiverQr = z.string().min(1, "请填写或粘贴退款收款码图片地址。").max(1000).parse(formData.get("refundReceiverQr"));
   const order = await prisma.$transaction(async (tx) => {
+    await lockVipEntitlementUser(tx, user.id);
     const lockedOrders = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
       SELECT id
       FROM orders
@@ -369,6 +371,7 @@ export async function createRefundRequestAction(formData: FormData) {
       where: { id: orderId, userId: user.id },
       include: {
         refundRecords: { select: { id: true }, take: 1 },
+        membershipGrant: { select: { firstUsedAt: true } },
         paymentTransaction: { select: { refundRecordId: true, refundState: true } },
       }
     });
@@ -380,6 +383,7 @@ export async function createRefundRequestAction(formData: FormData) {
       orderId: currentOrder.id,
       userId: user.id,
       toolId: currentOrder.toolId,
+      planId: currentOrder.planId,
       benefitStart
     });
     if (!benefitUsageScopes.isVerifiable) {
@@ -404,7 +408,7 @@ export async function createRefundRequestAction(formData: FormData) {
       });
     }
 
-    const hasUsedBenefits = downloadCount > 0 || usageCount > 0 || seoAuditRunCount > 0;
+    const hasUsedBenefits = Boolean(currentOrder.membershipGrant?.firstUsedAt) || downloadCount > 0 || usageCount > 0 || seoAuditRunCount > 0;
     const hasExistingRefund = hasExistingRefundAttempt({
       refundRecordCount: currentOrder.refundRecords.length,
       paymentRefundRecordId: currentOrder.paymentTransaction?.refundRecordId,

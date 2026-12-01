@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { MemberDownloadBadge } from "@/components/membership/membership-marks";
 import { CardLikeAction } from "@/components/card-like-action";
 import { useState } from "react";
 import { ArrowUpRight, Download, MousePointer2, ShieldCheck } from "lucide-react";
@@ -58,6 +59,7 @@ export function EnheRedesignSoftwareCard({
           aria-labelledby={headingId}
         >
           <div className="redesign-software-card-frame">
+            {product.isMemberOnly ? <MemberDownloadBadge locale={locale} /> : null}
             {product.media && !showTextCover ? (
               <Image
                 className="redesign-software-card-media"

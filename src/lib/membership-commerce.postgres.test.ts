@@ -1,0 +1,128 @@
+import { randomUUID } from "node:crypto";
+import { PrismaClient } from "@prisma/client";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { buildZpaySignedParams } from "@/lib/zpay";
+import { activateOrderFromZpayNotify, ensureZpayPaymentForOrder } from "@/lib/zpay-orders";
+import { expireUnpaidOrder } from "@/lib/order-expiry";
+import type { ZpayConfig } from "@/lib/zpay-config";
+import { membershipPlans, selectActiveMembership } from "@/lib/membership-plans";
+import { authorizeMemberDelivery, revokeEntitlementsForRefundedOrder } from "@/lib/membership";
+
+vi.mock("@/lib/analytics", () => ({ trackAnalyticsEvent: vi.fn() }));
+
+const url = process.env.ENHE_MEMBERSHIP_TEST_DATABASE_URL;
+if (url) {
+  const parsed = new URL(url);
+  if (parsed.hostname !== "127.0.0.1" || parsed.pathname !== "/enhe_membership_test") {
+    throw new Error("Membership commerce tests require the dedicated local enhe_membership_test database.");
+  }
+}
+
+const config: ZpayConfig = {
+  mode: "live", siteUrl: "http://127.0.0.1:3188", apiBase: "http://127.0.0.1:3188",
+  pid: "local-membership-fixture", key: "local-integration-key", defaultType: "wxpay",
+};
+
+describe.skipIf(!url)("membership commerce on isolated PostgreSQL", () => {
+  let db: PrismaClient;
+  const fixtureTime = new Date(Date.now() - 1000);
+  const day = 24 * 60 * 60 * 1000;
+
+  beforeAll(() => { db = new PrismaClient({ datasourceUrl: url }); });
+  afterAll(() => db?.$disconnect());
+
+  it("activates the specified plan once, renews in order, and revokes only the refunded order", async () => {
+    const user = await db.user.create({
+      data: { email: `member-fixture-${randomUUID()}@example.test`, passwordHash: "isolated-fixture" },
+    });
+    const makeOrder = (plan: (typeof membershipPlans)[number], paymentMethod: "wechat" | "alipay") => db.order.create({
+      data: { userId: user.id, orderNo: `LOCAL-${randomUUID()}`, orderType: "vip", planId: plan.id, amount: plan.amount, paymentMethod },
+    });
+    const notify = (order: Awaited<ReturnType<typeof makeOrder>>, money = order.amount.toFixed(2)) =>
+      activateOrderFromZpayNotify(buildZpaySignedParams({
+        pid: config.pid, out_trade_no: order.orderNo, trade_no: `SYNTHETIC-${order.id}`,
+        money, type: order.paymentMethod === "wechat" ? "wxpay" : "alipay", trade_status: "TRADE_SUCCESS",
+      }, config.key), { db, config, now: () => fixtureTime });
+
+    const initial = await makeOrder(membershipPlans[0], "wechat");
+    expect((await notify(initial, "0.01")).ok).toBe(false);
+    expect(await db.membership.count({ where: { userId: user.id } })).toBe(0);
+
+    const repeated = await Promise.all([notify(initial), notify(initial)]);
+    expect(repeated.every(result => result.ok)).toBe(true);
+    const initialGrant = await db.membership.findUniqueOrThrow({ where: { sourceOrderId: initial.id } });
+    expect(initialGrant.endTime).toEqual(new Date(fixtureTime.getTime() + 30 * day));
+    expect(await db.membership.count({ where: { userId: user.id } })).toBe(1);
+
+    const renewal = await makeOrder(membershipPlans[0], "alipay");
+    const higherTier = await makeOrder(membershipPlans[1], "wechat");
+    expect((await notify(renewal)).ok).toBe(true);
+    expect((await notify(higherTier)).ok).toBe(true);
+    const renewalGrant = await db.membership.findUniqueOrThrow({ where: { sourceOrderId: renewal.id } });
+    expect(renewalGrant.startTime).toEqual(initialGrant.endTime);
+    expect(renewalGrant.endTime).toEqual(new Date(fixtureTime.getTime() + 60 * day));
+
+    const readGrants = () => db.membership.findMany({ where: { userId: user.id } });
+    expect(selectActiveMembership(await readGrants(), fixtureTime)?.planId).toBe(higherTier.planId);
+    expect(await db.membership.findUnique({ where: { sourceOrderId: higherTier.id } })).toMatchObject({ firstUsedAt: null });
+    expect(await authorizeMemberDelivery(user.id, db)).toBe(true);
+    expect(await db.membership.findUnique({ where: { sourceOrderId: higherTier.id } })).toMatchObject({ firstUsedAt: expect.any(Date) });
+    expect(await db.membership.findUnique({ where: { sourceOrderId: renewal.id } })).toMatchObject({ firstUsedAt: null });
+
+    await db.$transaction(async tx => {
+      await revokeEntitlementsForRefundedOrder(tx, higherTier, fixtureTime);
+      await tx.order.update({ where: { id: higherTier.id }, data: { orderStatus: "refunded" } });
+    });
+    expect((await notify(higherTier)).ok).toBe(true);
+    expect(selectActiveMembership(await readGrants(), fixtureTime)?.sourceOrderId).toBe(initial.id);
+    expect(await db.membership.findUnique({ where: { sourceOrderId: higherTier.id } })).toMatchObject({ status: "cancelled" });
+
+    await db.$transaction(async tx => {
+      await revokeEntitlementsForRefundedOrder(tx, initial, fixtureTime);
+      await tx.order.update({ where: { id: initial.id }, data: { orderStatus: "refunded" } });
+    });
+    expect(selectActiveMembership(await readGrants(), fixtureTime)).toMatchObject({
+      sourceOrderId: renewal.id, startTime: fixtureTime, endTime: initialGrant.endTime,
+    });
+
+    const ultimate = await makeOrder(membershipPlans[2], "alipay");
+    expect((await notify(ultimate)).ok).toBe(true);
+    expect(selectActiveMembership(await readGrants(), fixtureTime)).toMatchObject({
+      sourceOrderId: ultimate.id, endTime: null, isLifetime: true,
+    });
+  }, 20_000);
+
+  it("prepares the right payment channel and amount, and expires stale member orders", async () => {
+    const user = await db.user.create({
+      data: { email: `member-payment-${randomUUID()}@example.test`, passwordHash: "isolated-fixture" },
+    });
+    const superPlan = membershipPlans[1];
+    const makeOrder = (amount: number, createdAt: Date, paymentMethod: "wechat" | "alipay" | null) => db.order.create({
+      data: {
+        userId: user.id, orderNo: `LOCAL-${randomUUID()}`, orderType: "vip", planId: superPlan.id,
+        amount, paymentMethod, createdAt,
+      },
+    });
+    const provider = vi.fn(async () => ({ code: 1, qrcode: "https://payment.example.test/local-qr", trade_no: "local-provider-test" }));
+    const prepare = (id: string) => ensureZpayPaymentForOrder(
+      { orderId: id, userId: user.id }, { db, config, requestPayment: provider },
+    );
+    const wrongAmount = await makeOrder(1, new Date(), "wechat");
+    const missingChannel = await makeOrder(superPlan.amount, new Date(), null);
+    await expect(prepare(wrongAmount.id)).rejects.toThrow("MEMBERSHIP_ORDER_BINDING_MISMATCH");
+    await expect(prepare(missingChannel.id)).rejects.toThrow("MEMBERSHIP_ORDER_BINDING_MISMATCH");
+    expect(provider).not.toHaveBeenCalled();
+
+    const valid = await makeOrder(superPlan.amount, new Date(), "alipay");
+    const prepared = await prepare(valid.id);
+    expect(prepared.transaction.paymentType).toBe("alipay");
+    expect(prepared.transaction.amount.toFixed(2)).toBe("199.00");
+    expect(provider).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      params: expect.objectContaining({ type: "alipay", money: "199.00", out_trade_no: valid.orderNo }),
+    }));
+
+    const stale = await makeOrder(superPlan.amount, new Date(Date.now() - 11 * 60_000), "wechat");
+    expect(await expireUnpaidOrder(stale.id, { db })).toBe("cancelled");
+    expect(await db.order.findUnique({ where: { id: stale.id } })).toMatchObject({ orderStatus: "cancelled" });
+  }, 20_000);
+});

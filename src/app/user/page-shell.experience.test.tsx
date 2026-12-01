@@ -21,7 +21,7 @@ vi.mock("@/lib/db", () => ({ prisma: {
   order: { findMany: mocks.orders, count: mocks.orderCount }, downloadLog: { findMany: async () => [] },
   toolUsageLog: { findMany: async () => [] }, comment: { findMany: async () => [] },
   toolPurchase: { findMany: async () => [{ toolId: "skill-1" }] }, tool: { findMany: mocks.tools },
-  user: { findUnique: mocks.recovery }
+  user: { findUnique: mocks.recovery }, membership: { findMany: async () => [] }
 } }));
 vi.mock("@/lib/user-avatar", () => ({ resolveUserAvatarSrc: async () => null }));
 vi.mock("@/components/user-avatar", () => ({ UserAvatar: () => <span>Avatar</span> }));

@@ -1,6 +1,7 @@
 "use client";
 
 import { animate } from "motion/react";
+import { EnheHeaderAvatar } from "./enhe-header-avatar";
 import { EmojiText } from "@/components/emoji-text";
 import {
   useCallback,
@@ -492,12 +493,18 @@ export function EnheRedesignMobileMenu({
                 </a>
               ) : (
                 <>
-                  <span className="redesign-mobile-account-label"><EmojiText text={account.displayName} /></span>
+                  <span className="redesign-mobile-account-label">
+                    {account.membership ? <EnheHeaderAvatar name={account.displayName} membership={account.membership} /> : null}
+                    <EmojiText text={account.displayName} />
+                  </span>
                   <a
                     href={account.userHref}
                     onClick={(event) => close(getClickModality(event))}
                   >
                     {account.userLabel}
+                  </a>
+                  <a href={locale === "en" ? "/en/membership" : "/membership"} onClick={(event) => close(getClickModality(event))}>
+                    {locale === "en" ? "Membership plans" : "会员方案"}
                   </a>
                   {account.isAdmin ? (
                     <a

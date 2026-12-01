@@ -137,8 +137,8 @@ const legalPageMap: Record<Locale, Record<LegalSlug, LegalPage>> = {
           title: "四、会员服务与付费说明",
           paragraphs: [
             "本网站可能提供 VIP 会员服务。会员权益、有效期、价格、开通方式、适用范围、退款规则等，以网站页面公示的会员服务规则为准。",
-            "本网站当前可能采用个人收款码、订单号备注、付款截图上传、后台人工审核等方式完成会员开通。用户付款时应仔细核对订单号、金额、套餐内容及收款信息。",
-            "用户付款后，应按照页面提示上传付款凭证。经后台审核确认后，本网站将为对应账号开通相应会员权益。审核目标为2个小时内；需补充材料或人工核验时可能延长，请在订单页查看进度或联系客服。因用户未备注订单号、付款账号不一致、截图不清晰、重复付款、错误付款或其他原因导致无法核验的，用户应及时联系本站处理。",
+            "新会员订单可按订单页提示使用微信支付或支付宝。付款前请核对套餐、金额和订单信息。",
+            "本站核实支付结果后自动开通会员权益。付款后可在订单页查看状态，如有异常请凭订单号联系客服。旧订单需要人工核验时，请按订单页提示提交付款凭证。审核目标为 2 小时内，需补充材料时可能延长。",
             "会员服务属于数字化服务或虚拟权益服务，具体退款条件、退款时限、不可退款情形及售后处理方式，应以本网站单独公示的《会员服务与退款规则》为准。"
           ]
         },
@@ -203,10 +203,10 @@ const legalPageMap: Record<Locale, Record<LegalSlug, LegalPage>> = {
     "membership-refund": {
       slug: "membership-refund",
       title: "会员服务与退款规则",
-      summary: "说明 VIP 会员、软件下载付费、人工审核开通、退款条件和售后处理方式。",
+      summary: "说明 VIP 会员、软件下载付费、支付开通、退款条件和售后处理方式。",
       sections: [
-        { title: "一、会员服务说明", paragraphs: ["本网站可能提供 VIP 会员服务。会员权益、有效期、价格、开通方式、适用范围、退款规则等，以网站页面公示的会员服务规则为准。", "本网站当前可能采用个人收款码、订单号备注、付款截图上传、后台人工审核等方式完成会员开通。用户付款时应仔细核对订单号、金额、套餐内容及收款信息。"] },
-        { title: "二、付款凭证与审核", paragraphs: ["用户付款后，应按照页面提示上传付款凭证。经后台审核确认后，本网站将为对应账号开通相应会员权益。审核目标为2个小时内；需补充材料或人工核验时可能延长，请在订单页查看进度或联系客服。", "因用户未备注订单号、付款账号不一致、截图不清晰、重复付款、错误付款或其他原因导致无法核验的，用户应及时联系本站处理。"] },
+        { title: "一、会员服务说明", paragraphs: ["本网站可能提供 VIP 会员服务。会员权益、有效期、价格、开通方式、适用范围、退款规则等，以网站页面公示的会员服务规则为准。", "新会员订单可按订单页提示使用微信支付或支付宝。付款前请核对套餐、金额和订单信息。"] },
+        { title: "二、付款确认与开通", paragraphs: ["本站核实支付结果后自动开通会员权益。付款后可在订单页查看状态，如有异常请凭订单号联系客服。旧订单需要人工核验时，请按订单页提示提交付款凭证。审核目标为 2 小时内，需补充材料时可能延长。"] },
         { title: "三、退款处理", paragraphs: ["会员服务属于数字化服务或虚拟权益服务。已经完成开通、下载或实际使用的服务，除法律法规另有规定或本站明确承诺外，原则上不支持无理由退款。", `如因重复付款、错误付款、未开通且可核验、未成年人未经监护人同意付费等情况需要处理，可通过联系邮箱 ${companyProfile.email.value} 提交订单号、支付凭证、账号信息和必要说明，本站将在核实后依法依规处理。`] },
         { title: "四、巡检报告交付与退款边界", paragraphs: ["SEO/GEO 巡检属于数字化报告服务。任务完成且报告已在账号内开放查看或下载，视为完成主要交付；用户已消耗的巡检次数或已交付报告，除报告无法访问、服务重大故障、重复付款、法律法规另有规定或页面明确承诺外，原则上不支持无理由退款。", "任务因本站系统原因未开始、长期失败且无法重试，或付款后未获得约定权益的，用户可提交订单号和任务编号申请核验。退款获批后，对应未使用次数、监控权益及报告访问权可被撤销；已发生的支付、退款和审计记录依法保留。"] },
         { title: "五、持续监控续购", paragraphs: ["持续监控是 30 天服务包，绑定一个规范化站点和一个可编辑计划，具体运行次数以购买页面公示权益为准。", "持续监控到期后需用户手动续购，本网站不会自动扣款。未续购时计划停止执行；续购成功后按新服务期恢复相应权益。"] }
@@ -339,8 +339,8 @@ const legalPageMap: Record<Locale, Record<LegalSlug, LegalPage>> = {
           title: "4. Membership and Payment",
           paragraphs: [
             "The website may provide VIP membership services. Benefits, validity periods, prices, activation methods, scope, and refund rules are subject to the membership rules displayed on the website.",
-            "The current version may use personal payment QR codes, order number remarks, payment screenshot uploads, and manual backend review to activate membership. Users should carefully verify the order number, amount, plan details, and payment recipient information before paying.",
-            "After payment, users should upload payment proof as instructed. After backend approval, the corresponding membership benefits will be activated for the account. We aim to review within 2 hours; requests needing more information or manual verification may take longer. Check your order page or contact support for progress. If the order cannot be verified due to missing order remarks, inconsistent payer accounts, unclear screenshots, duplicate payments, incorrect payments, or other reasons, users should contact us promptly.",
+            "New membership orders can be paid with WeChat Pay or Alipay as shown on the order page. Check the plan, amount, and order details before paying.",
+            "Membership activates automatically after the site verifies your payment. Check the status on the order page and contact support with your order number if something goes wrong. If an older order requires manual verification, follow its instructions to submit payment proof. We aim to review it within two hours. Requests for more information may take longer.",
             "Membership services are digital or virtual benefit services. Refund conditions, refund periods, non-refundable circumstances, and after-sales handling are governed by the separately published Membership and Refund Rules."
           ]
         },
@@ -405,10 +405,10 @@ const legalPageMap: Record<Locale, Record<LegalSlug, LegalPage>> = {
     "membership-refund": {
       slug: "membership-refund",
       title: "Membership and Refund Rules",
-      summary: "Rules for VIP membership, paid software downloads, manual review, refund conditions, and after-sales handling.",
+      summary: "Rules for VIP membership, paid software downloads, payment confirmation, refund conditions, and after-sales handling.",
       sections: [
-        { title: "1. Membership Services", paragraphs: ["The website may provide VIP membership services. Benefits, validity periods, prices, activation methods, scope, and refund rules are subject to the membership rules displayed on the website.", "The current version may use personal payment QR codes, order number remarks, payment screenshot uploads, and manual backend review to activate membership. Users should carefully verify the order number, amount, plan details, and recipient information before paying."] },
-        { title: "2. Payment Proof and Review", paragraphs: ["After payment, users should upload payment proof as instructed. After backend approval, the corresponding membership benefits will be activated for the account. We aim to review within 2 hours; requests needing more information or manual verification may take longer. Check your order page or contact support for progress.", "If verification fails due to missing order remarks, inconsistent payer accounts, unclear screenshots, duplicate payments, incorrect payments, or other reasons, users should contact us promptly."] },
+        { title: "1. Membership Services", paragraphs: ["The website may provide VIP membership services. Benefits, validity periods, prices, activation methods, scope, and refund rules are subject to the membership rules displayed on the website.", "New membership orders can be paid with WeChat Pay or Alipay as shown on the order page. Check the plan, amount, and order details before paying."] },
+        { title: "2. Payment Confirmation and Activation", paragraphs: ["Membership activates automatically after the site verifies your payment. Check the status on the order page and contact support with your order number if something goes wrong. If an older order requires manual verification, follow its instructions to submit payment proof. We aim to review it within two hours. Requests for more information may take longer."] },
         { title: "3. Refund Handling", paragraphs: ["Membership services are digital services or virtual benefits. Once activated, downloaded, or actually used, they generally do not support no-reason refunds unless otherwise required by law or expressly promised by the website.", `For duplicate payments, incorrect payments, unactivated and verifiable orders, or payments made by minors without guardian consent, please email ${companyProfile.email.value} with the order number, payment proof, account information, and necessary explanation. We will handle the matter after verification according to applicable laws and rules.`] },
         { title: "4. Audit Report Delivery and Refund Boundaries", paragraphs: ["An SEO/GEO audit is a digital report service. The primary delivery is complete when a finished report is available to view or download in the user's account. A consumed audit run or delivered digital report generally does not qualify for a no-reason refund unless the report is inaccessible, the service has a material failure, payment was duplicated, applicable law requires otherwise, or the purchase page expressly promises a refund.", "If a task does not start, repeatedly fails for reasons attributable to our system and cannot be retried, or the paid entitlement is not granted, the user may submit the order and task identifiers for review. Once a refund is approved, unused runs, monitoring entitlements, and report access may be revoked; payment, refund, and audit records are retained as required by law."] },
         { title: "5. Continuous Monitoring Renewal", paragraphs: ["Continuous monitoring is a 30-day service package tied to one normalized site and one editable schedule. The included run limits are those displayed on the purchase page.", "Renewal is manual and there is no automatic debit. The schedule stops when the service expires; the corresponding entitlement resumes for a new service period after a successful manual renewal."] }

@@ -24,6 +24,10 @@ import { ToolCard } from "@/components/tool-card";
 import { ToolRichContent } from "@/components/tool-rich-content";
 import { UserAvatar } from "@/components/user-avatar";
 import { EmojiText } from "@/components/emoji-text";
+import { MembershipDeliveryLinks } from "@/components/membership/membership-delivery-links";
+import { MembershipDownloadGate } from "@/components/membership/membership-download-gate";
+import { userHasVip } from "@/lib/membership";
+import { getMemberDownloadDecision } from "@/lib/membership-plans";
 import { AiWorkflowInstallPanel } from "@/app/ai-workflows/workflow-interactions";
 import { InstallPromptButton } from "./install-prompt-button";
 import { AiWorkflowCoverImage } from "@/app/ai-workflows/workflow-cover-image";
@@ -453,8 +457,10 @@ export async function ToolDetailPageShell({
     (tool.type === "software" || tool.type === "ai_model" || tool.type === "comfyui_workflow") && tool.isDownloadPaid && servicePrice > 0;
   const paidAiSkill = isAiSkill && tool.isDownloadPaid && servicePrice > 0;
   const paidAiWorkflow = isAiWorkflow && tool.isDownloadPaid && servicePrice > 0;
-  const paidDownloadProduct = paidSoftware || paidAiSkill || paidAiWorkflow;
-  const workflowVersionPurchase = user && paidAiWorkflow
+  const memberOnly = tool.isMemberOnly === true;
+  const memberHasAccess = Boolean(memberOnly && user && await userHasVip(user.id));
+  const paidDownloadProduct = !memberOnly && (paidSoftware || paidAiSkill || paidAiWorkflow);
+  const workflowVersionPurchase = user && isAiWorkflow && (paidAiWorkflow || memberOnly) && !memberHasAccess
     ? await prisma.aiWorkflowVersionPurchase.findFirst({
         where: {
           userId: user.id,
@@ -473,7 +479,7 @@ export async function ToolDetailPageShell({
         orderBy: { createdAt: "desc" },
       })
     : null;
-  const effectiveDownloadFile = isAiWorkflow && paidAiWorkflow
+  const effectiveDownloadFile = isAiWorkflow && (paidAiWorkflow || memberOnly) && !memberHasAccess
     ? workflowVersionPurchase?.file ?? null
     : tool.downloadFile;
   const isPurchasableAccountService = isAccountService && servicePrice > 0;
@@ -528,19 +534,18 @@ export async function ToolDetailPageShell({
         })
         .then(Boolean)
     : false;
-  const shouldShowPurchaseForm =
-    (paidDownloadProduct && !hasDownloadPurchase) ||
-    (isPurchasableAccountService && !hasDownloadPurchase) ||
-    (paidSkillCourse && !hasDownloadPurchase);
+  const memberDownloadBlocked = getMemberDownloadDecision(memberOnly, memberHasAccess, hasDownloadPurchase) === "membership-required";
+  const shouldShowPurchaseForm = !memberOnly && !hasDownloadPurchase &&
+    (paidDownloadProduct || isPurchasableAccountService || paidSkillCourse);
   const PurchaseFormTag = user ? "form" : "div";
   const purchaseReturnPath = resolveSafeReturnPath(
     `${buildCanonicalToolPath(tool, forceLocale)}#tool-purchase`,
     buildLocalePath("/software", forceLocale),
   );
   const purchaseLoginHref = `${buildLocalePath("/login", forceLocale)}?returnTo=${encodeURIComponent(purchaseReturnPath)}`;
-  const downloadLinkContent = isAiWorkflow ? "" : getDownloadLinkContent(effectiveDownloadFile);
+  const downloadLinkContent = isAiWorkflow || memberDownloadBlocked ? "" : getDownloadLinkContent(effectiveDownloadFile);
   const hasDownloadLink = Boolean(effectiveDownloadFile?.id);
-  const downloadRequiresPurchase = paidDownloadProduct || isPurchasableAccountService || paidSkillCourse;
+  const downloadRequiresPurchase = memberOnly || paidDownloadProduct || isPurchasableAccountService || paidSkillCourse;
   const publicLinks = isAiWorkflow ? [] : getPublicDownloadLinks(effectiveDownloadFile, downloadRequiresPurchase);
   const publicDownloadHrefs = new Map(publicLinks.map((href, index) => [href, `/api/tools/${encodeURIComponent(tool.id)}/public-download?index=${index}`]));
   const publicDownloadHref = publicLinks.length === 1 && downloadLinkContent.trim() === publicLinks[0] ? publicDownloadHrefs.get(publicLinks[0]) : null;
@@ -549,6 +554,7 @@ export async function ToolDetailPageShell({
   const canOpenDownloadEntry = isAiSkill || isAiWorkflow
     ? hasDownloadLink
     : managedDownload || canOpenProtectedDownloadEntry(downloadLinkContent);
+  const revealMemberLinks = memberOnly && memberHasAccess && !hasDownloadPurchase && !canOpenDownloadEntry && !isAiWorkflow;
   const visibleDownloadLinkContent =
     isAiWorkflow
       ? forceLocale === "en"
@@ -569,7 +575,7 @@ export async function ToolDetailPageShell({
   const showDownloadLinkArea = canShowDownloadLinkArea({
     hasDownloadLink: hasDownloadLink && !hasHowToDelivery,
     isDownloadPaid: downloadRequiresPurchase,
-    hasDownloadPurchase,
+    hasDownloadPurchase: hasDownloadPurchase || memberHasAccess,
   }) && (Boolean(user) || guestCanDownload);
   const protectedDownloadHref = `/api/tools/${tool.id}/download`;
   const softwareDownloadCtaHref = resolveSoftwareDownloadCtaHref({
@@ -637,7 +643,8 @@ export async function ToolDetailPageShell({
       ? "Before using this page, review the suitable scenario, delivery boundary, platform rules, and support contact. ENHE AI will continue adding common questions as the page evolves."
       : "使用前请先确认适用场景、交付边界、平台规则和支持方式；页面会随产品与课程内容持续补充常见问题。";
   const freeDownloadButtonLabel = t.toolCard.getFreeTool;
-  const downloadButtonLabel = getDownloadCtaLabel({
+  const membershipDownloadLabel = forceLocale === "en" ? "Members-only download" : "会员专享下载";
+  const downloadButtonLabel = memberOnly ? membershipDownloadLabel : getDownloadCtaLabel({
     locale: forceLocale,
     isPaid: paidDownloadProduct,
     hasPurchase: hasDownloadPurchase,
@@ -649,7 +656,7 @@ export async function ToolDetailPageShell({
   const paymentMethodHelpId = "tool-purchase-payment-method-help";
   const commentHelpId = "tool-comment-help";
   const workflowDeliveryCopy = getWorkflowDeliveryCopy(forceLocale);
-  const purchaseButtonLabel = workflowLinkOnly
+  const purchaseButtonLabel = memberOnly ? membershipDownloadLabel : workflowLinkOnly
     ? workflowDeliveryCopy.originalProject
     : isAccountService
     ? td.buyService
@@ -729,7 +736,7 @@ export async function ToolDetailPageShell({
   const faqSchema = schemaContent.faq.length
     ? buildFaqSchema({ items: schemaContent.faq })
     : null;
-  const rawToolStructuredData = workflowLinkOnly ? null : buildToolStructuredData({
+  const rawToolStructuredData = workflowLinkOnly || memberOnly ? null : buildToolStructuredData({
     schemaType,
     name: localizedTool.primaryName,
     description: buildToolMetaDescription({
@@ -770,7 +777,7 @@ export async function ToolDetailPageShell({
           provider: enheOrganizationReference,
         };
   const rawProductStructuredData =
-    isDownloadProduct && !workflowLinkOnly
+    isDownloadProduct && !workflowLinkOnly && !memberOnly
       ? buildProductStructuredData({
           name: localizedTool.primaryName,
           description: localizedSummary,
@@ -900,7 +907,7 @@ export async function ToolDetailPageShell({
                       : "text-[#5EF1C7]"
                   }
                 >
-                  {workflowLinkOnly
+                  {memberOnly ? membershipDownloadLabel : workflowLinkOnly
                     ? forceLocale === "en" ? "Source project · deployment required" : "源码项目 · 需自行部署"
                     : paidSkillCourse
                     ? forceLocale === "en" ? "Paid course" : "付费课程"
@@ -1083,7 +1090,7 @@ export async function ToolDetailPageShell({
               ) : null}
               </div>
               <div className="tool-detail-purchase-content">
-                {isAiWorkflow && tool.aiWorkflowCandidate?.status === "published" ? (
+                {isAiWorkflow && !memberDownloadBlocked && tool.aiWorkflowCandidate?.status === "published" ? (
                   <p className="mt-3 text-xs leading-5 text-[#8F9DB2]">
                     {forceLocale === "en"
                       ? "This is an upstream source snapshot at a fixed commit, separate from any ENHE package."
@@ -1117,7 +1124,9 @@ export async function ToolDetailPageShell({
                   id="tool-purchase"
                   className="tool-detail-purchase-panel scroll-mt-24 mt-7 flex flex-wrap gap-3"
                 >
-                  {workflowLinkOnly && !hasHowToDelivery ? workflowRepository ? (
+                  {memberDownloadBlocked ? (
+                    <MembershipDownloadGate locale={forceLocale} className="tool-download-button" />
+                  ) : workflowLinkOnly && !hasHowToDelivery ? workflowRepository ? (
                     <ButtonLink
                       href={workflowRepository.url}
                       target="_blank"
@@ -1296,9 +1305,11 @@ export async function ToolDetailPageShell({
                         : td.useOnline}
                     </ButtonLink>
                   )}
-                  {isAiWorkflow && tool.aiWorkflowCandidate?.status === "published" ? (
+                  {isAiWorkflow && !memberDownloadBlocked && tool.aiWorkflowCandidate?.status === "published" ? (
                     <ButtonLink
                       href={`/api/ai-workflows/${encodeURIComponent(tool.slug)}/source-archive`}
+                      prefetch={false}
+                      warmup={false}
                       className="tool-download-button w-fit self-start"
                       data-analytics-event="workflow_source_archive_download"
                       data-analytics-entity-type="tool"
@@ -1315,7 +1326,7 @@ export async function ToolDetailPageShell({
                   </p>
                 ) : null}
 
-                {isDownloadProduct && tool.isDownloadPaid && !shouldShowPurchaseForm ? (
+                {isDownloadProduct && !memberOnly && tool.isDownloadPaid && !shouldShowPurchaseForm ? (
                   <p className="mt-4 text-sm leading-6 text-[#FFB86B]">
                     {isAiSkill
                       ? forceLocale === "en"
@@ -1367,10 +1378,10 @@ export async function ToolDetailPageShell({
                 {workflowLinkOnly ? <p className="mt-4 rounded-xl border border-white/10 bg-white/8 p-4 text-sm leading-6 text-[#C5D0E2]">{forceLocale === "en" ? "Link-only reason: " : "仅提供链接的原因："}{workflowLinkOnlyReason}</p> : null}
               </section>
 
-              {!workflowLinkOnly ? <AiWorkflowInstallPanel
+              {!workflowLinkOnly && !memberDownloadBlocked ? <AiWorkflowInstallPanel
                 slug={tool.slug}
                 locale={forceLocale}
-                canGenerate={!paidAiWorkflow || Boolean(workflowVersionPurchase)}
+                canGenerate={memberHasAccess || !paidAiWorkflow || Boolean(workflowVersionPurchase)}
                 verifiedEnvironments={tool.aiWorkflowCandidate.verifiedEnvironments}
               /> : null}
 
@@ -1616,7 +1627,9 @@ export async function ToolDetailPageShell({
                   </li>
                 ))}
               </ol>
-              {paidDownloadProduct && !hasDownloadPurchase ? (
+              {memberDownloadBlocked ? (
+                <MembershipDownloadGate locale={forceLocale} label={forceLocale === "en" ? "Get member installation prompt" : "获取会员安装提示词"} className="mt-5" />
+              ) : paidDownloadProduct && !hasDownloadPurchase ? (
                 <ButtonLink href="#tool-purchase" className="mt-5">{forceLocale === "en" ? "Purchase to get the prompt" : "购买后获取提示词"}</ButtonLink>
               ) : <InstallPromptButton toolId={tool.id} locale={forceLocale} />}
             </section>
@@ -1731,10 +1744,9 @@ export async function ToolDetailPageShell({
                   <p className="text-sm text-[#8F9DB2]">
                     {td.protectedDownloadLink}
                   </p>
-                  <LinkedDownloadLinkContent
-                    content={visibleDownloadLinkContent}
-                    downloadHrefs={publicDownloadHrefs}
-                  />
+                  {revealMemberLinks ? <MembershipDeliveryLinks toolId={tool.id} locale={forceLocale} /> : (
+                    <LinkedDownloadLinkContent content={visibleDownloadLinkContent} downloadHrefs={publicDownloadHrefs} />
+                  )}
                   <p className="mt-2 text-sm text-[#8F9DB2]">
                     {visibleDownloadFileName}
                   </p>

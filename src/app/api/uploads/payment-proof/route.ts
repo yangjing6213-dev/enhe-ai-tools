@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { sendPaymentProofSubmittedAdminEmail } from "@/lib/admin-email-notifications";
 import { prisma } from "@/lib/db";
+import { getMembershipPlan } from "@/lib/membership-plans";
 import { resolveFormRedirectUrlFromRequest } from "@/lib/redirect-url";
 import { saveUploadedFile } from "@/lib/storage";
 import { sendUserFlowAdminEmail } from "@/lib/user-flow-admin-email";
@@ -40,6 +41,10 @@ export async function POST(request: Request) {
   const order = await prisma.order.findFirst({ where: { id: orderId, userId: user.id } });
   if (!order) {
     return redirectToPay(request, orderId, { error: "订单不存在或无权上传付款截图。" });
+  }
+
+  if (order.orderType === "vip" && getMembershipPlan(order.planId)) {
+    return NextResponse.json({ message: "会员套餐订单请通过订单页面完成在线支付。" }, { status: 403 });
   }
 
   if (!["pending_payment", "pending_review", "rejected"].includes(order.orderStatus)) {

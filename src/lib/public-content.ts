@@ -236,6 +236,7 @@ const getCachedPublicSoftwareCatalogRows = unstable_cache(
           content: true,
           coverImage: true,
           isDownloadPaid: true,
+          isMemberOnly: true,
           downloadPrice: true,
           isHomeRecommended: true,
           securityReviewedAt: true,

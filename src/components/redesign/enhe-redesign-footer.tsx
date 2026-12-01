@@ -16,6 +16,7 @@ const FOOTER_COPY: Record<RedesignLocale, RedesignFooterCopy> = {
         links: [
           { label: "常见问题与联系", href: "/about#faq-contact" },
           { label: "工具使用教程", href: "/tutorials" },
+          { label: "会员方案", href: "/membership" },
           { label: "AI教程与课程", href: "/skill-learning" },
           { label: "浏览 AI 工具", href: "/software" },
           { label: "AI资讯", href: "/ai-news" },
@@ -49,6 +50,7 @@ const FOOTER_COPY: Record<RedesignLocale, RedesignFooterCopy> = {
         links: [
           { label: "FAQs & Contact", href: "/en/about#faq-contact" },
           { label: "Tool Guides", href: "/en/tutorials" },
+          { label: "Membership Plans", href: "/en/membership" },
           { label: "AI Tutorials & Courses", href: "/en/skill-learning" },
           { label: "Browse AI Tools", href: "/en/software" },
           { label: "AI News", href: "/en/ai-news" },

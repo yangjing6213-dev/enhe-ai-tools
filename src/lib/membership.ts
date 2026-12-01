@@ -3,6 +3,8 @@ import { prisma } from "@/lib/db";
 import { trackAnalyticsEvent } from "@/lib/analytics";
 import { countFirstPaidProductDownload } from "@/lib/paid-product-downloads";
 import { applyVipCancellation, applyVipGrant, type MembershipSnapshot } from "@/lib/membership-rules";
+import { buildMembershipPeriod, getMembershipPlan, selectActiveMembership } from "@/lib/membership-plans";
+import { cache } from "react";
 
 type MembershipDelegate = {
   membership: Pick<typeof prisma.membership, "create" | "findFirst" | "update">;
@@ -11,6 +13,7 @@ type RefundOrder = {
   id: string;
   userId: string;
   orderType: OrderType;
+  planId?: string | null;
   toolId?: string | null;
   toolFileId?: string | null;
   activatedAt?: Date | null;
@@ -22,6 +25,7 @@ type RefundSafetyDelegate = {
   vipAdjustmentLog: Pick<typeof prisma.vipAdjustmentLog, "findFirst">;
 };
 type RefundEntitlementDelegate = MembershipDelegate & RefundSafetyDelegate & {
+  membership: Pick<typeof prisma.membership, "findMany">;
   $queryRaw: Prisma.TransactionClient["$queryRaw"];
   toolPurchase: Pick<typeof prisma.toolPurchase, "delete" | "findUnique" | "update">;
   seoAuditCredit: Pick<typeof prisma.seoAuditCredit, "updateMany">;
@@ -51,7 +55,7 @@ export async function lockVipEntitlementUser(
     SELECT id
     FROM users
     WHERE id = ${userId}
-    FOR UPDATE
+    FOR NO KEY UPDATE
   `);
   if (users.length !== 1) throw new Error("VIP_USER_NOT_FOUND");
 }
@@ -89,7 +93,7 @@ export async function assertRefundEntitlementRevocationIsSafe(
   tx: RefundSafetyDelegate,
   order: RefundOrder,
 ) {
-  if (order.orderType !== "vip") return;
+  if (order.orderType !== "vip" || getMembershipPlan(order.planId)) return;
 
   let entitlementStartedAt = order.activatedAt ?? order.paidAt ?? order.createdAt;
   if (!entitlementStartedAt) {
@@ -144,16 +148,65 @@ async function stopFundedSeoAuditRuns(
   });
 }
 
-export async function getActiveMembership(userId: string) {
-  const now = new Date();
-  return prisma.membership.findFirst({
+async function findActiveMembership(db: Pick<Prisma.TransactionClient, "membership">, userId: string, now: Date) {
+  const periods = await db.membership.findMany({
     where: {
       userId,
       status: "active",
-      OR: [{ isLifetime: true }, { endTime: { gt: now } }]
+      startTime: { lte: now },
+      OR: [{ isLifetime: true }, { endTime: { gt: now } }],
+      AND: [{ OR: [
+        { sourceOrderId: null },
+        { sourceOrder: { is: {
+          orderStatus: "activated",
+          refundRecords: { none: { status: "pending" } },
+          OR: [
+            { paymentTransaction: { is: null } },
+            { paymentTransaction: { is: { refundState: null } } },
+            { paymentTransaction: { is: { refundState: "provider_rejected" } } },
+          ],
+        } } },
+      ] }],
     },
-    include: { plan: true },
-    orderBy: [{ isLifetime: "desc" }, { endTime: "desc" }]
+  });
+  return selectActiveMembership(periods, now);
+}
+
+export const getActiveMembership = cache((userId: string) => findActiveMembership(prisma, userId, new Date()));
+
+// Record the first explicit delivery request on the exact paid membership term.
+// A pending refund and a delivery request serialize on the same user row.
+export async function authorizeMemberDelivery(userId: string, db: Pick<typeof prisma, "$transaction"> = prisma) {
+  return db.$transaction(async tx => {
+    await lockVipEntitlementUser(tx, userId);
+    const now = new Date();
+    const membership = await findActiveMembership(tx, userId, now);
+    if (!membership) return false;
+    if (membership.sourceOrderId && !membership.firstUsedAt) {
+      await tx.membership.update({ where: { id: membership.id }, data: { firstUsedAt: now } });
+    }
+    return true;
+  });
+}
+
+export async function grantPurchasedMembership(
+  tx: Pick<Prisma.TransactionClient, "membership">,
+  order: { id: string; userId: string; planId: string | null },
+  now: Date,
+) {
+  const plan = getMembershipPlan(order.planId);
+  if (!plan) throw new Error("MEMBERSHIP_PLAN_NOT_FOUND");
+  // The caller holds the user and order locks, in that order, throughout activation.
+  const previous = plan.days > 0 ? await tx.membership.findFirst({
+    where: { userId: order.userId, planId: plan.id, status: "active", endTime: { gt: now } },
+    orderBy: { endTime: "desc" },
+    select: { endTime: true },
+  }) : null;
+  const period = buildMembershipPeriod(now, plan.days, previous?.endTime ?? null);
+  return tx.membership.upsert({
+    where: { sourceOrderId: order.id },
+    update: {},
+    create: { userId: order.userId, sourceOrderId: order.id, planId: plan.id, vipType: plan.name, ...period },
   });
 }
 
@@ -192,6 +245,7 @@ async function findCurrentMembership(tx: MembershipDelegate, userId: string, now
   return tx.membership.findFirst({
     where: {
       userId,
+      sourceOrderId: null,
       status: "active",
       OR: [{ isLifetime: true }, { endTime: { gt: now } }]
     },
@@ -271,7 +325,32 @@ export async function revokeEntitlementsForRefundedOrder(
 
   switch (order.orderType) {
     case "vip":
-      await cancelVipMembership(tx, order.userId, now);
+      if (getMembershipPlan(order.planId)) {
+        const removed = await tx.membership.findFirst({
+          where: { sourceOrderId: order.id, userId: order.userId, status: "active" },
+          select: { id: true, planId: true, startTime: true, endTime: true },
+        });
+        if (!removed) return;
+        await tx.membership.update({ where: { id: removed.id }, data: { status: "cancelled" } });
+        if (removed.endTime && removed.endTime > now) {
+          const scheduled = await tx.membership.findMany({
+            where: {
+              userId: order.userId, planId: removed.planId, status: "active",
+              sourceOrderId: { not: null }, startTime: { gte: removed.endTime, gt: now },
+            },
+            orderBy: { startTime: "asc" },
+          });
+          let startTime = removed.startTime > now ? removed.startTime : now;
+          for (const period of scheduled) {
+            if (!period.endTime) continue;
+            const endTime = new Date(startTime.getTime() + period.endTime.getTime() - period.startTime.getTime());
+            await tx.membership.update({ where: { id: period.id }, data: { startTime, endTime } });
+            startTime = endTime;
+          }
+        }
+      } else {
+        await cancelVipMembership(tx, order.userId, now);
+      }
       return;
     case "software_download": {
       if (!order.toolId) throw new Error("Software order is missing tool binding.");
@@ -562,6 +641,7 @@ export async function activateVipForOrder(orderId: string, reviewerId?: string, 
     if (order.orderStatus === "refunded" || order.orderStatus === "cancelled") return order;
 
     if (order.orderType === "vip") {
+      if (getMembershipPlan(order.planId)) throw new Error("新会员套餐通过支付回调自动开通。");
       await assertNoVipRefundInProgress(tx, order.userId);
     }
 

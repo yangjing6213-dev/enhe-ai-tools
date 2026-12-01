@@ -1,27 +1,55 @@
 ﻿import Link from "next/link";
 import { AdminSection } from "@/app/admin/admin-ui";
 import { getCurrentLocale } from "@/lib/i18n";
+import { requireAdmin } from "@/lib/auth";
+import { prisma } from "@/lib/db";
+import { membershipPlans } from "@/lib/membership-plans";
 
 const copy = {
   zh: {
-    title: "套餐功能已停用",
-    intro: "当前项目已取消统一套餐功能，后台不再维护套餐。需要收费的软件请在 AI软件应用 或 AI账号服务 管理中设置价格。",
+    title: "会员套餐未配置",
+    intro: "当前环境未配置可购买的会员套餐。商品单独售价可在产品编辑页设置。",
     stateLabel: "功能状态",
-    status: "已停用",
+    status: "未配置",
     cta: "去管理应用"
   },
   en: {
-    title: "Plans are disabled",
-    intro: "Membership sales are no longer active. Configure paid software and prices from the tool management pages instead.",
+    title: "Membership plans unavailable",
+    intro: "Membership plans are not configured in this environment. Set individual product prices in the product editor.",
     stateLabel: "Feature status",
-    status: "Disabled",
+    status: "Unavailable",
     cta: "Manage tools"
   }
 } as const;
 
 export default async function AdminPlansPage() {
   const locale = await getCurrentLocale();
+  await requireAdmin(locale);
   const t = copy[locale];
+  const entries = process.env.DATABASE_URL?.trim() ? await prisma.vipPlan.findMany({
+    where: { id: { in: membershipPlans.map(plan => plan.id) } },
+    select: { id: true, price: true, durationDays: true, status: true },
+  }) : [];
+  if (entries.length) {
+    const en = locale === "en";
+    return (
+      <AdminSection title={en ? "Membership plans" : "会员套餐"} intro={en ? "Review prices, terms and sales status for the three plans." : "查看三档套餐价格、有效期和销售状态。"}>
+        <div className="enhe-admin-content-management enhe-admin-plans grid gap-4 md:grid-cols-3">
+          {membershipPlans.map(plan => {
+            const active = entries.some(entry => entry.id === plan.id && entry.status === "active" && entry.price.equals(plan.amount) && entry.durationDays === plan.days);
+            return <article key={plan.id} className="enhe-admin-plans-disabled-card">
+              <div className="enhe-admin-plans-status">
+                <strong>{en ? plan.englishName : plan.name}</strong>
+                <span>¥{plan.amount} · {plan.days ? `${plan.days} ${en ? "days" : "天"}` : en ? "Lifetime" : "永久"}</span>
+                <span>{active ? en ? "Available" : "可购买" : t.status}</span>
+              </div>
+            </article>;
+          })}
+          <Link href="/admin/orders" className="enhe-admin-plans-cta md:col-span-3">{en ? "View orders" : "查看订单"}</Link>
+        </div>
+      </AdminSection>
+    );
+  }
 
   return (
     <AdminSection title={t.title} intro={t.intro}>

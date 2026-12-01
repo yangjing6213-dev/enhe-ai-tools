@@ -1,3 +1,5 @@
+import type { MembershipTier } from "@/lib/membership-plans";
+
 export type RedesignLocale = "zh" | "en";
 
 export type RedesignLanguageHrefs = Readonly<Record<RedesignLocale, string>>;
@@ -22,6 +24,7 @@ export type RedesignAccount =
   | {
       status: "authenticated";
       displayName: string;
+      membership?: { tier: MembershipTier; label: string };
       avatarLabel: string;
       userLabel: string;
       userHref: string;

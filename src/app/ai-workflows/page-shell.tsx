@@ -145,6 +145,7 @@ export async function AiWorkflowsPageShell({
         shortDescription: row.shortDescription,
         coverImage: row.coverImage,
         isDownloadPaid: row.isDownloadPaid,
+        isMemberOnly: row.isMemberOnly,
         price: Number(row.downloadPrice),
         favoriteCount: row._count.aiWorkflowFavorites,
         isFavorite: favoriteIds.has(row.id),

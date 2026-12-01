@@ -132,13 +132,16 @@ export function EnheRedesignHeader({
                 </PrefetchLink>
               ) : (
                 <EnheAccountMenu>
-                  <summary className="redesign-avatar-trigger" aria-label={account.avatarLabel}>
-                    <EnheHeaderAvatar name={account.displayName} />
+                  <summary className="redesign-avatar-trigger" aria-label={account.membership ? `${account.avatarLabel} · ${account.membership.label}` : account.avatarLabel}>
+                    <EnheHeaderAvatar name={account.displayName} membership={account.membership} />
                     <span className="redesign-header-user-name"><EmojiText text={account.displayName} /></span>
                   </summary>
                   <div className="redesign-avatar-menu" role="menu" aria-label={userMenuLabel}>
                     <PrefetchLink href={account.userHref} prefetch={false} role="menuitem">
                       {account.userLabel}
+                    </PrefetchLink>
+                    <PrefetchLink href={locale === "en" ? "/en/membership" : "/membership"} prefetch={false} role="menuitem">
+                      {locale === "en" ? "Membership plans" : "会员方案"}
                     </PrefetchLink>
                     {account.isAdmin ? <PrefetchLink href={account.adminHref} prefetch={false} role="menuitem">{account.adminLabel}</PrefetchLink> : null}
                   </div>

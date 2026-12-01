@@ -29,7 +29,8 @@ describe("ENHE visual polish contract", () => {
     expect(publicShell).toContain("EnheRedesignPublicHeader");
     expect(publicShell).toContain("EnheRedesignPublicFooter");
     expect(publicShell).toContain('id="main-content"');
-    expect(page).toContain('className="user-center-page py-14"');
+    expect(page).toContain("user-center-page py-14");
+    expect(page).toContain("enhe-user-center-member");
     expect(styles).toContain(".user-center-panel");
     expect(styles).toContain(".user-center-record");
     expect(styles).toContain(".user-center-page .status-success");

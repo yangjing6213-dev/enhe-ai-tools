@@ -3,6 +3,7 @@
 @import "@radix-ui/colors/gray.css";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "../styles/redesign/membership.css";
 
 @custom-variant dark (&:is(.dark *));
 

@@ -8,7 +8,7 @@ function read(path: string) {
   return readFileSync(join(root, path), "utf8");
 }
 
-describe("paid download without VIP source boundaries", () => {
+describe("individual purchases coexist with memberships", () => {
   it("removes VIP sales from the primary header and pricing page", () => {
     const header = read("src/components/site-header.tsx");
     const pricing = read("src/app/pricing/page-shell.tsx");
@@ -40,11 +40,12 @@ describe("paid download without VIP source boundaries", () => {
     expect(toolAdmin).not.toContain('name="isDownloadLinkVipOnly"');
   });
 
-  it("uses per-tool paid download access on the tool detail and user center pages", () => {
+  it("limits membership access to marked downloads and keeps individual purchase controls", () => {
     const toolDetail = read("src/app/tools/[slug]/page-shell.tsx");
     const userCenter = read("src/app/user/page.tsx");
 
-    expect(toolDetail).not.toContain("userHasVip");
+    expect(toolDetail).toContain("memberOnly && user && await userHasVip(user.id)");
+    expect(toolDetail).toContain("MembershipDownloadGate");
     expect(toolDetail).not.toContain("openVip");
     expect(toolDetail).not.toContain('href="/pricing"');
     expect(toolDetail).not.toContain("isDownloadLinkVipOnly");

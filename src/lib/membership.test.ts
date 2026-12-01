@@ -10,6 +10,8 @@ const db = vi.hoisted(() => ({
       update: vi.fn()
     },
     membership: {
+      findMany: vi.fn(),
+      updateMany: vi.fn(),
       findFirst: vi.fn(),
       create: vi.fn(),
       update: vi.fn()

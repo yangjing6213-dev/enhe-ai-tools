@@ -8,6 +8,8 @@ import {
 } from "@/lib/ai-workflows/source-archive";
 import { consumeCustomerSupportRateLimit } from "@/lib/customer-support-rate-limit";
 import { prisma } from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth";
+import { authorizeMemberDelivery, userHasVip } from "@/lib/membership";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -37,6 +39,11 @@ function getRecordedCommitSha(candidate: { commitSha: string | null; validationR
 }
 
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
+  if (request.method !== "GET") return new Response(null, { status: 405, headers: { Allow: "GET", "Cache-Control": "private, no-store" } });
+  if (request.headers.has("next-router-prefetch") || request.headers.has("x-middleware-prefetch") ||
+    ["purpose", "sec-purpose"].some(name => /prefetch/i.test(request.headers.get(name) ?? ""))) {
+    return new Response(null, { status: 204, headers: { "Cache-Control": "private, no-store" } });
+  }
   const source = request.headers.get("x-real-ip") || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anonymous";
   const rateKey = `aiw-source:${createHash("sha256").update(source).digest("hex")}`;
   if (!consumeCustomerSupportRateLimit(rateKey)) return privateJson({ error: "RATE_LIMITED" }, 429);
@@ -45,6 +52,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   const tool = await prisma.tool.findFirst({
     where: { slug, type: "ai_workflow", status: "published" },
     select: {
+      id: true,
+      isMemberOnly: true,
       aiWorkflowCandidate: {
         select: {
           status: true,
@@ -58,7 +67,28 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     },
   });
   const candidate = tool?.aiWorkflowCandidate;
-  if (!candidate || candidate.status !== "published") return privateJson({ error: "NOT_FOUND" }, 404);
+  if (!tool || !candidate || candidate.status !== "published") return privateJson({ error: "NOT_FOUND" }, 404);
+  let memberViewerId: string | null = null;
+  if (tool.isMemberOnly) {
+    const viewer = await getCurrentUser();
+    if (!viewer) return privateJson({ error: "LOGIN_REQUIRED" }, 401);
+    const purchase = await prisma.aiWorkflowVersionPurchase.findFirst({
+      where: { userId: viewer.id, toolId: tool.id, order: { is: {
+        orderStatus: "activated",
+        refundRecords: { none: { status: "pending" } },
+        OR: [
+          { paymentTransaction: { is: null } },
+          { paymentTransaction: { is: { refundState: null } } },
+          { paymentTransaction: { is: { refundState: "provider_rejected" } } },
+        ],
+      } } },
+      select: { id: true },
+    });
+    if (!purchase) {
+      if (!await userHasVip(viewer.id)) return privateJson({ error: "MEMBERSHIP_REQUIRED" }, 403);
+      memberViewerId = viewer.id;
+    }
+  }
 
   const commitSha = getRecordedCommitSha(candidate);
   const upstreamUrl = buildAiWorkflowGitHubSourceArchiveUrl(candidate.repositoryUrl, commitSha);
@@ -75,19 +105,20 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     region: cosConfig?.region,
   });
 
+  let target = upstreamUrl;
   if (sourceArchive?.deliveryMode === "cos" && cosConfig) {
     try {
-      const signedUrl = getAiWorkflowDownloadUrl({
+      target = getAiWorkflowDownloadUrl({
         fileName,
         filePath: sourceArchive.archive.filePath,
         storageBucket: sourceArchive.archive.bucket,
         objectKey: sourceArchive.archive.objectKey,
       });
-      return privateRedirect(signedUrl);
     } catch {
       // The public upstream archive remains available if COS signing is temporarily unavailable.
     }
   }
 
-  return privateRedirect(upstreamUrl);
+  if (memberViewerId && !await authorizeMemberDelivery(memberViewerId)) return privateJson({ error: "MEMBERSHIP_REQUIRED" }, 403);
+  return privateRedirect(target);
 }

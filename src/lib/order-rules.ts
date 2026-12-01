@@ -1,4 +1,5 @@
 import type { OrderStatus, OrderType, PaymentRefundState, Prisma, RefundStatus } from "@prisma/client";
+import { getMembershipPlan } from "@/lib/membership-plans";
 
 export const userCancellableOrderStatuses = ["pending_payment", "pending_review", "rejected"] as const;
 export const refundableOrderStatuses = ["paid", "activated"] as const;
@@ -40,9 +41,13 @@ export function getRefundBenefitUsageScopes(input: {
   orderId: string;
   userId: string;
   toolId?: string | null;
+  planId?: string | null;
   benefitStart: Date;
 }): RefundBenefitUsageScopes {
   if (input.orderType === "vip") {
+    if (getMembershipPlan(input.planId)) {
+      return { isVerifiable: true, downloadLog: null, toolUsageLog: null, seoAuditRun: null };
+    }
     return {
       isVerifiable: true,
       downloadLog: { userId: input.userId, createdAt: { gte: input.benefitStart } },

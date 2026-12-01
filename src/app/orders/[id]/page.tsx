@@ -29,6 +29,7 @@ export default async function OrderDetailPage({ params, searchParams }: OrderDet
     where: { id, userId: user.id },
     include: {
       plan: true,
+      membershipGrant: { select: { startTime: true, endTime: true, status: true, firstUsedAt: true } },
       tool: true,
       paymentProof: true,
       paymentTransaction: { select: { refundRecordId: true, refundState: true } },
@@ -38,7 +39,8 @@ export default async function OrderDetailPage({ params, searchParams }: OrderDet
   if (!order) notFound();
 
   const proofImage = getPaymentProofImageSrc(order.paymentProof);
-  const expiry = getOrderBenefitExpiry({
+  const expiry = order.membershipGrant?.status === "cancelled" ? "权益已撤销" :
+    order.membershipGrant?.endTime ? order.membershipGrant.endTime.toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" }) : getOrderBenefitExpiry({
     orderType: order.orderType,
     activatedAt: order.activatedAt,
     plan: order.plan
@@ -49,6 +51,7 @@ export default async function OrderDetailPage({ params, searchParams }: OrderDet
     orderId: order.id,
     userId: user.id,
     toolId: order.toolId,
+    planId: order.planId,
     benefitStart
   });
   const [downloadCount, usageCount, seoAuditRunCount] = await Promise.all([
@@ -62,7 +65,7 @@ export default async function OrderDetailPage({ params, searchParams }: OrderDet
       ? prisma.seoAuditRun.count({ where: benefitUsageScopes.seoAuditRun })
       : 0
   ]);
-  const hasUsedBenefits = !benefitUsageScopes.isVerifiable
+  const hasUsedBenefits = !benefitUsageScopes.isVerifiable || Boolean(order.membershipGrant?.firstUsedAt)
     || downloadCount > 0
     || usageCount > 0
     || seoAuditRunCount > 0;
@@ -106,6 +109,7 @@ export default async function OrderDetailPage({ params, searchParams }: OrderDet
           <Info label="凭证状态" value={getStatusLabel(proofStatusLabels, order.paymentProof?.reviewStatus)} />
           <Info label="创建时间" value={order.createdAt.toLocaleString("zh-CN")} />
           <Info label="开通时间" value={order.activatedAt?.toLocaleString("zh-CN") ?? "未开通"} />
+          {order.membershipGrant ? <Info label="会员生效时间" value={order.membershipGrant.startTime.toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" })} /> : null}
           <Info label="到期日期" value={expiry} />
         </div>
 

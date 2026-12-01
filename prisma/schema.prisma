@@ -409,6 +409,8 @@ model Membership {
   id         String           @id @default(cuid())
   userId     String           @map("user_id")
   planId     String?          @map("plan_id")
+  sourceOrderId String?       @unique @map("source_order_id")
+  firstUsedAt DateTime?       @map("first_used_at")
   vipType    String           @map("vip_type")
   startTime  DateTime         @map("start_time")
   endTime    DateTime?        @map("end_time")
@@ -418,6 +420,7 @@ model Membership {
   updatedAt  DateTime         @updatedAt @map("updated_at")
   user       User             @relation(fields: [userId], references: [id])
   plan       VipPlan?         @relation(fields: [planId], references: [id])
+  sourceOrder Order?          @relation(fields: [sourceOrderId], references: [id], onDelete: Restrict)
 
   @@index([userId, status])
   @@map("memberships")
@@ -467,6 +470,7 @@ model Tool {
   installPrompt         String?         @map("install_prompt")
   supportedAgents       String[]        @default([]) @map("supported_agents")
   isVipRequired         Boolean         @default(true) @map("is_vip_required")
+  isMemberOnly          Boolean         @default(false) @map("is_member_only")
   isDownloadPaid        Boolean         @default(false) @map("is_download_paid")
   isDownloadLinkVipOnly Boolean         @default(true) @map("is_download_link_vip_only")
   isHomeRecommended     Boolean         @default(false) @map("is_home_recommended")
@@ -712,6 +716,7 @@ model Order {
   paymentProof              PaymentProof?
   paymentTransaction        PaymentTransaction?
   toolPurchase              ToolPurchase?
+  membershipGrant           Membership?
   aiWorkflowVersionPurchase AiWorkflowVersionPurchase?
   seoAuditCredit            SeoAuditCredit?
   seoAuditSubscriptionOrder SeoAuditSubscriptionOrder?

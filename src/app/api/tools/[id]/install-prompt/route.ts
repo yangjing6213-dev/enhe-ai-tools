@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { isAiWorkflowPurchaseReady } from "@/lib/ai-workflows/rules";
 import { prisma } from "@/lib/db";
+import { authorizeMemberDelivery } from "@/lib/membership";
+import { resolveFormRedirectUrlFromRequest } from "@/lib/redirect-url";
 import { getPrimaryToolPrice } from "@/lib/tool-price-specs";
 
 const privateHeaders = {
@@ -16,7 +18,7 @@ function jsonError(message: string, status: number) {
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) return jsonError("请求来源无效。", 403);
+  if (origin && origin !== resolveFormRedirectUrlFromRequest("/", request).origin) return jsonError("请求来源无效。", 403);
 
   const { id } = await params;
   const tool = await prisma.tool.findUnique({
@@ -27,6 +29,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       deliveryMode: true,
       installPrompt: true,
       isDownloadPaid: true,
+      isMemberOnly: true,
       downloadPrice: true,
       downloadFileId: true,
       priceSpecs: { where: { status: "active" }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { price: true, status: true } },
@@ -50,9 +53,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     confirmedPrice: Number(tool.aiWorkflowCandidate?.confirmedPrice ?? 0),
   })) return jsonError("当前产品暂不可用。", 404);
 
-  if (isPaid) {
+  if (isPaid || tool.isMemberOnly) {
     const user = await getCurrentUser();
-    if (!user) return jsonError("请先登录并完成购买。", 401);
+    if (!user) return jsonError(tool.isMemberOnly ? "请登录会员账号。" : "请先登录并完成购买。", 401);
 
     const hasPurchase = tool.type === "ai_workflow"
       ? Boolean(await prisma.aiWorkflowVersionPurchase.findFirst({
@@ -73,7 +76,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         }))
       : Boolean(await prisma.toolPurchase.findUnique({ where: { userId_toolId: { userId: user.id, toolId: id } }, select: { id: true } }));
 
-    if (!hasPurchase) return jsonError("请先完成购买后再获取提示词。", 403);
+    if (!hasPurchase && !(tool.isMemberOnly && await authorizeMemberDelivery(user.id))) return jsonError(tool.isMemberOnly ? "请开通会员后获取提示词。" : "请先完成购买后再获取提示词。", 403);
   }
 
   return NextResponse.json({ prompt: tool.installPrompt }, { headers: privateHeaders });

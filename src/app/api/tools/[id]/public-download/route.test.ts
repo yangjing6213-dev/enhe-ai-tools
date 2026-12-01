@@ -81,6 +81,7 @@ describe("public free download counting", () => {
     null,
     { ...fixture(), status: "draft" },
     { ...fixture(), status: "offline" },
+    { ...fixture(), isMemberOnly: true },
     { ...fixture(), deliveryMode: "how_to" },
     { ...fixture(), downloadFile: null },
     { ...fixture(), type: "ai_workflow" },

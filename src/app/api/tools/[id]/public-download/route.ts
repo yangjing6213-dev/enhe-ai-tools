@@ -49,12 +49,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const tool = await prisma.tool.findUnique({
       where: { id },
       select: {
-        id: true, type: true, status: true, deliveryMode: true, isDownloadPaid: true, downloadPrice: true,
+        id: true, type: true, status: true, deliveryMode: true, isDownloadPaid: true, isMemberOnly: true, downloadPrice: true,
         downloadFile: { select: { id: true, filePath: true, fileUrl: true } },
         priceSpecs: { where: { status: "active" }, select: { price: true, status: true } },
       },
     });
-    if (!tool || tool.status !== "published" || tool.type === "ai_workflow" || tool.deliveryMode === "how_to") {
+    if (!tool || tool.status !== "published" || tool.isMemberOnly || tool.type === "ai_workflow" || tool.deliveryMode === "how_to") {
       return NextResponse.json({ message: "公开下载入口不可用。" }, { status: 404, headers: responseHeaders });
     }
     const price = getPrimaryToolPrice(tool.priceSpecs, tool.downloadPrice);

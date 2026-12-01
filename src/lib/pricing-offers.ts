@@ -289,6 +289,7 @@ export async function loadPublicPricingCatalogTools(): Promise<
   return prisma.tool.findMany({
     where: {
       status: "published",
+      isMemberOnly: false,
       type: { in: ["software", "online", "skill_learning", "ai_skill", "ai_workflow", "ai_model", "comfyui_workflow"] },
     },
     select: {

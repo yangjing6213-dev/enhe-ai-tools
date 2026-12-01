@@ -33,6 +33,7 @@ export type PublicSoftwareCatalogRow = {
   englishValueProposition?: string | null;
   coverImage: string | null;
   isDownloadPaid: boolean;
+  isMemberOnly?: boolean;
   downloadPrice: unknown;
   isHomeRecommended: boolean;
   securityReviewedAt?: Date | string | null;
@@ -55,6 +56,7 @@ export type SoftwareCatalogItem = {
   type: PublicSoftwareCatalogRow["type"];
   secondaryName: string | null;
   isPaid: boolean;
+  isMemberOnly?: boolean;
   securityReviewedAt?: Date | string | null;
   supportedAgents?: string[];
   highlights: string[];
@@ -449,7 +451,7 @@ function buildCatalogItem(
       : 0,
   );
   const isPaid =
-    primaryPrice > 0 &&
+    !row.isMemberOnly && primaryPrice > 0 &&
     (row.type === "software" || row.type === "ai_skill" || row.type === "ai_workflow" || row.type === "ai_model" || row.type === "comfyui_workflow"
       ? row.isDownloadPaid
       : true);
@@ -462,6 +464,7 @@ function buildCatalogItem(
     supportedAgents: row.supportedAgents ?? [],
     secondaryName: locale === "zh" ? localizedIdentity.secondaryName : null,
     isPaid,
+    isMemberOnly: row.isMemberOnly || undefined,
     highlights: buildToolCardHighlights({ ...row, isDownloadPaid: isPaid }, locale),
     downloadCount: row.downloadCount ?? 0,
     usageCount: row.usageCount ?? 0,
@@ -469,7 +472,7 @@ function buildCatalogItem(
     name: localizedIdentity.primaryName,
     description,
     valueProposition: localizedValueProposition || undefined,
-    price: isPaid
+    price: row.isMemberOnly ? (locale === "en" ? "Members only" : "会员专享") : isPaid
       ? `¥${primaryPrice.toFixed(2)}`
       : locale === "en"
         ? "Free"

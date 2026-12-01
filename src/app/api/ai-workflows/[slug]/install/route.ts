@@ -7,6 +7,8 @@ import { buildAiWorkflowInstallInstruction, resolveAiWorkflowRuntime } from "@/l
 import { isAiWorkflowPurchaseReady, normalizeGitHubRepositoryUrl } from "@/lib/ai-workflows/rules";
 import { consumeCustomerSupportRateLimit } from "@/lib/customer-support-rate-limit";
 import { prisma } from "@/lib/db";
+import { resolveFormRedirectUrlFromRequest } from "@/lib/redirect-url";
+import { authorizeMemberDelivery, userHasVip } from "@/lib/membership";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -25,6 +27,8 @@ function privateJson(body: unknown, status = 200) {
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ slug: string }> }) {
+  const origin = request.headers.get("origin");
+  if (origin && origin !== resolveFormRedirectUrlFromRequest("/", request).origin) return privateJson({ error: "INVALID_ORIGIN" }, 403);
   const viewer = await getCurrentUser();
   const source = viewer?.id || request.headers.get("x-real-ip") || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anonymous";
   const rateKey = `aiw-install:${createHash("sha256").update(source).digest("hex")}`;
@@ -61,12 +65,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
   if (!runtimeVerified) return privateJson({ error: "ENVIRONMENT_NOT_VERIFIED" }, 400);
 
   let file = tool.downloadFile;
-  if (tool.isDownloadPaid && Number(tool.downloadPrice) > 0) {
+  let hasMemberAccess = false;
+  if (tool.isMemberOnly || (tool.isDownloadPaid && Number(tool.downloadPrice) > 0)) {
     if (!viewer) return privateJson({ error: "LOGIN_REQUIRED" }, 401);
+    const membershipAvailable = tool.isMemberOnly && await userHasVip(viewer.id);
     const purchase = await prisma.aiWorkflowVersionPurchase.findFirst({
       where: {
         userId: viewer.id,
         toolId: tool.id,
+        ...(membershipAvailable ? { fileId: tool.downloadFileId ?? "" } : {}),
         order: {
           is: {
             orderStatus: "activated",
@@ -82,8 +89,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
       include: { file: true },
       orderBy: { createdAt: "desc" },
     });
-    if (!purchase) return privateJson({ error: "PURCHASE_REQUIRED" }, 403);
-    file = purchase.file;
+    if (purchase) {
+      file = purchase.file;
+    } else if (membershipAvailable) {
+      hasMemberAccess = true;
+    } else {
+      return privateJson({ error: tool.isMemberOnly ? "MEMBERSHIP_REQUIRED" : "PURCHASE_REQUIRED" }, 403);
+    }
   }
 
   if (!file?.version || !file.sha256 || !/^[a-f0-9]{40,64}$/i.test(file.version) || !/^[a-f0-9]{64}$/i.test(file.sha256)) {
@@ -106,6 +118,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
       downloadUrl,
       locale: input.locale,
     });
+    if (hasMemberAccess && viewer && !await authorizeMemberDelivery(viewer.id)) return privateJson({ error: "MEMBERSHIP_REQUIRED" }, 403);
     return privateJson({ instruction, expiresInSeconds: cosConfig.signExpiresSeconds, packageVersion: file.version, packageSha256: file.sha256 });
   } catch {
     console.error("AI Workflow install instruction could not be prepared.", { operation: "sign_private_download", bucketConfigured: Boolean(process.env.COS_DOWNLOAD_BUCKET?.trim()) });

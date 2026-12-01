@@ -8,6 +8,7 @@ import { DownloadRateLimitError } from "@/lib/access-rules";
 import { getAiWorkflowDownloadUrl } from "@/lib/ai-workflows/cos";
 import { getSecureFileDownloadUrl, resolvePrivateLocalUploadPath } from "@/lib/storage";
 import { prisma } from "@/lib/db";
+import { authorizeMemberDelivery } from "@/lib/membership";
 import { trackAnalyticsEvent } from "@/lib/analytics";
 import { parseAnalyticsAttributionCookieValue, serializeAnalyticsAttributionCookie } from "@/lib/analytics-client-payload";
 
@@ -72,7 +73,20 @@ function attachWorkflowVisitorCookie(response: Response, request: Request, value
   return response;
 }
 
+export function HEAD() {
+  return new Response(null, { status: 405, headers: { Allow: "GET", "Cache-Control": "private, no-store" } });
+}
+
+function memberDownloadDenied() {
+  return NextResponse.json({ message: "请开通会员后下载。" }, { status: 403, headers: { "Cache-Control": "private, no-store" } });
+}
+
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (request.method !== "GET") return HEAD();
+  if (request.headers.has("next-router-prefetch") || request.headers.has("x-middleware-prefetch") ||
+    ["purpose", "sec-purpose"].some(name => /prefetch/i.test(request.headers.get(name) ?? ""))) {
+    return new Response(null, { status: 204, headers: { "Cache-Control": "private, no-store" } });
+  }
   const { id } = await params;
   const confirmedTool: { id?: string } = {};
   const recordDownloadEvent = createDownloadEventRecorder(request, confirmedTool);
@@ -111,6 +125,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     if (tool?.type === "ai_workflow") {
       responseKind = "signed_redirect";
       const url = getAiWorkflowDownloadUrl(file);
+      if (file.memberUserId && !await authorizeMemberDelivery(file.memberUserId)) return memberDownloadDenied();
       const response = new Response(null, {
         status: 302,
         headers: {
@@ -128,6 +143,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       responseKind = "private_stream";
       const fileStat = await stat(privateLocalPath);
       if (!fileStat.isFile()) throw new Error("Download path is not a file.");
+      if (file.memberUserId && !await authorizeMemberDelivery(file.memberUserId)) return memberDownloadDenied();
       const body = Readable.toWeb(createReadStream(privateLocalPath)) as ReadableStream;
       const encodedFileName = encodeURIComponent(file.fileName);
       const prepared = attachWorkflowVisitorCookie(new Response(body, {
@@ -143,10 +159,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       return prepared;
     }
     responseKind = "signed_redirect";
+    const url = String(await getSecureFileDownloadUrl(file, request.url));
+    if (file.memberUserId && !await authorizeMemberDelivery(file.memberUserId)) return memberDownloadDenied();
     const response = new Response(null, {
       status: 302,
       headers: {
-        Location: String(await getSecureFileDownloadUrl(file, request.url)),
+        Location: url,
         "Cache-Control": "private, no-store",
         Pragma: "no-cache",
       },

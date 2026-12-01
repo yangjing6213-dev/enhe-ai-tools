@@ -149,6 +149,7 @@ export default async function AdminRefundDetailPage({ params, searchParams }: Ad
         include: {
           user: true,
           plan: true,
+          membershipGrant: { select: { firstUsedAt: true } },
           tool: true,
           seoAuditOffer: true,
           toolPurchase: true,
@@ -166,6 +167,7 @@ export default async function AdminRefundDetailPage({ params, searchParams }: Ad
     orderId: refund.orderId,
     userId: refund.order.userId,
     toolId: refund.order.toolId,
+    planId: refund.order.planId,
     benefitStart
   });
   const [downloadCount, usageCount, seoAuditRunCount] = await Promise.all([
@@ -179,6 +181,7 @@ export default async function AdminRefundDetailPage({ params, searchParams }: Ad
       ? prisma.seoAuditRun.count({ where: benefitUsageScopes.seoAuditRun })
       : 0
   ]);
+  const membershipUsedAt = refund.order.membershipGrant?.firstUsedAt;
   const paymentTransaction = refund.order.paymentTransaction;
   const reviewMode = getRefundAdminReviewMode({
     status: refund.status,
@@ -197,6 +200,7 @@ export default async function AdminRefundDetailPage({ params, searchParams }: Ad
   return (
     <AdminSection title={t.title} intro={t.intro}>
       <div className="enhe-admin-content-management enhe-admin-refund-detail">
+      {membershipUsedAt ? <p className="mb-4 text-sm">{locale === "en" ? "First membership delivery: " : "此订单首次获取会员资源："}{membershipUsedAt.toLocaleString(locale === "en" ? "en-GB" : "zh-CN", { timeZone: "Asia/Shanghai" })}</p> : null}
       <div className="enhe-admin-refund-toolbar mb-6 flex flex-wrap gap-3">
         <Link href="/admin/refunds" className="rounded-full border border-white/15 px-4 py-2 text-sm transition hover:border-[#48F5D3]/50 hover:text-[#48F5D3]">
           {t.back}

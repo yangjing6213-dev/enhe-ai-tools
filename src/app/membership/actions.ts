@@ -1,0 +1,65 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { prisma } from "@/lib/db";
+import { requireUser } from "@/lib/auth";
+import { assertValidCsrfToken } from "@/lib/csrf";
+import { lockVipEntitlementUser } from "@/lib/membership";
+import { getMembershipPlan } from "@/lib/membership-plans";
+import { createOrderNo } from "@/lib/order";
+import { isOrderPaymentExpired } from "@/lib/order-payment-deadline";
+import { expireUnpaidOrder } from "@/lib/order-expiry";
+import { Prisma } from "@prisma/client";
+import { buildLocalePath } from "@/lib/seo";
+
+export async function createMembershipOrderAction(formData: FormData) {
+  const locale = formData.get("locale") === "en" ? "en" : "zh";
+  const path = buildLocalePath("/membership", locale);
+  const user = await requireUser(locale);
+  await assertValidCsrfToken(formData.get("csrfToken"));
+  const plan = getMembershipPlan(String(formData.get("planId") ?? ""));
+  const method = z.enum(["wechat", "alipay"]).safeParse(formData.get("paymentMethod"));
+  if (!plan || !method.success) redirect(`${path}?status=unavailable`);
+
+  const pendingWhere = { userId: user.id, planId: plan.id, orderType: "vip", orderStatus: "pending_payment" } as const;
+  const previousOrder = await prisma.order.findFirst({ where: pendingWhere, select: { id: true, createdAt: true } });
+  if (previousOrder && isOrderPaymentExpired(previousOrder.createdAt)) await expireUnpaidOrder(previousOrder.id);
+
+  const result = await prisma.$transaction(async tx => {
+    await lockVipEntitlementUser(tx, user.id);
+    const offered = await tx.vipPlan.findUnique({ where: { id: plan.id } });
+    if (!offered || offered.status !== "active" || offered.durationDays !== plan.days || !offered.price.equals(plan.amount)) {
+      return { status: "unavailable" } as const;
+    }
+    if (plan.days === 0 && await tx.membership.findFirst({
+      where: { userId: user.id, planId: plan.id, status: "active", isLifetime: true },
+      select: { id: true },
+    })) return { status: "already-active" } as const;
+
+    const pending = await tx.order.findFirst({ where: pendingWhere, orderBy: { createdAt: "desc" }, select: { id: true } });
+    if (pending) {
+      await tx.$queryRaw(Prisma.sql`SELECT id FROM orders WHERE id = ${pending.id} FOR UPDATE`);
+      const current = await tx.order.findFirst({
+        where: { id: pending.id, ...pendingWhere },
+        select: { id: true, paymentMethod: true, paymentTransaction: { select: { id: true } } },
+      });
+      if (current) {
+        if (!current.paymentTransaction && current.paymentMethod !== method.data) {
+          await tx.order.update({ where: { id: current.id }, data: { paymentMethod: method.data } });
+        }
+        return { orderId: current.id, channelKept: Boolean(current.paymentTransaction && current.paymentMethod !== method.data) } as const;
+      }
+    }
+    const order = await tx.order.create({
+      data: {
+        orderNo: createOrderNo(), userId: user.id, orderType: "vip", planId: plan.id,
+        amount: offered.price, paymentMethod: method.data, orderStatus: "pending_payment",
+      },
+      select: { id: true },
+    });
+    return { orderId: order.id } as const;
+  });
+  if ("status" in result) redirect(`${path}?status=${result.status}`);
+  redirect(`/orders/${result.orderId}/pay${"channelKept" in result && result.channelKept ? "?existingChannel=1" : ""}`);
+}

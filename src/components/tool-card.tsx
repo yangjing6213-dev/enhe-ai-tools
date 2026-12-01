@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { MemberDownloadBadge } from "@/components/membership/membership-marks";
 import { ArrowUpRight, Check, Download, MousePointer2, UserRound } from "lucide-react";
 import { PrefetchLink } from "@/components/prefetch-link";
 import { Badge } from "@/components/ui";
@@ -30,6 +31,7 @@ type ToolCardProps = {
     englishValueProposition?: string | null;
     coverImage?: string | null;
     isVipRequired: boolean;
+    isMemberOnly?: boolean;
     downloadCount: number;
     usageCount: number;
     isDownloadPaid?: boolean;
@@ -100,7 +102,7 @@ export function ToolCard({
     ((isDownloadProduct && tool.isDownloadPaid && isPositivePrice) ||
       (tool.type === "online" && isPositivePrice) ||
       (tool.type === "skill_learning" && isPositivePrice));
-  const commerceLabel = workflowAccessUnconfirmed
+  const commerceLabel = tool.isMemberOnly ? (locale === "en" ? "Members only" : "会员专享") : workflowAccessUnconfirmed
     ? locale === "en" ? "See details" : "查看详情"
     : showPrice ? `¥${servicePrice.toFixed(2)}` : t.toolCard.free;
   const deliveryLabel =
@@ -119,7 +121,7 @@ export function ToolCard({
       : tool.type === "online"
         ? t.toolCard.deliveryService
         : highlights[0];
-  const primaryActionLabel = workflowAccessUnconfirmed ? t.toolCard.viewDetails : showPrice ? t.toolCard.compareBeforeBuy : t.toolCard.getFreeTool;
+  const primaryActionLabel = tool.isMemberOnly || workflowAccessUnconfirmed ? t.toolCard.viewDetails : showPrice ? t.toolCard.compareBeforeBuy : t.toolCard.getFreeTool;
   const visibleMetrics = getVisibleToolMetrics({
     downloadCount: tool.downloadCount,
     usageCount: tool.usageCount,
@@ -129,6 +131,7 @@ export function ToolCard({
     <PrefetchLink href={buildCanonicalToolPath(tool, locale)} className="group block rounded-2xl focus-visible:outline-none">
       <Card className={`surface-panel tool-product-card group overflow-hidden rounded-2xl border border-border bg-card p-0 text-card-foreground shadow-sm transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-1 hover:border-primary/45 hover:shadow-lg${isCompact ? " tool-product-card-compact" : ""}`}>
       <div className="tool-product-card-cover relative aspect-[16/9] overflow-hidden border-b border-border bg-muted">
+        {tool.isMemberOnly ? <MemberDownloadBadge locale={locale} /> : null}
         {coverImage ? (
           <Image
             src={coverImage}
