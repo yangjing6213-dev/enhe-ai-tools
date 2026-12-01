@@ -170,7 +170,7 @@ export function MembershipProfileCard({ tier, name, title, handle, status }: {
             <span className="enhe-member-profile__holo-glow" />
             <span className="enhe-member-profile__holo-shift" />
           </span>
-          <MembershipCrown tier={tier} label="" size={320} className="enhe-member-profile__photo" />
+          <MembershipCrown tier={tier} label="" size={320} highResolution className="enhe-member-profile__photo" />
           <span className="enhe-member-profile__scrim" aria-hidden="true" />
           <div className="enhe-member-profile__info">
             <h2 className="enhe-member-profile__name" title={name}><EmojiText text={name} /></h2>

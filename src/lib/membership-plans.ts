@@ -16,6 +16,12 @@ export const membershipCrownImages: Record<MembershipTier, string> = {
   ultimate: "/images/membership/crown-gold.webp",
 };
 
+export const membershipCrownDetailImages: Record<MembershipTier, string> = {
+  advanced: "/images/membership/crown-copper-detail.webp",
+  super: "/images/membership/crown-silver-detail.webp",
+  ultimate: "/images/membership/crown-gold-detail.webp",
+};
+
 export function supportsMemberDownloads(type: string) {
   return type === "software" || type === "ai_model" || type === "ai_workflow" || type === "comfyui_workflow";
 }

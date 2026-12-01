@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { UserCenterPageShell } from "./page-shell";
 import { UserOrderHistoryPageShell } from "@/app/user/orders/history-page-shell";
-import { membershipCrownImages, membershipPlans } from "@/lib/membership-plans";
+import { membershipCrownDetailImages, membershipPlans } from "@/lib/membership-plans";
 
 const mocks = vi.hoisted(() => ({
   orders: vi.fn(), orderCount: vi.fn(), tools: vi.fn(), recovery: vi.fn(), unread: vi.fn(), notifications: vi.fn(), memberships: vi.fn()
@@ -64,7 +64,7 @@ describe("account center membership profile", () => {
     expect(membershipCard).toBeGreaterThan(-1);
     expect(profile).toBeGreaterThan(membershipCard);
     const card = html.slice(membershipCard, profile);
-    expect(card).toContain(membershipCrownImages[plan.tier]);
+    expect(card).toContain(membershipCrownDetailImages[plan.tier]);
     expect(card).toContain(">Member</h2>");
     expect(card).toContain(">@ENHE_" + plan.name + "</span>");
     expect(card).toContain(">在线</span>");

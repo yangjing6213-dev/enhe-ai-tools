@@ -1,14 +1,16 @@
 import Image from "next/image";
 import type { MembershipTier } from "@/lib/membership-plans";
-import { membershipCrownImages } from "@/lib/membership-plans";
+import { membershipCrownDetailImages, membershipCrownImages } from "@/lib/membership-plans";
 
-export function MembershipCrown({ tier, label, className = "", size = 48 }: {
+export function MembershipCrown({ tier, label, className = "", size = 48, highResolution = false }: {
   tier: MembershipTier;
   label: string;
   className?: string;
   size?: number;
+  highResolution?: boolean;
 }) {
-  return <Image src={membershipCrownImages[tier]} width={size} height={size} alt={label} className={className} unoptimized />;
+  const images = highResolution ? membershipCrownDetailImages : membershipCrownImages;
+  return <Image src={images[tier]} width={size} height={size} alt={label} className={className} unoptimized />;
 }
 
 export function MemberDownloadBadge({ locale }: { locale: "zh" | "en" }) {
