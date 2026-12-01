@@ -38,7 +38,7 @@ vi.mock("next/navigation", () => ({
 
 import { ToolDetailPageShell } from "./page-shell";
 
-function toolFixture(type: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow") {
+function toolFixture(type: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model" | "comfyui_workflow") {
   return {
     id: "tool-1",
     slug: "purchase-fixture",
@@ -155,6 +155,58 @@ describe.each(["zh", "en"] as const)("%s product purchase login return", (locale
 
     expect(html).not.toContain("703");
     expect(html).not.toMatch(/下载次数|download count/i);
+  });
+
+  it.each(["software", "ai_model", "comfyui_workflow", "ai_skill"] as const)("tracks every public free %s download link without router prefetch", async (type) => {
+    const href = "https://downloads.example.com/free.zip";
+    mocks.findTool.mockResolvedValue({
+      ...toolFixture(type), isDownloadPaid: false, downloadPrice: 0, priceSpecs: [],
+      downloadFile: { id: "file-1", fileName: "free.zip", filePath: href, fileUrl: href },
+    });
+    const page = await ToolDetailPageShell({ slug: "purchase-fixture", forceLocale: locale, expectedType: type });
+    const html = renderToStaticMarkup(page);
+    const trackedHref = "/api/tools/tool-1/public-download?index=0";
+
+    expect(html.match(/href="\/api\/tools\/tool-1\/public-download\?index=0"/g)).toHaveLength(type === "ai_skill" ? 2 : 3);
+    expect(html).not.toContain(`href="${href}"`);
+    expect(elements(page).filter(element => element.type === "a" && element.props.href === trackedHref)).toHaveLength(2);
+    expect(html).toContain(locale === "en" ? "Download Free" : "免费下载");
+  });
+
+  it("tracks each configured public mirror separately while the main button opens the link section", async () => {
+    const content = "https://downloads.example.com/free.zip\nhttps://mirror.example.com/free.zip";
+    mocks.findTool.mockResolvedValue({
+      ...toolFixture("software"), isDownloadPaid: false, downloadPrice: 0, priceSpecs: [],
+      downloadFile: { id: "file-1", fileName: "free.zip", filePath: content, fileUrl: content },
+    });
+    const page = await ToolDetailPageShell({ slug: "purchase-fixture", forceLocale: locale, expectedType: "software" });
+    const html = renderToStaticMarkup(page);
+
+    expect(html).toContain('href="/api/tools/tool-1/public-download?index=0"');
+    expect(html).toContain('href="/api/tools/tool-1/public-download?index=1"');
+    expect(html).toContain('href="#download-links"');
+    expect(html).not.toContain('href="https://downloads.example.com/free.zip"');
+    expect(html).not.toContain('href="https://mirror.example.com/free.zip"');
+  });
+
+  it.each([
+    { type: "online", purchased: false }, { type: "online", purchased: true },
+    { type: "skill_learning", purchased: false }, { type: "skill_learning", purchased: true },
+  ] as const)("keeps positive-price $type delivery protected (purchased=$purchased)", async ({ type, purchased }) => {
+    const href = "https://downloads.example.com/purchased-content.zip";
+    mocks.getCurrentUser.mockResolvedValue({ id: "user-1", role: "user" });
+    mocks.findPurchase.mockResolvedValue(purchased ? { id: "purchase-1" } : null);
+    mocks.findTool.mockResolvedValue({
+      ...toolFixture(type), isDownloadPaid: false, downloadPrice: 0,
+      downloadFile: { id: "file-1", fileName: "purchased-content.zip", filePath: href, fileUrl: href },
+    });
+    const page = await ToolDetailPageShell({ slug: "purchase-fixture", forceLocale: locale, expectedType: type });
+    const html = renderToStaticMarkup(page);
+
+    expect(html).not.toContain("/public-download");
+    expect(html).not.toContain(href);
+    if (purchased) expect(html).toContain('href="/api/tools/tool-1/download"');
+    else expect(html).not.toContain('id="download-links"');
   });
 
   it("shows creator identity and the five latest published works beside product support cards", async () => {

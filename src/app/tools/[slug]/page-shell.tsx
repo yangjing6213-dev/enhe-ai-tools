@@ -19,6 +19,7 @@ import { ProductVideoPlayer } from "@/components/product-video-player";
 import { ProductShareCard } from "@/components/product-share-card";
 import { StructuredData } from "@/components/structured-data";
 import { Badge, ButtonLink, Container, SectionTitle } from "@/components/ui";
+import { Button } from "@/components/ui/button";
 import { ToolCard } from "@/components/tool-card";
 import { ToolRichContent } from "@/components/tool-rich-content";
 import { UserAvatar } from "@/components/user-avatar";
@@ -539,8 +540,10 @@ export async function ToolDetailPageShell({
   const purchaseLoginHref = `${buildLocalePath("/login", forceLocale)}?returnTo=${encodeURIComponent(purchaseReturnPath)}`;
   const downloadLinkContent = isAiWorkflow ? "" : getDownloadLinkContent(effectiveDownloadFile);
   const hasDownloadLink = Boolean(effectiveDownloadFile?.id);
-  const publicLinks = getPublicDownloadLinks(effectiveDownloadFile, paidDownloadProduct);
-  const publicDownloadHref = publicLinks.length === 1 && downloadLinkContent.trim() === publicLinks[0] ? publicLinks[0] : null;
+  const downloadRequiresPurchase = paidDownloadProduct || isPurchasableAccountService || paidSkillCourse;
+  const publicLinks = isAiWorkflow ? [] : getPublicDownloadLinks(effectiveDownloadFile, downloadRequiresPurchase);
+  const publicDownloadHrefs = new Map(publicLinks.map((href, index) => [href, `/api/tools/${encodeURIComponent(tool.id)}/public-download?index=${index}`]));
+  const publicDownloadHref = publicLinks.length === 1 && downloadLinkContent.trim() === publicLinks[0] ? publicDownloadHrefs.get(publicLinks[0]) : null;
   const guestCanDownload = isAiWorkflow || publicLinks.length > 0;
   const managedDownload = Boolean(effectiveDownloadFile && effectiveDownloadFile.filePath !== downloadLinkContent);
   const canOpenDownloadEntry = isAiSkill || isAiWorkflow
@@ -555,7 +558,7 @@ export async function ToolDetailPageShell({
       ? forceLocale === "en"
         ? "Use the protected download button below to get the current Skill package."
         : "请使用下方受保护的下载按钮获取当前 Skill 压缩包。"
-      : managedDownload || (paidDownloadProduct && canOpenDownloadEntry)
+      : managedDownload || (downloadRequiresPurchase && canOpenDownloadEntry)
         ? forceLocale === "en" ? "Use the download button below to get the file." : "请使用下方下载按钮获取文件。"
         : buildLocalizedToolOptionalText(downloadLinkContent, forceLocale, { allowUntranslated: true });
   const visibleDownloadFileName =
@@ -565,7 +568,7 @@ export async function ToolDetailPageShell({
     ) || td.noDownloadFileName;
   const showDownloadLinkArea = canShowDownloadLinkArea({
     hasDownloadLink: hasDownloadLink && !hasHowToDelivery,
-    isDownloadPaid: paidDownloadProduct,
+    isDownloadPaid: downloadRequiresPurchase,
     hasDownloadPurchase,
   }) && (Boolean(user) || guestCanDownload);
   const protectedDownloadHref = `/api/tools/${tool.id}/download`;
@@ -1260,21 +1263,23 @@ export async function ToolDetailPageShell({
                       </div>
                     </PurchaseFormTag>
                   ) : isDownloadProduct ? (
-                    <ButtonLink
-                      href={productActionHref}
-                      className="tool-download-button" data-no-card-glow
-                      data-analytics-event={softwareDownloadCtaEvent}
-                      data-analytics-entity-type="tool"
-                      data-analytics-entity-id={tool.id}
-                    >
-                      {hasHowToDelivery
-                        ? forceLocale === "en"
-                          ? paidDownloadProduct && !hasDownloadPurchase ? "Purchase to continue" : "View how to use"
-                          : paidDownloadProduct && !hasDownloadPurchase ? "前往购买" : "查看如何使用"
-                        : paidDownloadProduct && hasDownloadPurchase
-                          ? isAiSkill ? td.downloadSkill : td.downloadSoftware
-                          : downloadButtonLabel}
-                    </ButtonLink>
+                    <Button asChild className="cursor-target tool-download-button h-auto min-h-11 rounded-full px-5 py-3 font-bold">
+                      <a
+                        href={productActionHref}
+                        data-no-card-glow
+                        data-analytics-event={softwareDownloadCtaEvent}
+                        data-analytics-entity-type="tool"
+                        data-analytics-entity-id={tool.id}
+                      >
+                        {hasHowToDelivery
+                          ? forceLocale === "en"
+                            ? paidDownloadProduct && !hasDownloadPurchase ? "Purchase to continue" : "View how to use"
+                            : paidDownloadProduct && !hasDownloadPurchase ? "前往购买" : "查看如何使用"
+                          : paidDownloadProduct && hasDownloadPurchase
+                            ? isAiSkill ? td.downloadSkill : td.downloadSoftware
+                            : downloadButtonLabel}
+                      </a>
+                    </Button>
                   ) : (
                     <ButtonLink
                       href={
@@ -1728,6 +1733,7 @@ export async function ToolDetailPageShell({
                   </p>
                   <LinkedDownloadLinkContent
                     content={visibleDownloadLinkContent}
+                    downloadHrefs={publicDownloadHrefs}
                   />
                   <p className="mt-2 text-sm text-[#8F9DB2]">
                     {visibleDownloadFileName}
@@ -1735,15 +1741,17 @@ export async function ToolDetailPageShell({
                 </div>
                 {canOpenDownloadEntry ? (
                   <div>
-                    <ButtonLink
-                      href={publicDownloadHref ?? protectedDownloadHref}
-                      className="tool-download-button" data-no-card-glow
-                      data-analytics-event="product_download_click"
-                      data-analytics-entity-type="tool"
-                      data-analytics-entity-id={tool.id}
-                    >
-                      {td.downloadNow}
-                    </ButtonLink>
+                    <Button asChild className="cursor-target tool-download-button h-auto min-h-11 rounded-full px-5 py-3 font-bold">
+                      <a
+                        href={publicDownloadHref ?? protectedDownloadHref}
+                        data-no-card-glow
+                        data-analytics-event="product_download_click"
+                        data-analytics-entity-type="tool"
+                        data-analytics-entity-id={tool.id}
+                      >
+                        {td.downloadNow}
+                      </a>
+                    </Button>
                   </div>
                 ) : null}
               </div>
@@ -1845,7 +1853,7 @@ function SupportedAgentsCard({ agents, locale }: { agents: string[]; locale: Loc
   );
 }
 
-function LinkedDownloadLinkContent({ content }: { content: string }) {
+function LinkedDownloadLinkContent({ content, downloadHrefs }: { content: string; downloadHrefs?: ReadonlyMap<string, string> }) {
   const segments = linkifyDownloadLinkContent(content);
 
   return (
@@ -1854,7 +1862,7 @@ function LinkedDownloadLinkContent({ content }: { content: string }) {
         segment.type === "link" ? (
           <a
             key={`${segment.href}-${index}`}
-            href={segment.href}
+            href={downloadHrefs?.get(segment.href) ?? segment.href}
             target="_blank"
             rel="nofollow noopener noreferrer"
       className="break-all text-[var(--marketing-accent)] underline decoration-[rgba(65,197,219,0.5)] underline-offset-4 transition-colors hover:text-[#8feaff]"
