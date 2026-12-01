@@ -20,7 +20,7 @@ import { buildLocalePath } from "@/lib/seo";
 import { reviewCompletionNotice, reviewCompletionNoticeEn } from "@/lib/review-copy";
 import { buildUserToolEntitlements, type UserEntitlementTool } from "@/lib/user-entitlements";
 import { resolveUserAvatarSrc } from "@/lib/user-avatar";
-import { MembershipCrown } from "@/components/membership/membership-marks";
+import { MembershipProfileCard } from "@/components/membership/membership-profile-card";
 import { getActiveMembership } from "@/lib/membership";
 import { getMembershipPlan } from "@/lib/membership-plans";
 import { UserAvatar } from "@/components/user-avatar";
@@ -116,9 +116,11 @@ export async function UserCenterPageShell({
   ]);
   const [latestNotifications, unreadNotifications, orders, orderCount, downloads, usages, comments, purchases, publishedTools, recovery, unreadNotificationCount] = userData;
   const membershipPlan = getMembershipPlan(membership?.planId);
-  const membershipTitle = membershipPlan
-    ? locale === "en" ? `${membershipPlan.englishName} membership` : membershipPlan.name
+  const membershipName = locale === "en" ? membershipPlan?.englishName : membershipPlan?.name;
+  const membershipTitle = membershipName
+    ? (locale === "en" ? membershipName + " membership" : membershipName)
     : membership?.vipType ?? "";
+  const username = user.nickname || (locale === "en" ? "Set a username" : "请设置用户名");
   const notificationsById = new Map([...latestNotifications, ...unreadNotifications].map((notification) => [notification.id, notification]));
   const notifications = Array.from(notificationsById.values()).sort((left, right) => right.createdAt.getTime() - left.createdAt.getTime());
 
@@ -151,15 +153,23 @@ export async function UserCenterPageShell({
       {orderMessage ? <p className="status-success mb-6">{orderMessage}</p> : null}
       <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
         <aside className="order-2 min-w-0 space-y-4 lg:order-1">
-          <Panel title={locale === "en" ? "Profile" : "个人资料"} className="enhe-membership-profile">
-            {membership ? <MembershipCrown tier={membershipPlan?.tier ?? "advanced"} label={membershipTitle} size={38} className="enhe-profile-membership-mark" /> : null}
+          {membership ? (
+            <MembershipProfileCard
+              tier={membershipPlan?.tier ?? "advanced"}
+              name={username}
+              title={membershipTitle}
+              handle={"ENHE_" + (membershipName ?? membershipTitle)}
+              status={locale === "en" ? "Online" : "在线"}
+            />
+          ) : null}
+          <Panel title={locale === "en" ? "Profile" : "个人资料"}>
             <div className="flex items-center gap-4">
               <UserAvatar
                 src={avatarSrc}
                 alt={user.nickname ?? (locale === "en" ? "User avatar" : "用户头像")}
               />
               <div className="min-w-0">
-                <p className="truncate font-semibold text-[var(--marketing-text)]"><EmojiText text={user.nickname || (locale === "en" ? "Set a username" : "请设置用户名")} /></p>
+                <p className="truncate font-semibold text-[var(--marketing-text)]"><EmojiText text={username} /></p>
                 <p className="mt-1 text-xs text-[var(--marketing-muted)]">{locale === "en" ? "Your name and avatar may appear with comments you choose to feature." : "你选择展示的评论可能会同时显示用户名和头像。"}</p>
               </div>
             </div>
@@ -412,9 +422,9 @@ export async function UserCenterPageShell({
   );
 }
 
-function Panel({ id, title, className = "", children }: React.PropsWithChildren<{ id?: string; title: string; className?: string }>) {
+function Panel({ id, title, children }: React.PropsWithChildren<{ id?: string; title: string }>) {
   return (
-    <section id={id} className={`surface-panel user-center-panel p-6 ${className}`}>
+    <section id={id} className="surface-panel user-center-panel p-6">
       <h2 className="mb-4 text-xl font-bold text-[var(--marketing-text)]">{title}</h2>
       {children}
     </section>

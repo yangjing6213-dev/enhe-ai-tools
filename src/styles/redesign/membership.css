@@ -35,19 +35,6 @@
 .enhe-redesign-production .user-center-page.enhe-user-center-member :is(.user-center-panel, .user-center-record):hover {
   border-color: #c8a449 !important;
 }
-.enhe-redesign-production .user-center-page .enhe-membership-profile {
-  position: relative;
-}
-.enhe-profile-membership-mark {
-  position: absolute;
-  top: 12px;
-  right: 16px;
-  width: 38px;
-  height: 38px;
-}
-.enhe-membership-profile:has(.enhe-profile-membership-mark) > h2 {
-  padding-inline-end: 44px;
-}
 .enhe-membership-page {
   padding-block: clamp(2rem, 6vw, 4.5rem);
 }

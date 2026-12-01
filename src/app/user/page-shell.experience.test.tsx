@@ -3,9 +3,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { UserCenterPageShell } from "./page-shell";
 import { UserOrderHistoryPageShell } from "@/app/user/orders/history-page-shell";
+import { membershipCrownImages, membershipPlans } from "@/lib/membership-plans";
 
 const mocks = vi.hoisted(() => ({
-  orders: vi.fn(), orderCount: vi.fn(), tools: vi.fn(), recovery: vi.fn(), unread: vi.fn(), notifications: vi.fn()
+  orders: vi.fn(), orderCount: vi.fn(), tools: vi.fn(), recovery: vi.fn(), unread: vi.fn(), notifications: vi.fn(), memberships: vi.fn()
 }));
 vi.mock("@/app/actions", () => ({
   cancelOrderAction: vi.fn(), changePasswordAction: vi.fn(), logoutAction: vi.fn(),
@@ -21,7 +22,7 @@ vi.mock("@/lib/db", () => ({ prisma: {
   order: { findMany: mocks.orders, count: mocks.orderCount }, downloadLog: { findMany: async () => [] },
   toolUsageLog: { findMany: async () => [] }, comment: { findMany: async () => [] },
   toolPurchase: { findMany: async () => [{ toolId: "skill-1" }] }, tool: { findMany: mocks.tools },
-  user: { findUnique: mocks.recovery }, membership: { findMany: async () => [] }
+  user: { findUnique: mocks.recovery }, membership: { findMany: mocks.memberships }
 } }));
 vi.mock("@/lib/user-avatar", () => ({ resolveUserAvatarSrc: async () => null }));
 vi.mock("@/components/user-avatar", () => ({ UserAvatar: () => <span>Avatar</span> }));
@@ -40,6 +41,7 @@ beforeEach(() => {
   mocks.orders.mockResolvedValue([]);
   mocks.orderCount.mockResolvedValue(0);
   mocks.notifications.mockResolvedValue([]);
+  mocks.memberships.mockResolvedValue([]);
   mocks.tools.mockImplementation(async ({ where }) => where.OR.some((entry: { type?: { in?: string[] } }) => entry.type?.in?.includes("ai_skill")) ? [skill] : []);
   mocks.recovery.mockResolvedValue({ recoveryEmail: "recovery@example.test", recoveryVerifiedAt: new Date("2026-10-01") });
   mocks.unread.mockResolvedValue(12);
@@ -48,6 +50,41 @@ beforeEach(() => {
 async function render(locale: "zh" | "en" = "en") {
   return renderToStaticMarkup(await UserCenterPageShell({ searchParams: Promise.resolve({}), forceLocale: locale }));
 }
+
+describe("account center membership profile", () => {
+  it.each(membershipPlans)("shows the $tier crown above the profile for a current member", async (plan) => {
+    mocks.memberships.mockResolvedValue([{
+      planId: plan.id, vipType: plan.name, status: "active", startTime: new Date(Date.now() - 60_000),
+      endTime: plan.days ? new Date(Date.now() + 60_000) : null, isLifetime: plan.days === 0
+    }]);
+
+    const html = await render("zh");
+    const membershipCard = html.indexOf('class="enhe-member-profile"');
+    const profile = html.indexOf(">个人资料</h2>");
+    expect(membershipCard).toBeGreaterThan(-1);
+    expect(profile).toBeGreaterThan(membershipCard);
+    const card = html.slice(membershipCard, profile);
+    expect(card).toContain(membershipCrownImages[plan.tier]);
+    expect(card).toContain(">Member</h2>");
+    expect(card).toContain(">@ENHE_" + plan.name + "</span>");
+    expect(card).toContain(">在线</span>");
+    expect(html).not.toContain("enhe-profile-membership-mark");
+  });
+
+  it("keeps the ordinary profile for nonmembers and members whose access has expired", async () => {
+    const ordinary = await render("zh");
+    expect(ordinary).toContain(">个人资料</h2>");
+    expect(ordinary).not.toContain('class="enhe-member-profile"');
+
+    mocks.memberships.mockResolvedValue([{
+      planId: membershipPlans[0].id, status: "active", startTime: new Date(Date.now() - 120_000),
+      endTime: new Date(Date.now() - 60_000), isLifetime: false
+    }]);
+    const expired = await render("zh");
+    expect(expired).toContain(">个人资料</h2>");
+    expect(expired).not.toContain('class="enhe-member-profile"');
+  });
+});
 
 describe("account center product access and navigation", () => {
   it("includes purchased AI Skills and provides shortcuts to existing account sections", async () => {
