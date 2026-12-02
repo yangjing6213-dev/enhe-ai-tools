@@ -404,7 +404,7 @@ export function RichTextEditor({ name, locale, id, ariaLabel, defaultValue, valu
         data-placeholder={placeholder}
         data-empty={!storedValue.trim()}
         data-testid="rich-text-visual-editor"
-        className={`rich-text-editor__surface rich-text-content ${className ?? "min-h-48 w-full rounded-xl border border-[var(--enhe-border,#d8d8d8)] bg-white p-3 text-[var(--enhe-text,#080808)]"}`}
+        className={`rich-text-editor__surface rich-text-content ${className ?? "min-h-48 w-full rounded-xl border border-[var(--enhe-border,#d8d8d8)] bg-background p-3 text-[var(--enhe-text,#080808)]"}`}
         style={{ minHeight: `${Math.max(4, rows) * 1.5}rem` }}
         dangerouslySetInnerHTML={initialMarkup.current}
         onInput={publishValue}

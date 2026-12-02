@@ -645,6 +645,27 @@ select option:disabled {
   box-shadow: 0 0 0 3px rgba(65, 197, 219, 0.16);
 }
 
+@media (any-pointer: fine) {
+  :root {
+    --text-input-cursor: url("/images/text-input-cursor.png") 8 12, text;
+  }
+
+  :where(
+    input:not([type]),
+    input:is([type="text"], [type="search"], [type="email"], [type="url"], [type="tel"], [type="password"]),
+    textarea,
+    [contenteditable]
+  ):read-write {
+    cursor: var(--text-input-cursor);
+  }
+}
+
+@media (forced-colors: active) {
+  :root {
+    --text-input-cursor: text;
+  }
+}
+
 .tutorials-page,
 .tutorials-page * {
   min-width: 0;

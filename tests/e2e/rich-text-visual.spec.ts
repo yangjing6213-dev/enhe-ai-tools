@@ -69,6 +69,33 @@ for (const route of ["/admin/software/local-visual-tool", "/admin/forum/local-vi
   }
 }
 
+test("keeps text entry visible when hovering and typing", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/forum/new", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  const cursorImage = await page.request.get("/images/text-input-cursor.png");
+  expect(cursorImage.ok()).toBe(true);
+  expect(cursorImage.headers()["content-type"]).toContain("image/png");
+  const title = page.locator('input[name="title"]');
+  const content = page.locator(".rich-text-editor__surface");
+  for (const field of [title, content]) {
+    await field.hover();
+    await expect(field).toHaveCSS("cursor", /\/images\/text-input-cursor\.png/);
+  }
+
+  await content.fill("输入颜色核对");
+  const colors = await title.evaluate(node => {
+    const style = getComputedStyle(node);
+    return { background: style.backgroundColor, text: style.color, caret: style.caretColor };
+  });
+  await expect(content).toHaveCSS("background-color", colors.background);
+  await expect(content).toHaveCSS("color", colors.text);
+  await expect(content).toHaveCSS("caret-color", colors.caret);
+
+  await page.emulateMedia({ forcedColors: "active" });
+  await expect(content).toHaveCSS("cursor", "text");
+});
+
 test("formats selected product text visually and saves the actual combined formatting", async ({ page }) => {
   await page.goto("/admin/software/local-visual-tool", { waitUntil: "networkidle" });
   const surface = page.locator(".rich-text-editor__surface");

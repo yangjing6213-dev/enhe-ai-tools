@@ -371,7 +371,6 @@
   overflow-wrap: anywhere;
   white-space: pre-wrap;
   font-weight: 400;
-  cursor: text;
 }
 .rich-text-editor__surface:focus-visible { outline: 2px solid var(--enhe-action, #0462c2); outline-offset: 3px; }
 .rich-text-editor__surface[aria-invalid="true"] { border-color: #b42318; }
