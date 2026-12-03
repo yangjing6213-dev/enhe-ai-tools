@@ -355,6 +355,36 @@ export function RichTextEditor({ name, locale, id, ariaLabel, defaultValue, valu
   const actionButtonClass = `${buttonBaseClass} bg-white text-[var(--enhe-text,#080808)] rich-text-editor__action`;
   return (
     <div className="rich-text-editor grid min-w-0 gap-2" aria-busy={uploading} data-no-card-glow>
+      {uploadError && <p role="alert">{uploadError}</p>}
+      {validationError && <p id={errorId} role="alert">{validationError}</p>}
+      <div
+        ref={surfaceRef}
+        id={id}
+        role="textbox"
+        aria-label={ariaLabel ?? (english ? "Content" : "内容")}
+        aria-multiline="true"
+        aria-required={required}
+        aria-invalid={validationError ? true : undefined}
+        aria-describedby={validationError ? errorId : undefined}
+        contentEditable
+        suppressContentEditableWarning
+        data-emoji-picker={emojiPicker ? "on" : undefined}
+        data-placeholder={placeholder}
+        data-empty={!storedValue.trim()}
+        data-testid="rich-text-visual-editor"
+        className={`rich-text-editor__surface rich-text-content ${className ?? "min-h-48 w-full rounded-xl border border-[var(--enhe-border,#d8d8d8)] bg-background p-3 text-[var(--enhe-text,#080808)]"}`}
+        style={{ minHeight: `${Math.max(4, rows) * 1.5}rem` }}
+        dangerouslySetInnerHTML={initialMarkup.current}
+        onInput={publishValue}
+        onCompositionEnd={publishValue}
+        onKeyUp={rememberSelection}
+        onMouseUp={rememberSelection}
+        onFocus={rememberSelection}
+        onClick={(event) => { if ((event.target as HTMLElement).closest("a")) event.preventDefault(); }}
+        onPaste={(event) => { event.preventDefault(); insertRichText(event.clipboardData.getData("text/plain")); }}
+        onDragOver={(event) => event.preventDefault()}
+        onDrop={(event) => { event.preventDefault(); const text = event.dataTransfer.getData("text/plain"); if (text) insertRichText(text); }}
+      />
       <div className="rich-text-editor__toolbar flex flex-wrap items-center gap-2" role="toolbar" aria-label={english ? "Text formatting" : "文字格式工具"}>
         <button type="button" className={actionButtonClass} aria-pressed={boldActive} onMouseDown={keepSelection} onClick={() => applyCommand("bold")}>{english ? "Bold" : "加粗"}</button>
         <label className="flex items-center gap-1 text-sm text-[var(--enhe-text,#080808)]">
@@ -387,36 +417,6 @@ export function RichTextEditor({ name, locale, id, ariaLabel, defaultValue, valu
             }} />
         </label>}
       </div>
-      {uploadError && <p role="alert">{uploadError}</p>}
-      {validationError && <p id={errorId} role="alert">{validationError}</p>}
-      <div
-        ref={surfaceRef}
-        id={id}
-        role="textbox"
-        aria-label={ariaLabel ?? (english ? "Content" : "内容")}
-        aria-multiline="true"
-        aria-required={required}
-        aria-invalid={validationError ? true : undefined}
-        aria-describedby={validationError ? errorId : undefined}
-        contentEditable
-        suppressContentEditableWarning
-        data-emoji-picker={emojiPicker ? "on" : undefined}
-        data-placeholder={placeholder}
-        data-empty={!storedValue.trim()}
-        data-testid="rich-text-visual-editor"
-        className={`rich-text-editor__surface rich-text-content ${className ?? "min-h-48 w-full rounded-xl border border-[var(--enhe-border,#d8d8d8)] bg-background p-3 text-[var(--enhe-text,#080808)]"}`}
-        style={{ minHeight: `${Math.max(4, rows) * 1.5}rem` }}
-        dangerouslySetInnerHTML={initialMarkup.current}
-        onInput={publishValue}
-        onCompositionEnd={publishValue}
-        onKeyUp={rememberSelection}
-        onMouseUp={rememberSelection}
-        onFocus={rememberSelection}
-        onClick={(event) => { if ((event.target as HTMLElement).closest("a")) event.preventDefault(); }}
-        onPaste={(event) => { event.preventDefault(); insertRichText(event.clipboardData.getData("text/plain")); }}
-        onDragOver={(event) => event.preventDefault()}
-        onDrop={(event) => { event.preventDefault(); const text = event.dataTransfer.getData("text/plain"); if (text) insertRichText(text); }}
-      />
       <textarea
         ref={textareaRef}
         name={name}

@@ -31,7 +31,7 @@ async function selectText(surface: Locator, start: number, end: number) {
 
 for (const route of ["/admin/software/local-visual-tool", "/admin/forum/local-visual-forum-post/edit", "/forum/new"]) {
   for (const width of [390, 1440]) {
-    test(`editor controls stay still while formatting remains usable on ${route} at ${width}px`, async ({ page }) => {
+    test(`editor controls sit below the content and stay still during formatting on ${route} at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.emulateMedia({ reducedMotion: "no-preference" });
       await page.goto(route, { waitUntil: "networkidle" });
@@ -45,6 +45,10 @@ for (const route of ["/admin/software/local-visual-tool", "/admin/forum/local-vi
       await surface.scrollIntoViewIfNeeded();
       const bounds = await surface.boundingBox();
       if (!bounds) throw new Error("The visible editor has no bounds.");
+      const toolbar = editor.getByRole("toolbar", { name: "文字格式工具" });
+      await expect(toolbar).toBeVisible();
+      const toolbarBounds = await toolbar.boundingBox();
+      expect(toolbarBounds?.y, "The formatting toolbar starts below the editing area").toBeGreaterThanOrEqual(bounds.y + bounds.height);
       await page.mouse.move(bounds.x + 8, bounds.y + 8);
       await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
       await expect(page.locator(".enhe-edge-effect")).toHaveCount(0);
