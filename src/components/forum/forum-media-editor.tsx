@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import HoldButton from "@/components/hold-button";
 import { insertTextAtSelection } from "@/components/rich-text-editor";
-import { getForumImageMaxBytes, forumVideoMaxBytes } from "@/lib/forum-media-limits";
+import { getForumImageMaxBytes, getForumImageMaxCount, forumVideoMaxBytes } from "@/lib/forum-media-limits";
 
 type MediaItem = { key: string; name: string; kind: "image" | "video"; status: "uploading" | "ready" | "error" | "removing"; progress: number; id?: string; url?: string; error?: string; existing?: boolean };
 type UploadResponse = { id?: string; type?: "image" | "video"; url?: string; mimeType?: string; code?: string };
@@ -35,14 +35,15 @@ export function ForumMediaEditor({ locale, allowVideo, allowCover = false, surfa
   const requests = useRef(new Map<string, XMLHttpRequest>());
   const latestItems = useRef<MediaItem[]>(items);
   const blocked = Boolean(error) || items.some((item) => item.status !== "ready");
+  const imageLimit = getForumImageMaxCount(surface);
   const text = locale === "zh" ? {
     image: "添加图片", video: "添加视频", insert: "插入正文", cover: "设为封面", coverSelected: "当前封面", remove: "移除", dismiss: "清除提示", uploading: "正在上传", removing: "正在移除", uploaded: "上传完成", finish: "请等待附件上传完成，或移除失败的附件后再提交。",
-    hint: surface === "post" ? allowVideo ? "最多 10 张图片，每张 10MB；1 个 MP4/WebM 视频，最多 100MB。话题发布后，媒体会公开展示。" : "最多添加 10 张图片，每张 10MB；已有视频可保留或移除。" : "最多 4 张图片，每张 8MB。回复发布后，图片会公开展示。",
-    count: surface === "post" ? allowVideo ? "最多添加 10 张图片和 1 个视频。" : "话题最多保留 10 张图片。" : "回复最多添加 4 张图片。", invalid: "请选择 JPG、PNG、WebP、GIF 图片或支持的视频。", size: "文件太大，请压缩后再上传。", login: "登录已过期，请重新登录后上传。", limit: "上传次数较多，请稍后再试。", failed: "上传失败，请移除后重试。", removeFailed: "移除失败，请稍后重试。",
+    hint: surface === "post" ? allowVideo ? `最多 ${imageLimit} 张图片，每张 10MB；1 个 MP4/WebM 视频，最多 100MB。话题发布后，媒体会公开展示。` : `最多添加 ${imageLimit} 张图片，每张 10MB；已有视频可保留或移除。` : `最多 ${imageLimit} 张图片，每张 8MB。回复发布后，图片会公开展示。`,
+    count: surface === "post" ? allowVideo ? `最多添加 ${imageLimit} 张图片和 1 个视频。` : `话题最多保留 ${imageLimit} 张图片。` : `回复最多添加 ${imageLimit} 张图片。`, invalid: "请选择 JPG、PNG、WebP、GIF 图片或支持的视频。", size: "文件太大，请压缩后再上传。", login: "登录已过期，请重新登录后上传。", limit: "上传次数较多，请稍后再试。", failed: "上传失败，请移除后重试。", removeFailed: "移除失败，请稍后重试。",
   } : {
     image: "Add images", video: "Add video", insert: "Insert in text", cover: "Set as cover", coverSelected: "Current cover", remove: "Remove", dismiss: "Dismiss", uploading: "Uploading", removing: "Removing", uploaded: "Uploaded", finish: "Wait for uploads to finish or remove failed attachments before submitting.",
-    hint: surface === "post" ? allowVideo ? "Up to 10 images, 10MB each, and 1 MP4/WebM video up to 100MB. Media is public with your post." : "Up to 10 images, 10MB each. Existing videos can be kept or removed." : "Up to 4 images, 8MB each. Images are public with your reply.",
-    count: surface === "post" ? allowVideo ? "You can add up to 10 images and 1 video." : "A topic can keep up to 10 images." : "Replies can contain up to 4 images.", invalid: "Choose JPG, PNG, WebP, GIF images or a supported video.", size: "The file is too large. Compress it before uploading.", login: "Your session expired. Sign in again to upload.", limit: "Too many uploads. Try again later.", failed: "Upload failed. Remove the file and try again.", removeFailed: "Could not remove this file. Try again later.",
+    hint: surface === "post" ? allowVideo ? `Up to ${imageLimit} images, 10MB each, and 1 MP4/WebM video up to 100MB. Media is public with your post.` : `Up to ${imageLimit} images, 10MB each. Existing videos can be kept or removed.` : `Up to ${imageLimit} images, 8MB each. Images are public with your reply.`,
+    count: surface === "post" ? allowVideo ? `You can add up to ${imageLimit} images and 1 video.` : `A topic can keep up to ${imageLimit} images.` : `Replies can contain up to ${imageLimit} images.`, invalid: "Choose JPG, PNG, WebP, GIF images or a supported video.", size: "The file is too large. Compress it before uploading.", login: "Your session expired. Sign in again to upload.", limit: "Too many uploads. Try again later.", failed: "Upload failed. Remove the file and try again.", removeFailed: "Could not remove this file. Try again later.",
   };
 
   function updateItems(update: (current: MediaItem[]) => MediaItem[]) {
@@ -103,7 +104,7 @@ export function ForumMediaEditor({ locale, allowVideo, allowCover = false, surfa
     setError("");
     const chosen = Array.from(files);
     const sameKind = latestItems.current.filter((item) => item.kind === kind).length;
-    const maximum = kind === "image" ? surface === "post" ? 10 : 4 : allowVideo && surface === "post" ? 1 : 0;
+    const maximum = kind === "image" ? imageLimit : allowVideo && surface === "post" ? 1 : 0;
     if (sameKind + chosen.length > maximum) { setError(text.count); return; }
     if (chosen.some((file) => file.size <= 0 || file.size > (kind === "image" ? getForumImageMaxBytes(surface) : forumVideoMaxBytes))) { setError(text.size); return; }
     if (chosen.some((file) => !(kind === "image" ? ["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type) : ["video/mp4", "video/webm"].includes(file.type)))) { setError(text.invalid); return; }

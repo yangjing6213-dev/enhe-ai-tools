@@ -8,6 +8,7 @@ import { writeAdminAuditLog } from "@/lib/admin-audit";
 import { buildLocalePath } from "@/lib/seo";
 import { forumPostInputSchema } from "@/lib/forum-rules";
 import { assertForumAttachmentSelection, forumAttachmentLifetimeMs, readForumAttachmentIds } from "@/lib/forum-media";
+import { getForumImageMaxCount } from "@/lib/forum-media-limits";
 import { deleteForumMediaStoredFile } from "@/lib/forum-media-storage";
 
 function text(formData: FormData, key: string) {
@@ -107,7 +108,7 @@ export async function updateForumPostAction(formData: FormData) {
   if (manageAttachments && selectedAttachments.some((attachment) => !attachment)) throw new Error("FORUM_INVALID_ATTACHMENTS");
   const imageCount = selectedAttachments.filter((attachment) => attachment?.kind === "image").length;
   const videoCount = selectedAttachments.filter((attachment) => attachment?.kind === "video").length;
-  if (manageAttachments && (imageCount > 10 || videoCount > 1 || selectedAttachments.some((attachment) => attachment?.kind !== "image" && attachment?.kind !== "video"))) {
+  if (manageAttachments && (imageCount > getForumImageMaxCount("post") || videoCount > 1 || selectedAttachments.some((attachment) => attachment?.kind !== "image" && attachment?.kind !== "video"))) {
     throw new Error("FORUM_INVALID_ATTACHMENTS");
   }
   if (manageAttachments && coverAttachmentId && selectedAttachments.find((attachment) => attachment?.id === coverAttachmentId)?.kind !== "image") {

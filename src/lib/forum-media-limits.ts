@@ -7,6 +7,10 @@ export const forumMediaUploadMax = 40;
 export const forumMediaPendingMax = 50;
 export type ForumMediaSurface = "post" | "reply";
 
+export function getForumImageMaxCount(surface: ForumMediaSurface) {
+  return surface === "post" ? 20 : 4;
+}
+
 export function getForumImageMaxBytes(surface: ForumMediaSurface) {
   return surface === "post" ? forumPostImageMaxBytes : forumImageMaxBytes;
 }

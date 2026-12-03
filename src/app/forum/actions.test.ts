@@ -129,17 +129,26 @@ describe("forum member actions", () => {
     expect(mocks.postCreate).not.toHaveBeenCalled();
   });
 
-  it("claims validated post uploads atomically and publishes the post immediately", async () => {
-    const data = form({ category: "showcase", title: "我的作品", content: "作品说明" });
-    data.append("attachmentIds", "attachment-1");
-    mocks.attachmentFindMany.mockResolvedValue([{ id: "attachment-1", authorId: "user-1", kind: "image", fileSize: 1024, postId: null, replyId: null, discardedAt: null, createdAt: new Date() }]);
+  it("publishes a long topic with twenty images and a video in one transaction", async () => {
+    const content = "这是一段用于验证完整保存的长正文。".repeat(1000);
+    const data = form({ category: "showcase", title: "我的作品", content });
+    const images = Array.from({ length: 20 }, (_, index) => ({ id: `image-${index}`, kind: "image" }));
+    const attachments = [...images, { id: "video-1", kind: "video" }].map((media) => ({
+      ...media, authorId: "user-1", fileSize: 1024, postId: null, replyId: null, discardedAt: null, createdAt: new Date(),
+    }));
+    const ids = attachments.map(({ id }) => id);
+    for (const id of ids) data.append("attachmentIds", id);
+    mocks.attachmentFindMany.mockResolvedValue(attachments);
+    mocks.attachmentUpdateMany.mockResolvedValue({ count: 21 });
+
     await createForumPostAction(data);
+
     expect(mocks.transaction).toHaveBeenCalled();
     expect(mocks.attachmentUpdateMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({ authorId: "user-1", postId: null, replyId: null, discardedAt: null, id: { in: ["attachment-1"] } }),
+      where: expect.objectContaining({ authorId: "user-1", postId: null, replyId: null, discardedAt: null, id: { in: ids } }),
       data: { postId: "post-1" },
     }));
-    expect(mocks.postCreate).toHaveBeenCalledWith({ data: expect.objectContaining({ status: "approved" }) });
+    expect(mocks.postCreate).toHaveBeenCalledWith({ data: expect.objectContaining({ status: "approved", content }) });
   });
 
   it("stores an uploaded image as the topic cover", async () => {

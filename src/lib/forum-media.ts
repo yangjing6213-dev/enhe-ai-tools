@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { extname } from "node:path";
 import sharp from "sharp";
 
-import { forumAttachmentLifetimeMs, getForumImageMaxBytes, forumVideoMaxBytes, type ForumMediaSurface } from "@/lib/forum-media-limits";
+import { forumAttachmentLifetimeMs, getForumImageMaxBytes, getForumImageMaxCount, forumVideoMaxBytes, type ForumMediaSurface } from "@/lib/forum-media-limits";
 export { forumAttachmentLifetimeMs, forumImageMaxBytes, forumPostImageMaxBytes, forumVideoMaxBytes, getForumImageMaxBytes, forumMediaUploadWindowMs, forumMediaUploadMax, forumMediaPendingMax, type ForumMediaSurface } from "@/lib/forum-media-limits";
 
 type AttachmentSelection = { id: string; authorId: string; kind: string; fileSize: number; postId: string | null; replyId: string | null; discardedAt: Date | null; createdAt: Date };
@@ -31,7 +31,8 @@ export function isForumMediaSameOriginRequest(request: Request) {
 
 export function readForumAttachmentIds(formData: FormData, surface: ForumMediaSurface) {
   const entries = formData.getAll("attachmentIds");
-  if (entries.length > (surface === "post" ? 11 : 4) || entries.some((id) => typeof id !== "string" || !/^[a-zA-Z0-9_-]{1,100}$/.test(id))) throw new Error("FORUM_INVALID_ATTACHMENTS");
+  const maximum = getForumImageMaxCount(surface) + (surface === "post" ? 1 : 0);
+  if (entries.length > maximum || entries.some((id) => typeof id !== "string" || !/^[a-zA-Z0-9_-]{1,100}$/.test(id))) throw new Error("FORUM_INVALID_ATTACHMENTS");
   const ids = entries as string[];
   if (new Set(ids).size !== ids.length) throw new Error("FORUM_INVALID_ATTACHMENTS");
   return ids;
@@ -49,7 +50,7 @@ export function assertForumAttachmentSelection(ids: string[], attachments: Attac
     else if (item.kind === "video" && item.fileSize <= forumVideoMaxBytes) videos += 1;
     else invalid();
   }
-  if (images > (surface === "post" ? 10 : 4) || videos > (surface === "post" ? 1 : 0)) invalid();
+  if (images > getForumImageMaxCount(surface) || videos > (surface === "post" ? 1 : 0)) invalid();
 }
 
 export function isForumAttachmentPublic(item: AttachmentAccess) {

@@ -160,7 +160,7 @@ describe("forum moderation actions", () => {
     }));
   });
 
-  it("updates the selected topic cover from the retained image attachments", async () => {
+  it("updates a topic cover while retaining all twenty attached images", async () => {
     const updateTopic = (forumActions as Record<string, unknown>).updateForumPostAction as ((data: FormData) => Promise<void>) | undefined;
     expect(updateTopic).toBeTypeOf("function");
     if (!updateTopic) return;
@@ -168,14 +168,12 @@ describe("forum moderation actions", () => {
     const createdAt = new Date();
     mocks.postFindUnique.mockResolvedValueOnce({
       id: "post-1", category: "workflow", title: "旧标题", content: "旧正文", coverAttachmentId: "image-1",
-      attachments: [
-        { id: "image-1", kind: "image", fileSize: 2048, filePath: "forum-media/image-1.webp", authorId: "admin-1", postId: "post-1", replyId: null, discardedAt: null, createdAt },
-        { id: "image-2", kind: "image", fileSize: 2048, filePath: "forum-media/image-2.webp", authorId: "admin-1", postId: "post-1", replyId: null, discardedAt: null, createdAt },
-      ],
+      attachments: Array.from({ length: 20 }, (_, index) => ({
+        id: `image-${index + 1}`, kind: "image", fileSize: 2048, filePath: `forum-media/image-${index + 1}.webp`, authorId: "admin-1", postId: "post-1", replyId: null, discardedAt: null, createdAt,
+      })),
     });
     const data = form({ id: "post-1", category: "workflow", title: "新标题", content: "新正文", manageAttachments: "true", coverAttachmentId: "image-2" });
-    data.append("attachmentIds", "image-1");
-    data.append("attachmentIds", "image-2");
+    for (let index = 1; index <= 20; index += 1) data.append("attachmentIds", `image-${index}`);
 
     await updateTopic(data);
 

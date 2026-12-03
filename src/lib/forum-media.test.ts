@@ -49,19 +49,21 @@ describe("forum media boundaries", () => {
     }
     expect(() => assertForumAttachmentSelection(["a-1", "a-1"], [attachment], "u-1", "post")).toThrow();
     expect(() => assertForumAttachmentSelection(["a-1"], [{ ...attachment, kind: "video" }], "u-1", "reply")).toThrow();
-    const topicImages = Array.from({ length: 10 }, (_, index) => ({ ...attachment, id: `a-${index}`, fileSize: forumPostImageMaxBytes }));
-    expect(() => assertForumAttachmentSelection(topicImages.map((item) => item.id), topicImages, "u-1", "post")).not.toThrow();
-    expect(() => assertForumAttachmentSelection(topicImages.map((item) => item.id), topicImages, "u-1", "reply")).toThrow("FORUM_INVALID_ATTACHMENTS");
-    expect(() => assertForumAttachmentSelection([...topicImages.map((item) => item.id), "a-10"], [...topicImages, { ...attachment, id: "a-10" }], "u-1", "post")).toThrow("FORUM_INVALID_ATTACHMENTS");
+    const topicImages = Array.from({ length: 20 }, (_, index) => ({ ...attachment, id: `a-${index}`, fileSize: forumPostImageMaxBytes }));
+    const imageIds = topicImages.map((item) => item.id);
+    const video = { ...attachment, id: "video-1", kind: "video" };
+    expect(() => assertForumAttachmentSelection([...imageIds, video.id], [...topicImages, video], "u-1", "post")).not.toThrow();
+    expect(() => assertForumAttachmentSelection(imageIds, topicImages, "u-1", "reply")).toThrow("FORUM_INVALID_ATTACHMENTS");
+    expect(() => assertForumAttachmentSelection([...imageIds, "a-20"], [...topicImages, { ...attachment, id: "a-20" }], "u-1", "post")).toThrow("FORUM_INVALID_ATTACHMENTS");
   });
 
-  it("accepts up to ten attachment IDs for topics and four for replies", () => {
+  it("accepts twenty image IDs and one video ID for topics and four images for replies", () => {
     const topicForm = new FormData();
-    for (let index = 0; index < 10; index += 1) topicForm.append("attachmentIds", `image-${index}`);
-    expect(readForumAttachmentIds(topicForm, "post")).toHaveLength(10);
+    for (let index = 0; index < 20; index += 1) topicForm.append("attachmentIds", `image-${index}`);
+    expect(readForumAttachmentIds(topicForm, "post")).toHaveLength(20);
     topicForm.append("attachmentIds", "video-1");
-    expect(readForumAttachmentIds(topicForm, "post")).toHaveLength(11);
-    topicForm.append("attachmentIds", "image-10");
+    expect(readForumAttachmentIds(topicForm, "post")).toHaveLength(21);
+    topicForm.append("attachmentIds", "image-20");
     expect(() => readForumAttachmentIds(topicForm, "post")).toThrow("FORUM_INVALID_ATTACHMENTS");
 
     const replyForm = new FormData();
