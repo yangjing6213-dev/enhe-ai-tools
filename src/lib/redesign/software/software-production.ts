@@ -302,7 +302,8 @@ function isVisibleInLocale(
   row: PublicSoftwareCatalogRow,
   locale: RedesignLocale,
 ) {
-  if (locale === "en") return shouldIndexEnglishToolPage(row);
+  // The model catalog includes published models even when the English detail is not indexable.
+  if (locale === "en" && row.type !== "ai_model") return shouldIndexEnglishToolPage(row);
 
   return Boolean(
     row.name.trim() &&

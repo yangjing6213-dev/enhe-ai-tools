@@ -195,6 +195,22 @@ describe("production software catalog adapter", () => {
     expect(buildSoftwareCatalogPage({ rows: buildRows(2), locale: "zh", page: 1, catalogType: "ai_model" })?.items).toEqual([]);
   });
 
+  it("includes published local models with Chinese-only copy in the English catalog", () => {
+    const rows = buildRows(6).map((row, index) => ({
+      ...row,
+      type: "ai_model" as const,
+      englishName: index === 0 ? row.englishName : null,
+      shortDescription: index === 0 ? row.shortDescription : "适用于本地部署。",
+      content: index === 0 ? row.content : "安装和配置步骤。",
+    }));
+    const zh = buildSoftwareCatalogPage({ rows, locale: "zh", page: 1, catalogType: "ai_model" });
+    const en = buildSoftwareCatalogPage({ rows, locale: "en", page: 1, catalogType: "ai_model" });
+
+    expect(en?.total).toBe(6);
+    expect(en?.items.map(({ id }) => id)).toEqual(zh?.items.map(({ id }) => id));
+    expect(en?.items.map(({ detailHref }) => detailHref)).toContain("/en/ai-models/tool-6");
+  });
+
   it("exposes real card metadata and omits missing metrics", () => {
     const rows = buildRows(2);
     const page = buildSoftwareCatalogPage({ rows: [{ ...rows[1], downloadCount: 7, usageCount: 2 }], locale: "zh", page: 1 });
