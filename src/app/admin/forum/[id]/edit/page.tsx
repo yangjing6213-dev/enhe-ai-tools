@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { AdminContentShell, AdminSection } from "@/app/admin/admin-ui";
 import { updateForumPostAction } from "@/app/admin/forum/actions";
+import { ForumVipField } from "@/components/forum/forum-ui";
+import { requireAdmin } from "@/lib/auth";
 import { ForumMediaEditor } from "@/components/forum/forum-media-editor";
 import { RichTextEditor } from "@/components/rich-text-editor";
 import { prisma } from "@/lib/db";
@@ -17,6 +19,7 @@ export default async function AdminForumTopicEditPage({
   params: Promise<{ id: string }>;
   searchParams?: Promise<Record<string, string | undefined>>;
 }) {
+  await requireAdmin();
   const [{ id }, locale, query] = await Promise.all([
     params,
     getCurrentLocale(),
@@ -29,6 +32,7 @@ export default async function AdminForumTopicEditPage({
       category: true,
       title: true,
       content: true,
+      isMemberOnly: true,
       coverAttachmentId: true,
       attachments: { select: mediaSelect, orderBy: { createdAt: "asc" } },
     },
@@ -61,6 +65,7 @@ export default async function AdminForumTopicEditPage({
           <span>{en ? "Title" : "标题"}</span>
           <input name="title" required minLength={2} maxLength={120} defaultValue={post.title} />
         </label>
+        <ForumVipField locale={locale} checked={post.isMemberOnly} />
         <label htmlFor="forum-admin-post-content">{en ? "Content" : "内容"}</label>
         <RichTextEditor id="forum-admin-post-content" ariaLabel={en ? "Content" : "内容"} name="content" locale={locale} defaultValue={post.content} initialAttachments={post.attachments} required minLength={2} />
         <section className="forum-admin-edit-media" aria-label={en ? "Topic images and attachments" : "话题图片和附件"}>

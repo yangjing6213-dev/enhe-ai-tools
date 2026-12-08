@@ -42,7 +42,7 @@ describe("forum route metadata", () => {
     const metadata: Metadata = await route.generateMetadata({ params: Promise.resolve({ postId: "public-post" }) });
     expect(findFirst).toHaveBeenCalledWith({
       where: { id: "public-post", status: "approved" },
-      select: { title: true, content: true },
+      select: { title: true, content: true, isMemberOnly: true },
     });
     expect(metadata.title).toContain("AI 工作流实践");
     expect(metadata.description).toBe("我们用 AI 整理文档， 分享流程与使用经验。");
@@ -50,6 +50,14 @@ describe("forum route metadata", () => {
     expect(metadata.alternates?.languages).not.toHaveProperty("en-US");
     expect(metadata.openGraph).toMatchObject({ locale: "zh_CN", url: "https://www.enhe-tech.com.cn/forum/public-post" });
     expect(metadata.robots).toEqual({ index, follow: true });
+  });
+
+  it("keeps a members-only topic out of public metadata", async () => {
+    findFirst.mockResolvedValue({ title: "Restricted heading", content: "Restricted body", isMemberOnly: true });
+    const { generateMetadata } = await import("@/app/en/forum/[postId]/page");
+    const metadata = await generateMetadata({ params: Promise.resolve({ postId: "vip-topic" }) });
+    expect(metadata.robots).toEqual({ index: false, follow: true });
+    expect(JSON.stringify(metadata)).not.toMatch(/Restricted heading|Restricted body/);
   });
 
   it("does not expose or index an unavailable post", async () => {

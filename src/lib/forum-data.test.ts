@@ -4,10 +4,12 @@ const mocks = vi.hoisted(() => ({
   postFindMany: vi.fn(),
   postFindFirst: vi.fn(),
   replyFindMany: vi.fn(),
+  userHasVip: vi.fn(async (id?: string) => id === "member"),
   resolveAvatar: vi.fn(async (value?: string | null) => value ?? null),
 }));
 
 vi.mock("@/lib/db", () => ({ prisma: { forumPost: { findMany: mocks.postFindMany, findFirst: mocks.postFindFirst }, forumReply: { findMany: mocks.replyFindMany } } }));
+vi.mock("@/lib/membership", () => ({ userHasVip: mocks.userHasVip }));
 vi.mock("@/lib/user-avatar", () => ({ resolveUserAvatarSrc: mocks.resolveAvatar }));
 vi.mock("@/lib/default-avatar", () => ({ getDefaultAvatar: vi.fn(() => "/avatar.webp") }));
 
@@ -65,10 +67,40 @@ describe("forum reply tree", () => {
     expect(mocks.replyFindMany).not.toHaveBeenCalled();
   });
 
+  it("returns only a locked card and a locked detail for viewers without active VIP", async () => {
+    const vipTopic = {
+      id: "vip-topic",
+      isMemberOnly: true,
+      title: "Private title",
+      content: "Private text",
+      author: { id: "author", nickname: "Private author", avatar: null },
+      attachments: [{ id: "private-media" }],
+      likes: [],
+    };
+    mocks.postFindMany.mockResolvedValue([vipTopic]);
+    mocks.postFindFirst.mockResolvedValue(vipTopic);
+
+    expect(await getForumPosts(undefined, "en")).toEqual([{ id: "vip-topic", locked: true }]);
+    expect(await getForumPost("vip-topic", "zh", "expired-member")).toEqual({ id: "vip-topic", locked: true });
+    expect(mocks.replyFindMany).not.toHaveBeenCalled();
+  });
+
+  it("returns the topic and replies for an active VIP", async () => {
+    const author = { id: "author", nickname: "会员", avatar: null };
+    mocks.postFindFirst.mockResolvedValue({ id: "vip-topic", isMemberOnly: true, content: "VIP 内容", author, likes: [] });
+    mocks.replyFindMany.mockResolvedValue([{ id: "reply", parentId: null, author, content: "VIP 回复", likes: [] }]);
+
+    expect(await getForumPost("vip-topic", "zh", "member")).toMatchObject({
+      locked: false,
+      content: "VIP 内容",
+      replies: [expect.objectContaining({ content: "VIP 回复" })],
+    });
+  });
+
   it("loads only the viewer's like state and attachment display metadata", async () => {
     mocks.postFindMany.mockResolvedValue([{ id: "post-1", author: { id: "author", nickname: "用户", avatar: null }, likes: [{ id: "like-1" }] }]);
     const posts = await getForumPosts(undefined, "zh", "viewer-1");
-    expect(posts[0].isLiked).toBe(true);
+    expect(posts[0]).toMatchObject({ locked: false, isLiked: true });
     expect(mocks.postFindMany).toHaveBeenCalledWith(expect.objectContaining({
       include: expect.objectContaining({
         likes: expect.objectContaining({ where: { userId: "viewer-1" }, select: { id: true } }),
@@ -85,8 +117,10 @@ describe("forum reply tree", () => {
       { id: "reply-2", parentId: "reply-1", author, content: "子回复", likes: [{ id: "like-2" }] },
     ]);
     const post = await getForumPost("post-1", "zh", "viewer-1");
-    expect(post?.replyCount).toBe(2);
-    expect(post?.replies[0].children[0].isLiked).toBe(true);
+    expect(post).toMatchObject({
+      locked: false, replyCount: 2,
+      replies: [expect.objectContaining({ children: [expect.objectContaining({ isLiked: true })] })],
+    });
     expect(mocks.replyFindMany).toHaveBeenCalledWith(expect.objectContaining({ where: { postId: "post-1", status: "approved" } }));
   });
 
@@ -99,9 +133,10 @@ describe("forum reply tree", () => {
     ]);
 
     const post = await getForumPost("post-1", "zh");
-    expect(post?.replyCount).toBe(1);
-    expect(post?.replies[0].content).toBe("");
-    expect(post?.replies[0].children[0].content).toBe("保留的后续回复");
+    expect(post).toMatchObject({
+      locked: false, replyCount: 1,
+      replies: [expect.objectContaining({ content: "", children: [expect.objectContaining({ content: "保留的后续回复" })] })],
+    });
     expect(mocks.replyFindMany).toHaveBeenCalledWith(expect.objectContaining({
       include: expect.objectContaining({ attachments: expect.objectContaining({ where: { discardedAt: null } }) }),
     }));
@@ -139,7 +174,7 @@ describe("forum reply tree", () => {
   it("does not load any member's bookmark state for an anonymous viewer", async () => {
     mocks.postFindMany.mockResolvedValue([{ id: "post-1", author: { id: "author", nickname: "用户", avatar: null }, likes: [], bookmarks: [], _count: { likes: 0, replies: 0, shares: 0, bookmarks: 0 } }]);
     const posts = await getForumPosts();
-    expect(posts[0].isBookmarked).toBe(false);
+    expect(posts[0]).toMatchObject({ locked: false, isBookmarked: false });
     expect(mocks.postFindMany).toHaveBeenCalledWith(expect.objectContaining({
       include: expect.objectContaining({ bookmarks: { where: { userId: "" }, select: { id: true }, take: 1 } }),
     }));

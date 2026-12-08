@@ -42,6 +42,19 @@ describe("forum public surfaces", () => {
     }
   });
 
+  it("preserves administrator moderation when a VIP topic is locked", () => {
+    const lockedPost = { id: "vip-topic", locked: true as const };
+    for (const isAdmin of [true, false]) {
+      const list = renderToStaticMarkup(<ForumIndexContent locale="zh" posts={[lockedPost]} isAuthenticated isAdmin={isAdmin} />);
+      const detail = renderToStaticMarkup(<ForumPostContent locale="zh" post={lockedPost} isAuthenticated isAdmin={isAdmin} replySubmitted={false} />);
+      for (const html of [list, detail]) {
+        expect(html).toContain("VIP 专享话题");
+        expect(html.includes('data-delete-kind="forum-post"')).toBe(isAdmin);
+        expect(html.includes('href="/admin/forum/vip-topic/edit"')).toBe(isAdmin);
+      }
+    }
+  });
+
   it("shows localized deletion feedback on the topic list", () => {
     const chinese = renderToStaticMarkup(<ForumIndexContent locale="zh" posts={[]} isAuthenticated isAdmin postDeleted />);
     expect(chinese).toContain("话题已删除，话题及回复不再公开显示。");

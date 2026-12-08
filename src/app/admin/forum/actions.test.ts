@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   currentLocale: vi.fn(),
   redirect: vi.fn(),
   revalidatePath: vi.fn(),
+  auditCreate: vi.fn(),
   audit: vi.fn(),
   postUpdate: vi.fn(),
   postFindUnique: vi.fn(),
@@ -22,7 +23,11 @@ vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("@/lib/auth", () => ({ requireAdmin: mocks.requireAdmin }));
 vi.mock("@/lib/i18n", () => ({ getCurrentLocale: mocks.currentLocale }));
-vi.mock("@/lib/admin-audit", () => ({ writeAdminAuditLog: mocks.audit }));
+vi.mock("@/lib/admin-audit", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/admin-audit")>(),
+  getAdminAuditRequestContext: async () => ({}),
+  writeAdminAuditLog: mocks.audit,
+}));
 vi.mock("@/lib/db", () => ({
   prisma: {
     forumPost: { update: mocks.postUpdate, findUnique: mocks.postFindUnique },
@@ -58,6 +63,7 @@ describe("forum moderation actions", () => {
     mocks.attachmentDeleteMany.mockResolvedValue({ count: 1 });
     mocks.deleteMediaFile.mockResolvedValue(true);
     mocks.transaction.mockImplementation((callback: (tx: unknown) => Promise<unknown>) => callback({
+      adminAuditLog: { create: mocks.auditCreate },
       forumPost: { update: mocks.postUpdate },
       forumAttachment: { updateMany: mocks.attachmentUpdateMany, deleteMany: mocks.attachmentDeleteMany },
     }));
@@ -98,13 +104,29 @@ describe("forum moderation actions", () => {
       where: { id: "post-1" },
       data: { category: "experience", title: "更新标题", content: "更新正文" },
     });
-    expect(mocks.audit).toHaveBeenCalledWith(expect.objectContaining({
+    expect(mocks.auditCreate).toHaveBeenCalledWith({ data: expect.objectContaining({
       adminId: "admin-1", action: "forum.post.edited", targetId: "post-1",
       metadata: { category: "experience", titleChanged: true, contentChanged: true },
-    }));
+    }) });
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/forum/post-1");
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/en/forum/post-1");
     expect(mocks.redirect).toHaveBeenCalledWith("/admin/forum/post-1/edit?saved=1");
+  });
+
+  it("allows administrators to enable or remove members-only visibility", async () => {
+    const fields = { id: "post-1", category: "experience", title: "更新标题", content: "更新正文" };
+    for (const isMemberOnly of [true, false]) {
+      mocks.postFindUnique.mockResolvedValueOnce({ ...fields, isMemberOnly: !isMemberOnly });
+      await forumActions.updateForumPostAction(form({ ...fields, isMemberOnly: String(isMemberOnly) }));
+      expect(mocks.postUpdate).toHaveBeenLastCalledWith({
+        where: { id: "post-1" },
+        data: expect.objectContaining({ isMemberOnly }),
+      });
+      expect(mocks.auditCreate).toHaveBeenLastCalledWith({ data: expect.objectContaining({
+        action: "forum.post.edited", metadata: expect.objectContaining({ isMemberOnly }),
+      }) });
+      expect(mocks.revalidatePath).toHaveBeenCalledWith("/sitemap.xml");
+    }
   });
 
   it("rejects invalid topic edits before writing", async () => {
@@ -181,9 +203,9 @@ describe("forum moderation actions", () => {
       where: { id: "post-1" },
       data: { category: "workflow", title: "新标题", content: "新正文", coverAttachmentId: "image-2" },
     });
-    expect(mocks.audit).toHaveBeenCalledWith(expect.objectContaining({
+    expect(mocks.auditCreate).toHaveBeenCalledWith({ data: expect.objectContaining({
       metadata: expect.objectContaining({ coverChanged: true }),
-    }));
+    }) });
   });
 
   it("rejects a video as the topic cover before writing", async () => {

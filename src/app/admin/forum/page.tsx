@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AdminContentShell, AdminSection } from "@/app/admin/admin-ui";
 import { moderateForumContentAction, resolveForumReportAction } from "@/app/admin/forum/actions";
+import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getForumCategoryLabel } from "@/lib/forum-rules";
 import { getCurrentLocale } from "@/lib/i18n";
@@ -10,13 +11,14 @@ import { EmojiText } from "@/components/emoji-text";
 const mediaSelect = { id: true, kind: true, mimeType: true, originalName: true } as const;
 
 export default async function AdminForumPage() {
+  await requireAdmin();
   const locale = await getCurrentLocale();
   const en = locale === "en";
   const [posts, replies, reports, topics] = await Promise.all([
     prisma.forumPost.findMany({ where: { status: "pending" }, include: { author: { select: { nickname: true } }, attachments: { select: mediaSelect, orderBy: { createdAt: "asc" } } }, orderBy: { createdAt: "asc" }, take: 50 }),
     prisma.forumReply.findMany({ where: { status: "pending" }, include: { author: { select: { nickname: true } }, post: { select: { id: true, title: true } }, attachments: { select: mediaSelect, orderBy: { createdAt: "asc" } } }, orderBy: { createdAt: "asc" }, take: 50 }),
     prisma.forumReport.findMany({ where: { status: "pending" }, include: { reporter: { select: { nickname: true } }, post: { select: { id: true, title: true } }, reply: { select: { id: true, content: true, postId: true } } }, orderBy: { createdAt: "asc" }, take: 50 }),
-    prisma.forumPost.findMany({ select: { id: true, title: true, category: true, status: true, createdAt: true, author: { select: { nickname: true } } }, orderBy: { createdAt: "desc" }, take: 100 }),
+    prisma.forumPost.findMany({ select: { id: true, title: true, category: true, status: true, isMemberOnly: true, createdAt: true, author: { select: { nickname: true } } }, orderBy: { createdAt: "desc" }, take: 100 }),
   ]);
   const title = en ? "Community forum review" : "共创AI论坛审核";
   const approve = en ? "Approve" : "通过";
@@ -34,6 +36,7 @@ export default async function AdminForumPage() {
           {topics.map((topic) => <article className="forum-admin-card forum-admin-topic-row" key={topic.id}>
             <div>
               <span className="forum-category-tag">{getForumCategoryLabel(topic.category, locale)}</span>
+              {topic.isMemberOnly ? <span className="forum-category-tag forum-vip-title-tag">VIP</span> : null}
               <h3><EmojiText text={topic.title} /></h3>
               <small>{statusLabel(topic.status)} · {topic.author.nickname || (en ? "Member" : "用户")} · {new Intl.DateTimeFormat(en ? "en" : "zh-CN", { dateStyle: "medium" }).format(topic.createdAt)}</small>
             </div>

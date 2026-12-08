@@ -8,6 +8,7 @@ import { requireUser } from "@/lib/auth";
 import { getCurrentLocale } from "@/lib/i18n";
 import { buildLocalePath } from "@/lib/seo";
 import { createAdminAuditCreateData, getAdminAuditRequestContext, writeAdminAuditLog } from "@/lib/admin-audit";
+import { canReadForumPost } from "@/lib/forum-data";
 import { assertForumAttachmentSelection, forumAttachmentLifetimeMs, readForumAttachmentIds } from "@/lib/forum-media";
 import { deleteForumMediaStoredFile } from "@/lib/forum-media-storage";
 import {
@@ -39,6 +40,8 @@ async function revalidateForum(postId?: string) {
 
 export async function createForumPostAction(formData: FormData) {
   const user = await requireUser();
+  const isMemberOnly = formData.getAll("isMemberOnly").includes("true");
+  if (isMemberOnly && user.role !== "admin") throw new Error("FORUM_VISIBILITY_FORBIDDEN");
   const locale = await getCurrentLocale();
   const parsed = forumPostInputSchema.safeParse({
     category: readText(formData, "category"),
@@ -57,21 +60,37 @@ export async function createForumPostAction(formData: FormData) {
   ]);
   if (!canCreateForumContent(posts + replies)) throw new Error("FORUM_SUBMISSION_LIMIT");
 
-  const data = { ...parsed.data, authorId: user.id, coverAttachmentId, status: "approved" as const };
-  if (attachmentIds.length) {
+  const data = { ...parsed.data, authorId: user.id, coverAttachmentId, isMemberOnly, status: "approved" as const };
+  if (attachmentIds.length || isMemberOnly) {
+    const auditContext = isMemberOnly ? await getAdminAuditRequestContext() : undefined;
     await prisma.$transaction(async (tx) => {
       const where = { id: { in: attachmentIds }, authorId: user.id, postId: null, replyId: null, discardedAt: null, createdAt: { gte: new Date(Date.now() - forumAttachmentLifetimeMs) } };
-      const attachments = await tx.forumAttachment.findMany({ where });
-      assertForumAttachmentSelection(attachmentIds, attachments, user.id, "post");
-      if (coverAttachmentId && attachments.find((attachment) => attachment.id === coverAttachmentId)?.kind !== "image") throw new Error("FORUM_INVALID_COVER_ATTACHMENT");
+      if (attachmentIds.length) {
+        const attachments = await tx.forumAttachment.findMany({ where });
+        assertForumAttachmentSelection(attachmentIds, attachments, user.id, "post");
+        if (coverAttachmentId && attachments.find((attachment) => attachment.id === coverAttachmentId)?.kind !== "image") throw new Error("FORUM_INVALID_COVER_ATTACHMENT");
+      }
       const post = await tx.forumPost.create({ data });
-      const claimed = await tx.forumAttachment.updateMany({ where, data: { postId: post.id } });
-      if (claimed.count !== attachmentIds.length) throw new Error("FORUM_INVALID_ATTACHMENTS");
+      if (attachmentIds.length) {
+        const claimed = await tx.forumAttachment.updateMany({ where, data: { postId: post.id } });
+        if (claimed.count !== attachmentIds.length) throw new Error("FORUM_INVALID_ATTACHMENTS");
+      }
+      if (isMemberOnly) {
+        await tx.adminAuditLog.create({ data: createAdminAuditCreateData({
+          adminId: user.id,
+          action: "forum.post.published",
+          targetType: "forum_post",
+          targetId: post.id,
+          summary: "Published a members-only forum topic.",
+          metadata: { isMemberOnly },
+        }, auditContext) });
+      }
     });
   } else {
     await prisma.forumPost.create({ data });
   }
   await revalidateForum();
+  if (isMemberOnly) revalidatePath("/admin/forum");
   redirect(`${buildLocalePath("/forum/new", locale)}?submitted=1`);
 }
 
@@ -85,8 +104,8 @@ export async function createForumReplyAction(formData: FormData) {
   if (!parsed.success) throw new Error("FORUM_INVALID_REPLY");
   const attachmentIds = readForumAttachmentIds(formData, "reply");
 
-  const post = await prisma.forumPost.findUnique({ where: { id: postId }, select: { status: true } });
-  if (post?.status !== "approved") throw new Error("FORUM_POST_NOT_AVAILABLE");
+  const post = await prisma.forumPost.findUnique({ where: { id: postId }, select: { status: true, isMemberOnly: true } });
+  if (post?.status !== "approved" || !await canReadForumPost(post, user.id)) throw new Error("FORUM_POST_NOT_AVAILABLE");
 
   let parentDepth = 0;
   if (parentId) {
@@ -223,11 +242,11 @@ export async function toggleForumLikeAction(formData: FormData) {
   const target = postId ? { postId } : { replyId };
   let targetPostId = postId || undefined;
   if (postId) {
-    const record = await prisma.forumPost.findUnique({ where: { id: postId }, select: { status: true } });
-    if (record?.status !== "approved") throw new Error("FORUM_CONTENT_NOT_AVAILABLE");
+    const record = await prisma.forumPost.findUnique({ where: { id: postId }, select: { status: true, isMemberOnly: true } });
+    if (record?.status !== "approved" || !await canReadForumPost(record, user.id)) throw new Error("FORUM_CONTENT_NOT_AVAILABLE");
   } else {
-    const record = await prisma.forumReply.findUnique({ where: { id: replyId }, select: { status: true, postId: true, content: true, post: { select: { status: true } } } });
-    if (record?.status !== "approved" || record.post.status !== "approved" || !record.content.trim()) throw new Error("FORUM_CONTENT_NOT_AVAILABLE");
+    const record = await prisma.forumReply.findUnique({ where: { id: replyId }, select: { status: true, postId: true, content: true, post: { select: { status: true, isMemberOnly: true } } } });
+    if (record?.status !== "approved" || record.post.status !== "approved" || !await canReadForumPost(record.post, user.id) || !record.content.trim()) throw new Error("FORUM_CONTENT_NOT_AVAILABLE");
     targetPostId = record.postId;
   }
 
@@ -260,16 +279,18 @@ export async function setForumBookmarkAction(formData: FormData) {
   if (bookmarked !== "true" && bookmarked !== "false") throw new Error("FORUM_INVALID_BOOKMARK_STATE");
 
   const target = { userId: user.id, postId };
+  const post = await prisma.forumPost.findUnique({ where: { id: postId }, select: { status: true, isMemberOnly: true } });
+  const canRead = !post || await canReadForumPost(post, user.id);
   if (bookmarked === "false") {
     // A member can remove their saved topic even after it leaves the public forum.
     await prisma.forumBookmark.deleteMany({ where: target });
   } else {
-    const post = await prisma.forumPost.findUnique({ where: { id: postId }, select: { status: true } });
-    if (post?.status !== "approved") throw new Error("FORUM_CONTENT_NOT_AVAILABLE");
+    if (post?.status !== "approved" || !canRead) throw new Error("FORUM_CONTENT_NOT_AVAILABLE");
     await prisma.forumBookmark.createMany({ data: target, skipDuplicates: true });
   }
 
   await revalidateForum(postId);
+  if (!canRead) return { bookmarked: false, count: 0 };
   const [ownBookmark, count] = await Promise.all([
     prisma.forumBookmark.findUnique({ where: { userId_postId: target }, select: { id: true } }),
     prisma.forumBookmark.count({ where: { postId } }),
@@ -281,8 +302,8 @@ export async function recordForumShareAction(formData: FormData) {
   const user = await requireUser();
   const postId = readText(formData, "postId").trim();
   if (!/^[a-zA-Z0-9_-]{1,100}$/.test(postId)) throw new Error("FORUM_INVALID_TARGET");
-  const post = await prisma.forumPost.findUnique({ where: { id: postId }, select: { status: true } });
-  if (post?.status !== "approved") throw new Error("FORUM_CONTENT_NOT_AVAILABLE");
+  const post = await prisma.forumPost.findUnique({ where: { id: postId }, select: { status: true, isMemberOnly: true } });
+  if (post?.status !== "approved" || !await canReadForumPost(post, user.id)) throw new Error("FORUM_CONTENT_NOT_AVAILABLE");
 
   // The client calls this only after its native share or clipboard operation succeeds.
   await prisma.forumShare.createMany({ data: { userId: user.id, postId }, skipDuplicates: true });

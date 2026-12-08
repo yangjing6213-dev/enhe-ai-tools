@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
-import { writeAdminAuditLog } from "@/lib/admin-audit";
+import { createAdminAuditCreateData, getAdminAuditRequestContext, writeAdminAuditLog } from "@/lib/admin-audit";
 import { buildLocalePath } from "@/lib/seo";
 import { forumPostInputSchema } from "@/lib/forum-rules";
 import { assertForumAttachmentSelection, forumAttachmentLifetimeMs, readForumAttachmentIds } from "@/lib/forum-media";
@@ -121,39 +121,8 @@ export async function updateForumPostAction(formData: FormData) {
   }
   const removedAttachments = existingAttachments.filter((attachment) => !attachmentIds.includes(attachment.id));
   const retiredAt = new Date();
-
-  if (manageAttachments) {
-    await prisma.$transaction(async (tx) => {
-      await tx.forumPost.update({ where: { id }, data: { ...parsed.data, coverAttachmentId } });
-      if (newAttachmentIds.length) {
-        const claimed = await tx.forumAttachment.updateMany({
-          where: { id: { in: newAttachmentIds }, authorId: admin.id, postId: null, replyId: null, discardedAt: null, createdAt: { gte: new Date(Date.now() - forumAttachmentLifetimeMs) } },
-          data: { postId: id },
-        });
-        if (claimed.count !== newAttachmentIds.length) throw new Error("FORUM_INVALID_ATTACHMENTS");
-      }
-      if (removedAttachments.length) {
-        const detached = await tx.forumAttachment.updateMany({
-          where: { id: { in: removedAttachments.map((attachment) => attachment.id) }, postId: id, discardedAt: null },
-          data: { postId: null, discardedAt: retiredAt },
-        });
-        if (detached.count !== removedAttachments.length) throw new Error("FORUM_INVALID_ATTACHMENTS");
-      }
-    });
-    for (const attachment of removedAttachments) {
-      try {
-        if (await deleteForumMediaStoredFile(attachment.filePath)) {
-          await prisma.forumAttachment.deleteMany({ where: { id: attachment.id, postId: null, discardedAt: retiredAt } });
-        }
-      } catch {
-        // Retired attachments are immediately hidden; expired-media cleanup retries on a later upload.
-      }
-    }
-  } else {
-    await prisma.forumPost.update({ where: { id }, data: parsed.data });
-  }
-
-  await writeAdminAuditLog({
+  const isMemberOnly = formData.has("isMemberOnly") ? formData.getAll("isMemberOnly").includes("true") : undefined;
+  const auditData = createAdminAuditCreateData({
     adminId: admin.id,
     action: "forum.post.edited",
     targetType: "forum_post",
@@ -163,13 +132,53 @@ export async function updateForumPostAction(formData: FormData) {
       category: parsed.data.category,
       titleChanged: existing.title !== parsed.data.title,
       contentChanged: existing.content !== parsed.data.content,
+      ...(isMemberOnly === undefined ? {} : { isMemberOnly }),
       ...(manageAttachments ? {
         addedAttachmentCount: newAttachmentIds.length,
         removedAttachmentCount: removedAttachments.length,
         coverChanged: existing.coverAttachmentId !== coverAttachmentId,
       } : {}),
     },
+  }, await getAdminAuditRequestContext());
+
+  await prisma.$transaction(async (tx) => {
+    await tx.forumPost.update({
+      where: { id },
+      data: {
+        ...parsed.data,
+        ...(manageAttachments ? { coverAttachmentId } : {}),
+        ...(isMemberOnly === undefined ? {} : { isMemberOnly }),
+      },
+    });
+    if (newAttachmentIds.length) {
+      const claimed = await tx.forumAttachment.updateMany({
+        where: { id: { in: newAttachmentIds }, authorId: admin.id, postId: null, replyId: null, discardedAt: null, createdAt: { gte: new Date(Date.now() - forumAttachmentLifetimeMs) } },
+        data: { postId: id },
+      });
+      if (claimed.count !== newAttachmentIds.length) throw new Error("FORUM_INVALID_ATTACHMENTS");
+    }
+    if (removedAttachments.length) {
+      const detached = await tx.forumAttachment.updateMany({
+        where: { id: { in: removedAttachments.map((attachment) => attachment.id) }, postId: id, discardedAt: null },
+        data: { postId: null, discardedAt: retiredAt },
+      });
+      if (detached.count !== removedAttachments.length) throw new Error("FORUM_INVALID_ATTACHMENTS");
+    }
+    await tx.adminAuditLog.create({ data: auditData });
   });
+
+  for (const attachment of removedAttachments) {
+    try {
+      if (await deleteForumMediaStoredFile(attachment.filePath)) {
+        await prisma.forumAttachment.deleteMany({ where: { id: attachment.id, postId: null, discardedAt: retiredAt } });
+      }
+    } catch {
+      // Retired attachments are immediately hidden; expired-media cleanup retries on a later upload.
+    }
+  }
+
+  if (isMemberOnly !== undefined) revalidatePath("/sitemap.xml");
+
   await refreshForum(id);
   revalidatePath(`/admin/forum/${encodeURIComponent(id)}/edit`);
   redirect(`/admin/forum/${encodeURIComponent(id)}/edit?saved=1`);

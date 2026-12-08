@@ -121,7 +121,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     getPublicNewsListing({ locale: "zh", sort: "latest", take: 0 }),
     getPublicNewsListing({ locale: "en", sort: "latest", take: 0 }),
     prisma.forumPost.findMany({
-      where: { status: "approved" },
+      where: { status: "approved", isMemberOnly: false },
       select: { id: true, updatedAt: true },
     }).catch(() => []),
   ]);

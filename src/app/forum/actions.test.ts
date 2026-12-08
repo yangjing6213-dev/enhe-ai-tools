@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+  userHasVip: vi.fn(),
   currentLocale: vi.fn(),
   requireUser: vi.fn(),
   revalidatePath: vi.fn(),
@@ -36,6 +37,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("@/lib/auth", () => ({ requireUser: mocks.requireUser }));
+vi.mock("@/lib/membership", () => ({ userHasVip: mocks.userHasVip }));
 vi.mock("@/lib/i18n", () => ({ getCurrentLocale: mocks.currentLocale }));
 vi.mock("@/lib/db", () => ({
   prisma: {
@@ -66,6 +68,7 @@ function form(entries: Record<string, string>) {
 describe("forum member actions", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    mocks.userHasVip.mockResolvedValue(false);
     mocks.currentLocale.mockResolvedValue("zh");
     mocks.requireUser.mockResolvedValue({ id: "user-1", role: "user" });
     mocks.postCount.mockResolvedValue(0);
@@ -108,6 +111,34 @@ describe("forum member actions", () => {
 
     await createForumPostAction(form({ category: "question", title: "求助", content: "如何开始？" }));
     expect(mocks.postCreate).toHaveBeenCalledWith({ data: expect.objectContaining({ authorId: "user-1", status: "approved", title: "求助" }) });
+  });
+
+  it("rejects a members-only post setting from a regular account", async () => {
+    await expect(createForumPostAction(form({
+      category: "question", title: "新话题", content: "正文内容", isMemberOnly: "true",
+    }))).rejects.toThrow("FORUM_VISIBILITY_FORBIDDEN");
+    expect(mocks.postCreate).not.toHaveBeenCalled();
+  });
+
+  it("records a members-only publication made by an administrator", async () => {
+    mocks.requireUser.mockResolvedValue({ id: "admin", role: "admin" });
+    await createForumPostAction(form({
+      category: "question", title: "会员话题", content: "正文内容", isMemberOnly: "true",
+    }));
+
+    expect(mocks.postCreate).toHaveBeenCalledWith({ data: expect.objectContaining({ isMemberOnly: true }) });
+    expect(mocks.auditCreate).toHaveBeenCalledWith({ data: expect.objectContaining({ targetId: "post-1", action: "forum.post.published" }) });
+  });
+
+  it("requires active VIP status to reply to a members-only topic", async () => {
+    mocks.postFindUnique.mockResolvedValue({ status: "approved", isMemberOnly: true });
+    const data = form({ postId: "vip-topic", content: "回复内容" });
+    await expect(createForumReplyAction(data)).rejects.toThrow("FORUM_POST_NOT_AVAILABLE");
+    expect(mocks.replyCreate).not.toHaveBeenCalled();
+
+    mocks.userHasVip.mockResolvedValue(true);
+    await createForumReplyAction(data);
+    expect(mocks.replyCreate).toHaveBeenCalledWith({ data: expect.objectContaining({ postId: "vip-topic" }) });
   });
 
   it("requires an approved post and publishes replies immediately", async () => {
@@ -364,7 +395,7 @@ describe("forum member actions", () => {
     mocks.replyFindUnique.mockResolvedValueOnce({ status: "approved", postId: "post-1", content: "公开回复", post: { status: "approved" } });
     await expect(toggleForumLikeAction(form({ replyId: "reply-1" }))).resolves.toEqual({ liked: false, count: 0 });
     expect(mocks.replyFindUnique).toHaveBeenCalledWith(expect.objectContaining({
-      select: expect.objectContaining({ post: { select: { status: true } } }),
+      select: expect.objectContaining({ post: { select: { status: true, isMemberOnly: true } } }),
     }));
     expect(mocks.likeCreate).toHaveBeenCalledWith({ data: { userId: "user-1", replyId: "reply-1" } });
   });
@@ -440,7 +471,9 @@ describe("forum member actions", () => {
     await expect(setForumBookmarkAction(data)).resolves.toEqual({ bookmarked: false, count: 2 });
     expect(mocks.bookmarkDeleteMany).toHaveBeenCalledTimes(2);
     expect(mocks.bookmarkDeleteMany).toHaveBeenCalledWith({ where: { userId: "user-1", postId: "post-1" } });
-    expect(mocks.postFindUnique).not.toHaveBeenCalled();
+    expect(mocks.postFindUnique).toHaveBeenCalledWith({
+      where: { id: "post-1" }, select: { status: true, isMemberOnly: true },
+    });
     expect(mocks.bookmarkCreateMany).not.toHaveBeenCalled();
   });
 

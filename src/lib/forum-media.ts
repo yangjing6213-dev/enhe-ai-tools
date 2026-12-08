@@ -6,7 +6,8 @@ import { forumAttachmentLifetimeMs, getForumImageMaxBytes, getForumImageMaxCount
 export { forumAttachmentLifetimeMs, forumImageMaxBytes, forumPostImageMaxBytes, forumVideoMaxBytes, getForumImageMaxBytes, forumMediaUploadWindowMs, forumMediaUploadMax, forumMediaPendingMax, type ForumMediaSurface } from "@/lib/forum-media-limits";
 
 type AttachmentSelection = { id: string; authorId: string; kind: string; fileSize: number; postId: string | null; replyId: string | null; discardedAt: Date | null; createdAt: Date };
-type AttachmentAccess = { authorId: string; post: { status: string } | null; reply: { status: string; post: { status: string } } | null };
+type AttachmentPost = { status: string; isMemberOnly?: boolean };
+type AttachmentAccess = { authorId: string; post: AttachmentPost | null; reply: { status: string; post: AttachmentPost } | null };
 const imageFormats: Record<string, { mime: string; format: string }> = {
   ".jpg": { mime: "image/jpeg", format: "jpeg" },
   ".jpeg": { mime: "image/jpeg", format: "jpeg" },
@@ -53,12 +54,23 @@ export function assertForumAttachmentSelection(ids: string[], attachments: Attac
   if (images > getForumImageMaxCount(surface) || videos > (surface === "post" ? 1 : 0)) invalid();
 }
 
-export function isForumAttachmentPublic(item: AttachmentAccess) {
-  return Boolean(item.post?.status === "approved" || (item.reply?.status === "approved" && item.reply.post.status === "approved"));
+export function isForumAttachmentMembersOnly(item: AttachmentAccess) {
+  return Boolean(item.post?.isMemberOnly || item.reply?.post.isMemberOnly);
 }
 
-export function canReadForumAttachment(item: AttachmentAccess, user: { id: string; role: string } | null) {
-  return isForumAttachmentPublic(item) || Boolean(user && (user.id === item.authorId || user.role === "admin"));
+function isForumAttachmentPublished(item: AttachmentAccess) {
+  return item.post?.status === "approved" || (item.reply?.status === "approved" && item.reply.post.status === "approved");
+}
+
+export function isForumAttachmentPublic(item: AttachmentAccess) {
+  return !isForumAttachmentMembersOnly(item) && isForumAttachmentPublished(item);
+}
+
+export function canReadForumAttachment(item: AttachmentAccess, user: { id: string; role: string } | null, hasVip = false) {
+  if (isForumAttachmentMembersOnly(item)) {
+    return Boolean(user && (user.role === "admin" || (hasVip && isForumAttachmentPublished(item))));
+  }
+  return isForumAttachmentPublished(item) || Boolean(user && (user.id === item.authorId || user.role === "admin"));
 }
 
 export function parseForumMediaRange(value: string | null, size: number): { start: number; end: number } | "invalid" | null {

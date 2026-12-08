@@ -19,7 +19,7 @@ export async function generateForumPostMetadata(locale: Locale, postId: string):
   const post = process.env.DATABASE_URL?.trim()
     ? await prisma.forumPost.findFirst({
       where: { id: postId, status: "approved" },
-      select: { title: true, content: true },
+      select: { title: true, content: true, isMemberOnly: true },
     })
     : null;
   const path = `/forum/${encodeURIComponent(postId)}`;
@@ -27,6 +27,13 @@ export async function generateForumPostMetadata(locale: Locale, postId: string):
   if (!post) {
     return {
       title: locale === "en" ? "Discussion unavailable | ENHE AI" : "话题暂不可用 | ENHE AI",
+      robots: { index: false, follow: true },
+    };
+  }
+
+  if (post.isMemberOnly) {
+    return {
+      title: locale === "en" ? "VIP topic | ENHE AI" : "VIP 专享话题 | ENHE AI",
       robots: { index: false, follow: true },
     };
   }

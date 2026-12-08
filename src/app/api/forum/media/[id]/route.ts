@@ -4,7 +4,8 @@ import { Readable } from "node:stream";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { canReadForumAttachment, isForumAttachmentPublic, isForumMediaSameOriginRequest, parseForumMediaRange } from "@/lib/forum-media";
+import { userHasVip } from "@/lib/membership";
+import { canReadForumAttachment, isForumAttachmentMembersOnly, isForumAttachmentPublic, isForumMediaSameOriginRequest, parseForumMediaRange } from "@/lib/forum-media";
 import { deleteForumMediaStoredFile } from "@/lib/forum-media-storage";
 import { getSecureCosMediaUrl, parseCosFilePath, resolvePrivateLocalUploadPath } from "@/lib/storage";
 
@@ -17,11 +18,12 @@ export async function GET(request: Request, { params }: RouteContext) {
   const { id } = await params;
   if (!/^[a-zA-Z0-9_-]{1,100}$/.test(id)) return unavailable();
   try {
-    const item = await prisma.forumAttachment.findUnique({ where: { id }, include: { post: { select: { status: true } }, reply: { select: { status: true, post: { select: { status: true } } } } } });
+    const item = await prisma.forumAttachment.findUnique({ where: { id }, include: { post: { select: { status: true, isMemberOnly: true } }, reply: { select: { status: true, post: { select: { status: true, isMemberOnly: true } } } } } });
     if (!item || item.discardedAt) return unavailable();
     const isPublic = isForumAttachmentPublic(item);
     const user = isPublic ? null : await getCurrentUser();
-    if (!canReadForumAttachment(item, user)) return unavailable();
+    const hasVip = Boolean(user && user.role !== "admin" && isForumAttachmentMembersOnly(item) && await userHasVip(user.id));
+    if (!canReadForumAttachment(item, user, hasVip)) return unavailable();
     if (!((item.kind === "image" && item.mimeType === "image/webp") || (item.kind === "video" && ["video/mp4", "video/webm"].includes(item.mimeType)))) return unavailable();
     const headers: Record<string, string> = { "Cache-Control": isPublic ? "public, max-age=0, must-revalidate" : "private, no-store", "Vary": "Cookie", "Content-Type": item.mimeType, "X-Content-Type-Options": "nosniff", "Accept-Ranges": "bytes", "Content-Disposition": "inline" };
     const cos = parseCosFilePath(item.filePath);

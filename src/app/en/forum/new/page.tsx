@@ -7,5 +7,5 @@ export const generateMetadata = () => generateForumNewPostMetadata("en");
 
 export default async function EnglishNewForumPostPage({ searchParams }: { searchParams: Promise<{ submitted?: string }> }) {
   const [{ submitted }, user] = await Promise.all([searchParams, getCurrentUser()]);
-  return <PublicSiteChrome forceLocale="en"><ForumNewPostContent locale="en" submitted={submitted === "1"} isAuthenticated={Boolean(user)} /></PublicSiteChrome>;
+  return <PublicSiteChrome forceLocale="en"><ForumNewPostContent locale="en" submitted={submitted === "1"} isAuthenticated={Boolean(user)} isAdmin={user?.role === "admin"} /></PublicSiteChrome>;
 }

@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { getDefaultAvatar } from "@/lib/default-avatar";
 import { resolveUserAvatarSrc } from "@/lib/user-avatar";
+import { userHasVip } from "@/lib/membership";
 import type { ForumCategory } from "@/lib/forum-rules";
 
 export type ForumReplyTreeNode<T> = T & { children: ForumReplyTreeNode<T>[] };
@@ -27,6 +28,10 @@ async function safeAuthor<T extends { id: string; nickname: string | null; avata
   };
 }
 
+export async function canReadForumPost(post: { isMemberOnly: boolean }, viewerId?: string) {
+  return !post.isMemberOnly || await userHasVip(viewerId);
+}
+
 export async function getForumPosts(category?: ForumCategory, locale: "zh" | "en" = "zh", viewerId?: string) {
   if (!process.env.DATABASE_URL?.trim()) return [];
 
@@ -42,7 +47,17 @@ export async function getForumPosts(category?: ForumCategory, locale: "zh" | "en
     orderBy: { createdAt: "desc" },
     take: 30,
   });
-  return Promise.all(posts.map(async ({ likes, bookmarks, ...post }) => ({ ...post, isLiked: Boolean(likes?.length), isBookmarked: Boolean(bookmarks?.length), author: await safeAuthor(post.author, locale) })));
+  const hasVip = posts.some((post) => post.isMemberOnly) && await userHasVip(viewerId);
+  return Promise.all(posts.map(async ({ likes, bookmarks, ...post }) => {
+    if (post.isMemberOnly && !hasVip) return { id: post.id, locked: true as const };
+    return {
+      ...post,
+      locked: false as const,
+      isLiked: Boolean(likes?.length),
+      isBookmarked: Boolean(bookmarks?.length),
+      author: await safeAuthor(post.author, locale),
+    };
+  }));
 }
 
 export async function getForumPost(postId: string, locale: "zh" | "en" = "zh", viewerId?: string) {
@@ -59,6 +74,8 @@ export async function getForumPost(postId: string, locale: "zh" | "en" = "zh", v
     },
   });
   if (!post) return null;
+  if (!await canReadForumPost(post, viewerId)) return { id: post.id, locked: true as const };
+
   const replies = await prisma.forumReply.findMany({
     where: { postId, status: "approved" },
     include: {
@@ -73,6 +90,7 @@ export async function getForumPost(postId: string, locale: "zh" | "en" = "zh", v
   const { likes, bookmarks, ...publicPost } = post;
   return {
     ...publicPost,
+    locked: false as const,
     isLiked: Boolean(likes?.length),
     isBookmarked: Boolean(bookmarks?.length),
     replyCount: safeReplies.filter((reply) => reply.content.trim()).length,

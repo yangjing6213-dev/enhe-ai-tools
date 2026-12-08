@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ user: vi.fn(), find: vi.fn(), signed: vi.fn(), fetch: vi.fn(), remove: vi.fn(), mark: vi.fn(), deleteStored: vi.fn() }));
+const mocks = vi.hoisted(() => ({ user: vi.fn(), userHasVip: vi.fn(), find: vi.fn(), signed: vi.fn(), fetch: vi.fn(), remove: vi.fn(), mark: vi.fn(), deleteStored: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ getCurrentUser: mocks.user }));
+vi.mock("@/lib/membership", () => ({ userHasVip: mocks.userHasVip }));
 vi.mock("@/lib/db", () => ({ prisma: { forumAttachment: { findUnique: mocks.find, deleteMany: mocks.remove, updateMany: mocks.mark } } }));
 vi.mock("@/lib/forum-media-storage", () => ({ deleteForumMediaStoredFile: mocks.deleteStored }));
 vi.mock("@/lib/storage", () => ({ getSecureCosMediaUrl: mocks.signed, parseCosFilePath: (path: string) => /^cos:\/\/[^/]+\/(.+)$/.test(path) ? { key: path.split("/").slice(3).join("/") } : null, resolvePrivateLocalUploadPath: () => null }));
@@ -56,6 +57,28 @@ describe("forum media visibility and streaming", () => {
     mocks.find.mockResolvedValueOnce({ ...record, post: null, reply: { status: "approved", post: { status: "rejected" } } });
     expect((await GET(request(), context)).status).toBe(404);
   });
+  it("keeps topic and reply attachments private even if the viewer uploaded an attachment", async () => {
+    const post = { status: "approved", isMemberOnly: true };
+    mocks.find.mockResolvedValueOnce({ ...record, post });
+    expect((await GET(request(), context)).status).toBe(404);
+
+    mocks.user.mockResolvedValue({ id: record.authorId, role: "user" });
+    mocks.userHasVip.mockResolvedValue(false);
+    mocks.find.mockResolvedValueOnce({ ...record, post: null, reply: { status: "approved", post } });
+    expect((await GET(request(), context)).status).toBe(404);
+    expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+
+  it("streams approved VIP media to an active member with private caching", async () => {
+    mocks.find.mockResolvedValue({ ...record, post: { status: "approved", isMemberOnly: true } });
+    mocks.user.mockResolvedValue({ id: "member", role: "user" });
+    mocks.userHasVip.mockResolvedValue(true);
+    const response = await GET(request(), context);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(await response.text()).toBe("0123456789");
+  });
+
   it("proxies video ranges and rejects invalid ranges before storage access", async () => {
     mocks.find.mockResolvedValue({ ...record, post: { status: "approved" } });
     mocks.fetch.mockResolvedValueOnce(new Response("2345", { status: 206 }));

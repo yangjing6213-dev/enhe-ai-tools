@@ -10,6 +10,7 @@ vi.mock("@/app/admin/admin-ui", () => ({
   AdminSection: ({ children }: { children: React.ReactNode }) => <section>{children}</section>,
   AdminContentShell: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
+vi.mock("@/lib/auth", () => ({ requireAdmin: async () => ({ id: "admin", role: "admin" }) }));
 vi.mock("@/lib/i18n", () => ({ getCurrentLocale: async () => "zh" }));
 vi.mock("@/lib/db", () => ({ prisma: {
   forumPost: {
