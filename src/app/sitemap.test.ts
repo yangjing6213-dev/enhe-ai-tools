@@ -71,16 +71,19 @@ describe("sitemap canonical URL contract", () => {
     expect(forumEntries[0]).not.toHaveProperty("lastModified");
   });
 
-  it("includes both forum lists and only approved Chinese canonical post URLs with their real update time", async () => {
+  it("includes both forum lists and only public approved Chinese canonical post URLs with their real update time", async () => {
     prismaMock.tool.findMany.mockResolvedValue([]);
     prismaMock.newsArticle.findMany.mockResolvedValue([]);
     const updatedAt = new Date("2026-10-14T08:00:00.000Z");
     const rows = [
-      { id: "approved-post", status: "approved", updatedAt },
-      { id: "pending-post", status: "pending", updatedAt },
-      { id: "rejected-post", status: "rejected", updatedAt },
+      { id: "approved-post", status: "approved", isMemberOnly: false, updatedAt },
+      { id: "pending-post", status: "pending", isMemberOnly: false, updatedAt },
+      { id: "rejected-post", status: "rejected", isMemberOnly: false, updatedAt },
+      { id: "vip-post", status: "approved", isMemberOnly: true, updatedAt },
     ];
-    prismaMock.forumPost.findMany.mockImplementation(async ({ where }) => rows.filter((row) => row.status === where.status));
+    prismaMock.forumPost.findMany.mockImplementation(async ({ where }) => rows.filter((row) => (
+      row.status === where.status && (where.isMemberOnly === undefined || row.isMemberOnly === where.isMemberOnly)
+    )));
 
     const { default: sitemap } = await import("@/app/sitemap");
     const entries = await sitemap();
@@ -91,7 +94,7 @@ describe("sitemap canonical URL contract", () => {
       "https://www.enhe-tech.com.cn/forum/approved-post",
     ]);
     expect(prismaMock.forumPost.findMany).toHaveBeenCalledWith({
-      where: { status: "approved" }, select: { id: true, updatedAt: true },
+      where: { status: "approved", isMemberOnly: false }, select: { id: true, updatedAt: true },
     });
     expect(forumEntries[0].alternates?.languages?.["en-US"]).toBe("https://www.enhe-tech.com.cn/en/forum");
     expect(forumEntries[1].alternates?.languages?.["zh-CN"]).toBe("https://www.enhe-tech.com.cn/forum");
