@@ -1,98 +1,33 @@
+import type { ToolType } from "@prisma/client";
 import Link from "next/link";
-import { analyticsFunnelSteps, buildAnalyticsFunnel } from "@/lib/analytics";
-import { prisma } from "@/lib/db";
+import { formatDashboardAmount } from "@/lib/admin-dashboard";
+import { getAdminDashboardData } from "@/lib/admin-dashboard-data";
 import { getAdminDictionary } from "@/lib/admin-i18n";
-import {
-  buildDailyTrendBuckets,
-  calculateGrowthPercent,
-  calculateRatePercent,
-  formatDashboardAmount,
-  rankPopularTools
-} from "@/lib/admin-dashboard";
+import { getAdminToolEditPath } from "@/lib/admin-tool-routes";
+import { requireAdmin } from "@/lib/auth";
 import { getCurrentLocale } from "@/lib/i18n";
 import styles from "./dashboard.module.css";
 
+const pendingPaymentsPath = "/admin/payments?status=pending";
+const pendingRefundsPath = "/admin/refunds?status=pending";
+
 export default async function AdminDashboardPage() {
+  await requireAdmin();
   const locale = await getCurrentLocale();
-  const t = getAdminDictionary(locale).dashboard;
-  const now = new Date();
-  const todayStart = new Date(now);
-  todayStart.setHours(0, 0, 0, 0);
-
-  const last7Days = new Date(now);
-  last7Days.setDate(last7Days.getDate() - 7);
-  const previous7Days = new Date(now);
-  previous7Days.setDate(previous7Days.getDate() - 14);
-  const trendStart = new Date(now);
-  trendStart.setDate(trendStart.getDate() - 6);
-  trendStart.setHours(0, 0, 0, 0);
-
-  const [
-    users,
-    recentUsers,
-    previousUsers,
-    tools,
-    publishedTools,
-    softwareTools,
-    onlineTools,
-    orders,
-    activatedOrders,
-    successfulOrders,
-    completedRefunds,
-    paidAmount,
-    todayPaidAmount,
-    pendingProofs,
-    pendingRefunds,
-    popularTools,
-    recentRevenueOrders,
-    analyticsEventCounts
-  ] = await Promise.all([
-    prisma.user.count(),
-    prisma.user.count({ where: { createdAt: { gte: last7Days } } }),
-    prisma.user.count({ where: { createdAt: { gte: previous7Days, lt: last7Days } } }),
-    prisma.tool.count(),
-    prisma.tool.count({ where: { status: "published" } }),
-    prisma.tool.count({ where: { type: "software" } }),
-    prisma.tool.count({ where: { type: "online" } }),
-    prisma.order.count(),
-    prisma.order.count({ where: { orderStatus: "activated" } }),
-    prisma.order.count({ where: { orderStatus: { in: ["paid", "activated", "refunded"] } } }),
-    prisma.orderRefundRecord.count({ where: { status: "completed" } }),
-    prisma.order.aggregate({ where: { orderStatus: { in: ["paid", "activated"] } }, _sum: { amount: true } }),
-    prisma.order.aggregate({ where: { orderStatus: { in: ["paid", "activated"] }, createdAt: { gte: todayStart } }, _sum: { amount: true } }),
-    prisma.paymentProof.count({ where: { reviewStatus: "pending" } }),
-    prisma.orderRefundRecord.count({ where: { status: "pending" } }),
-    prisma.tool.findMany({
-      where: { status: "published" },
-      select: { id: true, name: true, type: true, downloadCount: true, usageCount: true },
-      orderBy: [{ downloadCount: "desc" }, { usageCount: "desc" }],
-      take: 8
-    }),
-    prisma.order.findMany({
-      where: { orderStatus: { in: ["paid", "activated"] }, createdAt: { gte: trendStart } },
-      select: { createdAt: true, amount: true }
-    }),
-    prisma.analyticsEvent.groupBy({
-      by: ["eventName"],
-      where: { createdAt: { gte: last7Days }, eventName: { in: [...analyticsFunnelSteps] } },
-      _count: { _all: true }
-    })
-  ]);
-
-  const growthPercent = calculateGrowthPercent(recentUsers, previousUsers);
-  const conversionRate = calculateRatePercent(activatedOrders, orders);
-  const refundRate = calculateRatePercent(completedRefunds, successfulOrders);
-  const rankedTools = rankPopularTools(popularTools).slice(0, 5);
-  const revenueTrend = buildDailyTrendBuckets(
-    trendStart,
-    7,
-    recentRevenueOrders.map((order) => ({ date: order.createdAt, amount: Number(order.amount), count: 1 }))
-  );
-  const maxTrendAmount = Math.max(1, ...revenueTrend.map((bucket) => bucket.amount));
-  const analyticsFunnel = buildAnalyticsFunnel(
-    analyticsEventCounts.map((row) => ({ eventName: row.eventName, count: row._count._all }))
-  );
-  const maxFunnelCount = Math.max(1, ...analyticsFunnel.map((row) => row.count));
+  const { dashboard: t, nav } = getAdminDictionary(locale);
+  const data = await getAdminDashboardData();
+  const typeLabels: Record<ToolType, string> = {
+    software: nav.software,
+    online: nav.onlineTools,
+    skill_learning: nav.skillLearning,
+    ai_skill: nav.aiSkills,
+    ai_workflow: nav.aiWorkflows,
+    ai_model: nav.aiModels,
+    comfyui_workflow: nav.comfyUiWorkflows,
+  };
+  const { growthPercent, refundRate, orderConversion, pendingProofs, pendingRefunds } = data;
+  const maxTrendAmount = Math.max(1, ...data.revenueTrend.map((bucket) => Math.abs(bucket.amount)));
+  const maxEventCount = Math.max(1, ...data.operationsEvents.map((event) => event.count));
 
   return (
     <div className={styles.dashboard}>
@@ -102,32 +37,44 @@ export default async function AdminDashboardPage() {
       </p>
 
       <div className={`${styles.stats} mt-8 gap-4`}>
-        <Stat label={t.stats.paidRevenue} value={formatDashboardAmount(paidAmount._sum.amount?.toString())} accent />
-        <Stat label={t.stats.todayRevenue} value={formatDashboardAmount(todayPaidAmount._sum.amount?.toString())} />
-        <Stat label={t.stats.paymentReviews} value={pendingProofs} href="/admin/payments" warn={pendingProofs > 0} />
-        <Stat label={t.stats.refundReviews} value={pendingRefunds} href="/admin/refunds?status=pending" warn={pendingRefunds > 0} />
-        <Stat label={t.stats.users} value={users} />
-        <Stat label={t.stats.newUsers7d} value={`${recentUsers} (${growthPercent >= 0 ? "+" : ""}${growthPercent}%)`} />
-        <Stat label={t.stats.orderConversion} value={`${conversionRate}%`} />
-        <Stat label={t.stats.refundRate} value={`${refundRate}%`} warn={refundRate > 10} />
-        <Stat label={t.stats.tools} value={tools} />
-        <Stat label={t.stats.publishedTools} value={`${publishedTools} / ${tools}`} />
+        <Stat label={t.stats.paidRevenue} value={formatDashboardAmount(data.netRevenue)} accent />
+        <Stat label={t.stats.todayRevenue} value={formatDashboardAmount(data.todayRevenue)} />
+        <Stat label={t.stats.paymentReviews} value={pendingProofs} href={pendingPaymentsPath} warn={pendingProofs > 0} />
+        <Stat label={t.stats.refundReviews} value={pendingRefunds} href={pendingRefundsPath} warn={pendingRefunds > 0} />
+        <Stat label={t.stats.users} value={data.users} />
+        <Stat
+          label={t.stats.newUsers7d}
+          value={data.recentUsers}
+          detail={growthPercent === null ? t.noGrowthBaseline : `${growthPercent >= 0 ? "+" : ""}${growthPercent}%`}
+        />
+        <Stat
+          label={t.stats.orderConversion}
+          value={orderConversion === null ? "—" : `${orderConversion}%`}
+          detail={`${data.paidOrderCount} / ${data.payableOrderCount}`}
+        />
+        <Stat
+          label={t.stats.refundRate}
+          value={refundRate === null ? "—" : `${refundRate}%`}
+          detail={`${data.refundedOrderCount} / ${data.paidOrderCount}`}
+          warn={refundRate !== null && refundRate > 10}
+        />
+        <Stat label={t.stats.tools} value={data.totalTools} />
+        <Stat label={t.stats.publishedTools} value={`${data.publishedTools} / ${data.totalTools}`} />
       </div>
 
       <section className="surface-panel mt-8 p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-semibold">{t.funnelTitle}</h2>
-          <span className="text-xs text-[#8B95A7]">{t.funnelNote}</span>
+          <h2 className="text-xl font-semibold">{t.eventsTitle}</h2>
+          <span className="text-xs text-[#8B95A7]">{t.eventsNote}</span>
         </div>
         <div className={`${styles.funnel} mt-5 gap-3`}>
-          {analyticsFunnel.map((row) => (
+          {data.operationsEvents.map((row) => (
             <div key={row.eventName} className="enhe-admin-card min-w-0 rounded-2xl border border-white/10 bg-white/6 p-4">
-              <p className="text-sm font-semibold text-[#E8EEF8]">{t.funnelLabels[row.eventName]}</p>
+              <p className="text-sm font-semibold text-[#E8EEF8]">{t.eventLabels[row.eventName]}</p>
               <p className="mt-3 text-3xl font-semibold text-[var(--marketing-accent)]">{row.count}</p>
               <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10">
-                <div className="h-full rounded-full bg-[var(--marketing-accent)]" style={{ width: `${Math.max(4, (row.count / maxFunnelCount) * 100)}%` }} />
+                <div className="h-full rounded-full bg-[var(--marketing-accent)]" style={{ width: `${(row.count / maxEventCount) * 100}%` }} />
               </div>
-              <p className="mt-3 text-xs text-[#8B95A7]">{t.funnelConversion.replace("{rate}", String(row.conversionRate))}</p>
             </div>
           ))}
         </div>
@@ -140,27 +87,40 @@ export default async function AdminDashboardPage() {
             <span className="text-xs text-[#8B95A7]">{t.trendNote}</span>
           </div>
           <div className="mt-5 grid h-56 grid-cols-7 items-end gap-1 sm:gap-3">
-            {revenueTrend.map((bucket) => (
+            {data.revenueTrend.map((bucket) => (
               <div key={bucket.date} className="flex h-full flex-col justify-end gap-2">
                 <div className="text-center text-[11px] text-[#8B95A7] [overflow-wrap:anywhere]">{formatDashboardAmount(bucket.amount)}</div>
                 <div
-                  className="rounded-t-xl bg-gradient-to-t from-[var(--marketing-accent)] to-[#56bfd0]"
-                  style={{ height: `${Math.max(8, (bucket.amount / maxTrendAmount) * 150)}px` }}
+                  className={`rounded-t-xl bg-gradient-to-t ${bucket.amount < 0 ? "from-rose-600 to-rose-400" : "from-[var(--marketing-accent)] to-[#56bfd0]"}`}
+                  style={{ height: `${(Math.abs(bucket.amount) / maxTrendAmount) * 150}px` }}
                 />
                 <div className="text-center text-[11px] text-[#8B95A7]">{bucket.date.slice(5)}</div>
               </div>
             ))}
           </div>
+          {data.undatedMovements > 0 && (
+            <p className="mt-3 text-xs text-[#8B95A7]">
+              {t.undatedMovements.replace("{count}", String(data.undatedMovements))}
+            </p>
+          )}
         </section>
 
         <section className="surface-panel p-6">
           <h2 className="text-xl font-semibold">{t.remindersTitle}</h2>
           <div className="mt-5 grid gap-3 text-sm">
-            <QuickItem label={t.stats.paymentReviews} value={pendingProofs} href="/admin/payments" />
-            <QuickItem label={t.stats.refundReviews} value={pendingRefunds} href="/admin/refunds?status=pending" />
+            <QuickItem label={t.stats.paymentReviews} value={pendingProofs} href={pendingPaymentsPath} />
+            <QuickItem label={t.stats.refundReviews} value={pendingRefunds} href={pendingRefundsPath} />
           </div>
           <div className="mt-6 rounded-xl border border-white/10 bg-white/5 p-4 text-sm leading-6 text-[#8B95A7]">
-            {t.toolMix.replace("{software}", String(softwareTools)).replace("{online}", String(onlineTools))}
+            <h3 className="font-semibold">{t.toolMix}</h3>
+            <dl className="mt-2 space-y-1">
+              {data.inventoryByType.map((row) => (
+                <div key={row.type} className="flex justify-between gap-3">
+                  <dt>{typeLabels[row.type]}</dt>
+                  <dd className="shrink-0 font-semibold">{row.published} / {row.total}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </section>
       </div>
@@ -171,11 +131,11 @@ export default async function AdminDashboardPage() {
           <span className="text-xs text-[#8B95A7]">{t.popularToolsNote}</span>
         </div>
         <div className="mt-5 space-y-3">
-          {rankedTools.length ? (
-            rankedTools.map((tool, index) => (
+          {data.rankedTools.length ? (
+            data.rankedTools.map((tool, index) => (
               <Link
                 key={tool.id}
-                href={tool.type === "software" ? `/admin/software/${tool.id}` : `/admin/online-tools/${tool.id}`}
+                href={getAdminToolEditPath(tool.type, tool.id)}
                 className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-white/5 px-4 py-3 transition hover:border-[var(--marketing-accent)]/40 hover:bg-[var(--marketing-accent)]/8"
               >
                 <span className="text-sm font-semibold text-[#E8EEF8]">
@@ -190,9 +150,14 @@ export default async function AdminDashboardPage() {
               </Link>
             ))
           ) : (
-            <p className="text-sm text-[#8B95A7]">{t.noPublishedTools}</p>
+            <p className="text-sm text-[#8B95A7]">{t.noToolActivity}</p>
           )}
         </div>
+        {data.unattributedDownloads > 0 && (
+          <p className="mt-3 text-xs text-[#8B95A7]">
+            {t.unattributedDownloads.replace("{count}", String(data.unattributedDownloads))}
+          </p>
+        )}
       </section>
     </div>
   );
@@ -201,12 +166,14 @@ export default async function AdminDashboardPage() {
 function Stat({
   label,
   value,
+  detail,
   href,
   accent = false,
   warn = false
 }: {
   label: string;
   value: number | string;
+  detail?: string;
   href?: string;
   accent?: boolean;
   warn?: boolean;
@@ -215,6 +182,7 @@ function Stat({
     <>
       <p className="text-sm text-[#8B95A7]">{label}</p>
       <p className={`mt-3 break-words text-3xl font-semibold [overflow-wrap:anywhere] ${warn ? "text-[#FFB86B]" : accent ? "text-[var(--marketing-accent)]" : "text-[#E8EEF8]"}`}>{value}</p>
+      {detail && <p className="mt-1 text-xs text-[#8B95A7]">{detail}</p>}
     </>
   );
 

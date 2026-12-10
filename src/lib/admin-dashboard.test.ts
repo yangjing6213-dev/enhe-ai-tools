@@ -4,14 +4,16 @@ import {
   calculateGrowthPercent,
   calculateRatePercent,
   formatDashboardAmount,
-  rankPopularTools
+  rankPopularTools,
+  buildDashboardLeaderboard,
+  summarizeDashboardReceipts,
 } from "@/lib/admin-dashboard";
 
 describe("admin dashboard helpers", () => {
   it("calculates user growth with safe zero handling", () => {
     expect(calculateGrowthPercent(15, 10)).toBe(50);
-    expect(calculateGrowthPercent(3, 0)).toBe(100);
-    expect(calculateGrowthPercent(0, 0)).toBe(0);
+    expect(calculateGrowthPercent(3, 0)).toBeNull();
+    expect(calculateGrowthPercent(0, 0)).toBeNull();
     expect(calculateGrowthPercent(5, 10)).toBe(-50);
   });
 
@@ -34,7 +36,76 @@ describe("admin dashboard helpers", () => {
   it("calculates rates with zero-safe percentage output", () => {
     expect(calculateRatePercent(3, 12)).toBe(25);
     expect(calculateRatePercent(0, 12)).toBe(0);
-    expect(calculateRatePercent(5, 0)).toBe(0);
+    expect(calculateRatePercent(5, 0)).toBeNull();
+    expect(calculateRatePercent(1, 1000)).toBe(0.1);
+  });
+
+  it("assigns revenue to Beijing dates across the UTC afternoon boundary", () => {
+    const buckets = buildDailyTrendBuckets(new Date("2026-12-09T16:00:00Z"), 2, [
+      { date: new Date("2026-12-10T15:59:59Z"), amount: 9.99, count: 1 },
+      { date: new Date("2026-12-10T16:00:00Z"), amount: -2.50, count: 1 },
+    ]);
+    expect(buckets.map(({ date, amount }) => [date, amount])).toEqual([
+      ["2026-12-10", 9.99], ["2026-12-11", -2.50],
+    ]);
+  });
+
+  it("counts verified receipts and finalized refunds by their own times and counts each refunded order once", () => {
+    const paidAt = new Date("2026-12-10T15:59:59Z");
+    const refundedAt = new Date("2026-12-10T16:30:00Z");
+    const now = new Date("2026-12-10T18:00:00Z");
+    const empty = { paymentProof: null, paymentTransaction: null, paidAt: null, refundRecords: [] };
+    const result = summarizeDashboardReceipts([
+      {
+        ...empty, orderStatus: "cancelled", amount: 40,
+        paymentTransaction: { status: "refunded", amount: 40, paidAt, refundedAt, refundRecordId: "r-2" },
+        refundRecords: [
+          { id: "r-1", status: "completed", amount: 8, completedAt: refundedAt },
+          { id: "r-2", status: "completed", amount: 4, completedAt: null },
+          { id: "r-3", status: "pending", amount: 22, completedAt: null },
+        ],
+      },
+      { ...empty, orderStatus: "activated", amount: 500 },
+      { ...empty, orderStatus: "paid", amount: 9.9 },
+      { ...empty, orderStatus: "activated", amount: 5, paidAt: now },
+      {
+        ...empty, orderStatus: "pending_review", amount: 6,
+        paymentProof: { reviewStatus: "approved", reviewedAt: refundedAt },
+        refundRecords: [{ id: "r-4", status: "completed", amount: 1, completedAt: null }],
+      },
+    ], now);
+
+    expect(result).toMatchObject({
+      paidOrderCount: 4, refundedOrderCount: 2, netRevenue: 47.90, undatedMovements: 2,
+    });
+    expect(result.movements.map(({ date, amount }) => [date.toISOString(), amount])).toEqual([
+      [paidAt.toISOString(), 40], [refundedAt.toISOString(), -8], [refundedAt.toISOString(), -4],
+      [now.toISOString(), 5], [refundedAt.toISOString(), 6],
+    ]);
+  });
+
+  it("counts historical and public file downloads without adding overlapping logs or ranking purchase counters", () => {
+    const products = [
+      { id: "skill", name: "A", type: "ai_skill" as const, downloadCount: 100, usageCount: 0 },
+      { id: "model", name: "B", type: "ai_model" as const, downloadCount: 0, usageCount: 0 },
+      { id: "online", name: "C", type: "online" as const, downloadCount: 0, usageCount: 0 },
+      { id: "draftless", name: "D", type: "software" as const, downloadCount: 41, usageCount: 0 },
+    ];
+    const leaderboard = buildDashboardLeaderboard(products, [
+      { id: "old-file", toolId: null, primaryFor: null, downloadCount: 5 },
+      { id: "current-file", toolId: null, primaryFor: { id: "skill" }, downloadCount: 7 },
+      { id: "shared-file", toolId: "skill", primaryFor: { id: "model" }, downloadCount: 9 },
+      { id: "orphan-file", toolId: null, primaryFor: null, downloadCount: 1 },
+    ], [
+      { toolId: "skill", fileId: "old-file", count: 5, testCount: 0 },
+      { toolId: "skill", fileId: "current-file", count: 3, testCount: 1 },
+      { toolId: "model", fileId: "shared-file", count: 2, testCount: 0 },
+    ], [{ toolId: "online", count: 16 }]);
+
+    expect(leaderboard.rankedTools.map(({ id, downloadCount, usageCount }) => [id, downloadCount, usageCount])).toEqual([
+      ["online", 0, 16], ["skill", 11, 0], ["model", 2, 0],
+    ]);
+    expect(leaderboard.unattributedDownloads).toBe(8);
   });
 
   it("builds daily trend buckets with missing days filled", () => {

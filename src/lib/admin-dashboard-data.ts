@@ -1,0 +1,126 @@
+import type { Prisma, ToolType } from "@prisma/client";
+import { analyticsFunnelSteps } from "@/lib/analytics";
+import {
+  buildDailyTrendBuckets,
+  buildDashboardLeaderboard,
+  calculateGrowthPercent,
+  calculateRatePercent,
+  getDashboardWindows,
+  summarizeDashboardReceipts,
+} from "@/lib/admin-dashboard";
+import { prisma } from "@/lib/db";
+
+export const pendingPaymentReviewWhere = { reviewStatus: "pending" } as const;
+
+export async function getAdminDashboardData(now = new Date(), db: Prisma.TransactionClient = prisma) {
+  const { trendStart, recentStart, previousStart } = getDashboardWindows(now);
+  const registeredUsers = { isTestData: false } as const;
+  const payableOrders = { isTestData: false, user: registeredUsers, amount: { gt: 0 }, createdAt: { lte: now } } as const;
+  const recentEvents = { gte: recentStart, lte: now };
+  const [
+    users, recentUsers, previousUsers, payableOrderCount, receipts, pendingProofs, pendingRefunds,
+    inventory, publishedTools, fileCounts, signedDownloads, testDownloads, guestWorkflowDownloads, onlineVisits, events,
+  ] = await Promise.all([
+    db.user.count({ where: { ...registeredUsers, createdAt: { lte: now } } }),
+    db.user.count({ where: { ...registeredUsers, createdAt: recentEvents } }),
+    db.user.count({ where: { ...registeredUsers, createdAt: { gte: previousStart, lt: recentStart } } }),
+    db.order.count({ where: payableOrders }),
+    db.order.findMany({
+      where: {
+        ...payableOrders,
+        OR: [
+          { paidAt: { not: null } },
+          { orderStatus: "paid" },
+          { paymentTransaction: { is: { status: { in: ["paid", "refunded"] } } } },
+          { paymentProof: { is: { reviewStatus: "approved" } } },
+        ],
+      },
+      select: {
+        orderStatus: true, amount: true, paidAt: true,
+        paymentTransaction: { select: { status: true, amount: true, paidAt: true, refundedAt: true, refundRecordId: true } },
+        paymentProof: { select: { reviewStatus: true, reviewedAt: true } },
+        refundRecords: { where: { status: "completed" }, select: { id: true, status: true, amount: true, completedAt: true } },
+      },
+    }),
+    db.paymentProof.count({ where: pendingPaymentReviewWhere }),
+    db.orderRefundRecord.count({ where: { status: "pending" } }),
+    db.tool.groupBy({ by: ["type", "status"], orderBy: { type: "asc" }, _count: { _all: true } }),
+    db.tool.findMany({ where: { status: "published" }, select: { id: true, name: true, type: true }, orderBy: { id: "asc" } }),
+    db.file.findMany({
+      where: { downloadCount: { gt: 0 } },
+      select: { id: true, toolId: true, primaryFor: { select: { id: true } }, downloadCount: true },
+    }),
+    db.downloadLog.groupBy({
+      by: ["toolId", "fileId"],
+      where: { user: registeredUsers, createdAt: { lte: now } },
+      _count: { _all: true },
+    }),
+    db.downloadLog.groupBy({
+      by: ["toolId", "fileId"],
+      where: { user: { isTestData: true }, createdAt: { lte: now } },
+      _count: { _all: true },
+    }),
+    db.aiWorkflowDownloadEvent.groupBy({
+      by: ["toolId", "fileId"],
+      where: { userId: null, createdAt: { lte: now } },
+      _count: { _all: true },
+    }),
+    db.toolUsageLog.groupBy({
+      by: ["toolId"], where: { user: registeredUsers, createdAt: { lte: now } }, _count: { _all: true },
+    }),
+    db.analyticsEvent.findMany({
+      where: {
+        eventName: { in: [...analyticsFunnelSteps] },
+        createdAt: recentEvents,
+        OR: [{ userId: null }, { user: registeredUsers }],
+      },
+      select: { eventName: true, entityType: true, entityId: true, metadata: true },
+    }),
+  ]);
+
+  const finance = summarizeDashboardReceipts(receipts, now);
+  const revenueTrend = buildDailyTrendBuckets(trendStart, 7, finance.movements);
+  const types = new Map<ToolType, { type: ToolType; total: number; published: number }>();
+  for (const row of inventory) {
+    const current = types.get(row.type) ?? { type: row.type, total: 0, published: 0 };
+    current.total += row._count._all;
+    if (row.status === "published") current.published += row._count._all;
+    types.set(row.type, current);
+  }
+  const inventoryByType = Array.from(types.values());
+  const { rankedTools, unattributedDownloads } = buildDashboardLeaderboard(publishedTools, fileCounts, [
+    ...signedDownloads.map(({ toolId, fileId, _count }) => ({ toolId, fileId, count: _count._all, testCount: 0 })),
+    ...testDownloads.map(({ toolId, fileId, _count }) => ({ toolId, fileId, count: 0, testCount: _count._all })),
+    ...guestWorkflowDownloads.map(({ toolId, fileId, _count }) => ({ toolId, fileId, count: _count._all, testCount: 0 })),
+  ], onlineVisits.map(({ toolId, _count }) => ({ toolId, count: _count._all })));
+
+  const orderIds = [...new Set(events.flatMap((event) => event.entityType === "order" && event.entityId ? [event.entityId] : []))];
+  const testOrderIds = new Set(orderIds.length ? (await db.order.findMany({
+    where: { id: { in: orderIds }, OR: [{ isTestData: true }, { user: { isTestData: true } }] },
+    select: { id: true },
+  })).map((order) => order.id) : []);
+  const eventCounts = new Map<string, number>();
+  for (const event of events) {
+    const metadata = event.metadata;
+    const flaggedTest = metadata && typeof metadata === "object" && !Array.isArray(metadata) && metadata.isTestData === true;
+    if (flaggedTest || (event.entityType === "order" && event.entityId && testOrderIds.has(event.entityId))) continue;
+    eventCounts.set(event.eventName, (eventCounts.get(event.eventName) ?? 0) + 1);
+  }
+
+  return {
+    users, recentUsers, previousUsers, pendingProofs, pendingRefunds, inventoryByType, rankedTools, unattributedDownloads,
+    totalTools: inventoryByType.reduce((total, row) => total + row.total, 0),
+    publishedTools: inventoryByType.reduce((total, row) => total + row.published, 0),
+    growthPercent: calculateGrowthPercent(recentUsers, previousUsers),
+    payableOrderCount,
+    paidOrderCount: finance.paidOrderCount,
+    refundedOrderCount: finance.refundedOrderCount,
+    orderConversion: calculateRatePercent(finance.paidOrderCount, payableOrderCount),
+    refundRate: calculateRatePercent(finance.refundedOrderCount, finance.paidOrderCount),
+    netRevenue: finance.netRevenue,
+    todayRevenue: revenueTrend.at(-1)?.amount ?? 0,
+    undatedMovements: finance.undatedMovements,
+    revenueTrend,
+    operationsEvents: analyticsFunnelSteps.map((eventName) => ({ eventName, count: eventCounts.get(eventName) ?? 0 })),
+  };
+}

@@ -65,7 +65,7 @@ describe("launch readiness source coverage", () => {
     expect(toolDetail).toContain("/legal/membership-refund");
   });
 
-  it("captures the commercial funnel and ships operations scripts", () => {
+  it("records and displays commercial events and ships operations scripts", () => {
     const schema = read("prisma/schema.prisma");
     expect(schema).toContain("model AnalyticsEvent");
 
@@ -74,7 +74,11 @@ describe("launch readiness source coverage", () => {
     expect(actions).toContain("sendAdminLoginSecurityEmail");
 
     const adminDashboard = read("src/app/admin/page.tsx");
-    expect(adminDashboard).toContain("analyticsFunnel");
+    const dashboardData = read("src/lib/admin-dashboard-data.ts");
+    expect(adminDashboard).toContain("await getAdminDashboardData()");
+    expect(adminDashboard).toContain("data.operationsEvents.map");
+    expect(dashboardData).toContain("db.analyticsEvent.findMany");
+    expect(dashboardData).toContain("eventName: { in: [...analyticsFunnelSteps] }");
 
     expect(existsSync(join(root, "deploy/enhe-ai-tools/scripts/enhe-backup-db.sh"))).toBe(true);
     expect(existsSync(join(root, "deploy/enhe-ai-tools/scripts/enhe-health-watch.sh"))).toBe(true);

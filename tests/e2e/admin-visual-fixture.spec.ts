@@ -788,7 +788,7 @@ test("Dashboard cards share desktop rows and stack on phones", async ({ page }) 
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 980 });
     const [revenue, today, visit, view, trend, reminders, popular] = await Promise.all(
-      ["实收金额", "今日收入", "访问首页", "查看工具", "7 天收入趋势", "运营提醒", "热门工具"].map(card)
+      ["累计净收入", "今日净收入", "访问首页", "查看工具", "7 天净收入趋势", "运营提醒", "热门工具"].map(card)
     );
     for (const [left, right] of [[revenue, today], [visit, view], [trend, reminders]]) {
       if (width === 1440) {
