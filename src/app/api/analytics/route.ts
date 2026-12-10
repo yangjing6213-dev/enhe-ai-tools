@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { forumTopicViewEvent, normalizeAnalyticsPublicPath } from "@/lib/analytics-client";
 import {
   analyticsClientStringLimits,
   analyticsTrafficMediumValues,
@@ -171,6 +172,19 @@ export async function POST(request: Request) {
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
 
   try {
+    if (eventName === forumTopicViewEvent) {
+      const { entityType, entityId, path } = payload.data;
+      if (entityType !== "forum_post" || !entityId || normalizeAnalyticsPublicPath(path ?? "") !== `/forum/${encodeURIComponent(entityId)}`) {
+        return jsonError("INVALID_REQUEST", 400);
+      }
+      const { canReadForumPost } = await import("@/lib/forum-data");
+      const post = await prisma.forumPost.findFirst({
+        where: { id: entityId, status: "approved" },
+        select: { isMemberOnly: true },
+      });
+      if (!post || !await canReadForumPost(post, user?.id)) return new Response(null, { status: 204 });
+    }
+
     await prisma.analyticsEvent.create({
       data: {
         eventName,

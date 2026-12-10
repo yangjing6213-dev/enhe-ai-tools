@@ -75,6 +75,15 @@ export const adminDictionaries = {
       popularToolStats: "下载 {downloads} / 在线访问 {usage} / 合计 {score}",
       noToolActivity: "暂无可核对的工具访问记录。",
       unattributedDownloads: "有 {count} 次历史下载请求缺少可核对的产品归属。",
+      contentActivity: {
+        title: "内容查阅排行",
+        note: "近 7 天查阅次数 · 累计点赞数",
+        sortLabel: "排行排序",
+        sort: { views: "按查阅", likes: "按点赞" },
+        groups: { tools: "工具", topics: "社区话题", models: "AI 模型" },
+        counts: "查阅 {views} · 点赞 {likes}",
+        empty: "暂无查阅或点赞记录。",
+      },
       eventsTitle: "7 天运营事件",
       eventsNote: "各项为独立事件次数。",
       eventLabels: {
@@ -188,6 +197,15 @@ export const adminDictionaries = {
       popularToolStats: "Downloads {downloads} / Online access {usage} / Total {score}",
       noToolActivity: "No recorded tool activity yet.",
       unattributedDownloads: "{count} historical download requests cannot be attributed to a tool.",
+      contentActivity: {
+        title: "Content activity rankings",
+        note: "Views in the last 7 days · All-time likes",
+        sortLabel: "Rank content by",
+        sort: { views: "By views", likes: "By likes" },
+        groups: { tools: "Tools", topics: "Community topics", models: "AI models" },
+        counts: "Views {views} · Likes {likes}",
+        empty: "No views or likes yet.",
+      },
       eventsTitle: "7-day activity",
       eventsNote: "Counts are recorded independently for each event.",
       eventLabels: {

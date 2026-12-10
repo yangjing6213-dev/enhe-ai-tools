@@ -1,9 +1,9 @@
 import type { ToolType } from "@prisma/client";
 import Link from "next/link";
-import { formatDashboardAmount } from "@/lib/admin-dashboard";
+import { buildContentActivity, formatDashboardAmount } from "@/lib/admin-dashboard";
 import { getAdminDashboardData } from "@/lib/admin-dashboard-data";
 import { getAdminDictionary } from "@/lib/admin-i18n";
-import { getAdminToolEditPath } from "@/lib/admin-tool-routes";
+import { buildCanonicalToolPath } from "@/lib/public-slugs";
 import { requireAdmin } from "@/lib/auth";
 import { getCurrentLocale } from "@/lib/i18n";
 import styles from "./dashboard.module.css";
@@ -11,11 +11,14 @@ import styles from "./dashboard.module.css";
 const pendingPaymentsPath = "/admin/payments?status=pending";
 const pendingRefundsPath = "/admin/refunds?status=pending";
 
-export default async function AdminDashboardPage() {
+export default async function AdminDashboardPage({ searchParams }: { searchParams: Promise<{ activitySort?: string }> }) {
   await requireAdmin();
   const locale = await getCurrentLocale();
   const { dashboard: t, nav } = getAdminDictionary(locale);
   const data = await getAdminDashboardData();
+  const activitySort = (await searchParams).activitySort === "likes" ? "likes" : "views";
+  const contentActivity = buildContentActivity(data.contentActivity, locale, activitySort);
+  const activityCopy = t.contentActivity;
   const typeLabels: Record<ToolType, string> = {
     software: nav.software,
     online: nav.onlineTools,
@@ -135,7 +138,8 @@ export default async function AdminDashboardPage() {
             data.rankedTools.map((tool, index) => (
               <Link
                 key={tool.id}
-                href={getAdminToolEditPath(tool.type, tool.id)}
+                href={buildCanonicalToolPath(tool, locale)}
+                prefetch={false}
                 className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-white/5 px-4 py-3 transition hover:border-[var(--marketing-accent)]/40 hover:bg-[var(--marketing-accent)]/8"
               >
                 <span className="text-sm font-semibold text-[#E8EEF8]">
@@ -158,6 +162,50 @@ export default async function AdminDashboardPage() {
             {t.unattributedDownloads.replace("{count}", String(data.unattributedDownloads))}
           </p>
         )}
+      </section>
+
+      <section id="content-activity" aria-labelledby="content-activity-title" className="surface-panel mt-8 scroll-mt-20 p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 id="content-activity-title" className="text-xl font-semibold">{activityCopy.title}</h2>
+            <p className="mt-1 text-sm text-[#8B95A7]">{activityCopy.note}</p>
+          </div>
+          <nav aria-label={activityCopy.sortLabel} className="flex flex-wrap gap-2">
+            {(["views", "likes"] as const).map((sort) => (
+              <Link
+                key={sort}
+                href={sort === "likes" ? "/admin?activitySort=likes#content-activity" : "/admin#content-activity"}
+                aria-current={activitySort === sort ? "true" : undefined}
+                className={`rounded-full border px-3 py-2 text-sm font-semibold ${activitySort === sort
+                  ? "border-[var(--marketing-accent)] bg-[var(--marketing-accent)] text-white"
+                  : "border-white/10 text-[#E8EEF8] hover:border-[var(--marketing-accent)]"}`}
+              >
+                {activityCopy.sort[sort]}
+              </Link>
+            ))}
+          </nav>
+        </div>
+        <div className={`${styles.funnel} mt-5 items-start gap-3`}>
+          {(["tools", "topics", "models"] as const).map((group) => (
+            <section key={group} className="enhe-admin-card min-w-0 rounded-2xl border border-white/10 bg-white/6 p-4">
+              <h3 className="font-semibold">{activityCopy.groups[group]}</h3>
+              {contentActivity[group].length ? (
+                <ol className="mt-3 list-decimal space-y-3 pl-5 text-sm">
+                  {contentActivity[group].map((item) => (
+                    <li key={item.href} className="break-words">
+                      <Link href={item.href} prefetch={false} className="font-semibold text-[var(--marketing-accent)] hover:underline">
+                        {item.name}
+                      </Link>
+                      <p className="mt-1 text-xs tabular-nums text-[#8B95A7]">
+                        {activityCopy.counts.replace("{views}", String(item.views)).replace("{likes}", String(item.likes))}
+                      </p>
+                    </li>
+                  ))}
+                </ol>
+              ) : <p className="mt-3 text-sm text-[#8B95A7]">{activityCopy.empty}</p>}
+            </section>
+          ))}
+        </div>
       </section>
     </div>
   );

@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import {
+  forumTopicViewEvent,
   getPageViewEventName,
   isClientWritableAnalyticsEventName,
 } from "@/lib/analytics-client";
@@ -234,6 +235,18 @@ function collectAnalyticsMetadata(element: HTMLElement) {
     }
   }
   return Object.keys(metadata).length ? metadata : undefined;
+}
+
+export function ForumTopicViewTracker({ path, postId }: { path: string; postId: string }) {
+  useEffect(() => {
+    trackClientAnalyticsEvent({
+      eventName: forumTopicViewEvent,
+      path,
+      entityType: "forum_post",
+      entityId: postId,
+    });
+  }, [path, postId]);
+  return null;
 }
 
 export function trackClientAnalyticsEvent(payload: ClientAnalyticsPayload) {

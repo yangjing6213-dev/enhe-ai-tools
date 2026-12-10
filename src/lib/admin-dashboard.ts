@@ -1,3 +1,9 @@
+import type { ToolType } from "@prisma/client";
+import { forumTopicViewEvent, normalizeAnalyticsPublicPath } from "@/lib/analytics-client";
+import type { Locale } from "@/lib/dictionaries";
+import { buildCanonicalToolPath, getCanonicalToolBasePath, getCanonicalToolSlug } from "@/lib/public-slugs";
+import { buildLocalePath } from "@/lib/seo";
+
 export type PopularToolInput = {
   name: string;
   downloadCount: number;
@@ -199,4 +205,90 @@ export function buildDashboardLeaderboard<T extends { id: string; name: string }
   })).filter((tool) => tool.downloadCount + tool.usageCount > 0)).slice(0, 5);
 
   return { rankedTools, unattributedDownloads };
+}
+
+type ContentActivityItem = {
+  name: string;
+  href: string;
+  views: number;
+  likes: number;
+};
+
+type ContentActivitySource = {
+  tools: readonly {
+    type: ToolType;
+    slug: string;
+    name: string;
+    englishName?: string | null;
+    _count: { likes: number };
+  }[];
+  topics: readonly { id: string; title: string; _count: { likes: number } }[];
+  views: readonly { eventName: string; path: string | null }[];
+};
+
+export function buildContentActivity(
+  { tools, topics, views }: ContentActivitySource,
+  locale: Locale,
+  sort: "views" | "likes",
+) {
+  const activity: Record<"tools" | "topics" | "models", ContentActivityItem[]> = {
+    tools: [],
+    topics: [],
+    models: [],
+  };
+  const viewsByPath = new Map<string, ContentActivityItem | null>();
+
+  function addViewPaths(eventName: string, paths: string[], item: ContentActivityItem) {
+    for (const path of new Set(paths.map(normalizeAnalyticsPublicPath))) {
+      const key = `${eventName} ${path}`;
+      // A shared legacy path does not identify a single product.
+      viewsByPath.set(key, viewsByPath.has(key) ? null : item);
+    }
+  }
+
+  for (const tool of tools) {
+    const href = buildCanonicalToolPath(tool, locale);
+    const item = {
+      name: locale === "en" ? tool.englishName?.trim() || tool.name : tool.name,
+      href,
+      likes: tool._count.likes,
+      views: 0,
+    };
+    activity[tool.type === "ai_model" ? "models" : "tools"].push(item);
+
+    const canonicalSlug = getCanonicalToolSlug(tool);
+    const originalSlug = encodeURIComponent(tool.slug);
+    const paths = [
+      href,
+      `${getCanonicalToolBasePath(tool)}/${originalSlug}`,
+      `/tools/${canonicalSlug}`,
+      `/tools/${originalSlug}`,
+    ];
+    if (tool.type === "online") paths.push(`/online-tools/${canonicalSlug}`, `/online-tools/${originalSlug}`);
+    addViewPaths("view_tool", paths, item);
+  }
+
+  for (const topic of topics) {
+    const path = `/forum/${encodeURIComponent(topic.id)}`;
+    const item = { name: topic.title, href: buildLocalePath(path, locale), views: 0, likes: topic._count.likes };
+    activity.topics.push(item);
+    addViewPaths(forumTopicViewEvent, [path], item);
+  }
+
+  for (const event of views) {
+    if (!event.path) continue;
+    const item = viewsByPath.get(`${event.eventName} ${normalizeAnalyticsPublicPath(event.path)}`);
+    if (item) item.views += 1;
+  }
+
+  const tieBreaker = sort === "views" ? "likes" : "views";
+  for (const group of ["tools", "topics", "models"] as const) {
+    activity[group] = activity[group]
+      .filter((item) => item.views > 0 || item.likes > 0)
+      .sort((a, b) =>
+        b[sort] - a[sort] || b[tieBreaker] - a[tieBreaker] || a.name.localeCompare(b.name, locale) || a.href.localeCompare(b.href)
+      )
+      .slice(0, 5);
+  }
+  return activity;
 }

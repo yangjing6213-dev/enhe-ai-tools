@@ -78,7 +78,7 @@ describe("launch readiness source coverage", () => {
     expect(adminDashboard).toContain("await getAdminDashboardData()");
     expect(adminDashboard).toContain("data.operationsEvents.map");
     expect(dashboardData).toContain("db.analyticsEvent.findMany");
-    expect(dashboardData).toContain("eventName: { in: [...analyticsFunnelSteps] }");
+    expect(dashboardData).toContain("eventName: { in: [...analyticsFunnelSteps, forumTopicViewEvent] }");
 
     expect(existsSync(join(root, "deploy/enhe-ai-tools/scripts/enhe-backup-db.sh"))).toBe(true);
     expect(existsSync(join(root, "deploy/enhe-ai-tools/scripts/enhe-health-watch.sh"))).toBe(true);

@@ -14,6 +14,7 @@ import { ForumDeletePostButton } from "@/components/forum/forum-delete-post-butt
 import { ForumMediaEditor } from "@/components/forum/forum-media-editor";
 import { ForumMediaDisplay } from "@/components/forum/forum-media-display";
 import { EmojiText } from "@/components/emoji-text";
+import { ForumTopicViewTracker } from "@/components/analytics-tracker";
 import { RichTextEditor } from "@/components/rich-text-editor";
 import { RichTextContent } from "@/components/rich-text-content";
 
@@ -260,6 +261,7 @@ export function ForumPostContent({ locale, post, isAuthenticated, currentUserId,
     <main className="forum-page">
       <Link className="forum-back-link" href={pageHref(locale, "/forum")}><span aria-hidden="true">◀</span> {t.back}</Link>
       {replySubmitted ? <p className="forum-success-notice">{t.replyPublished}</p> : null}
+      <ForumTopicViewTracker path={pageHref(locale, `/forum/${encodeURIComponent(post.id)}`)} postId={post.id} />
       <article className="forum-post-card forum-post-detail">
         <div className="forum-post-header"><div className="forum-author-line"><UserAvatar src={post.author.avatar} alt={post.author.displayName} size={44} className="forum-avatar" /><span><EmojiText text={post.author.displayName} /></span><time dateTime={post.createdAt.toISOString()}>{dateLabel(post.createdAt, locale)}</time></div><span className="forum-category-tag">{getForumCategoryLabel(post.category, locale)}</span></div>
         <OriginalPostNote locale={locale} post={post} />

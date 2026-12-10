@@ -1,10 +1,13 @@
 import { getAnalyticsProductRoute } from "@/lib/analytics-public-routes";
 
+export const forumTopicViewEvent = "view_forum_topic";
+
 export const clientWritableAnalyticsEventNames = [
   "visit_home",
   "view_catalog",
   "home_entry_click",
   "view_tool",
+  forumTopicViewEvent,
   "click_open_vip",
   "content_to_product_click",
   "product_purchase_cta_click",

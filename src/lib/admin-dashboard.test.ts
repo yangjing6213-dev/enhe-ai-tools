@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildContentActivity,
   buildDailyTrendBuckets,
   calculateGrowthPercent,
   calculateRatePercent,
@@ -8,6 +9,45 @@ import {
   buildDashboardLeaderboard,
   summarizeDashboardReceipts,
 } from "@/lib/admin-dashboard";
+
+describe("dashboard content rankings", () => {
+  it("merges localized product views, ranks each content group, and offers a separate like sort", () => {
+    const activity = {
+      tools: [
+        { id: "tool-a", type: "software" as const, slug: "tool-mq12l5w6", name: "截图制作器", englishName: "Screenshot Maker", _count: { likes: 1 } },
+        { id: "tool-b", type: "ai_skill" as const, slug: "ai-skill", name: "需求确认", englishName: "IntentBridge", _count: { likes: 4 } },
+        { id: "model-1", type: "ai_model" as const, slug: "local-model", name: "本地模型", _count: { likes: 2 } },
+        { id: "unvisited", type: "software" as const, slug: "unvisited", name: "无记录", _count: { likes: 0 } },
+      ],
+      topics: [
+        { id: "topic-1", title: "社区话题", _count: { likes: 3 } },
+        { id: "topic-2", title: "旧话题", _count: { likes: 1 } },
+      ],
+      views: [
+        { eventName: "view_tool", path: "/en/software/no-code-chat-screenshot-maker/?campaign=example" },
+        { eventName: "view_tool", path: "/software/tool-mq12l5w6" },
+        { eventName: "view_tool", path: "/tools/no-code-chat-screenshot-maker" },
+        { eventName: "view_tool", path: "/ai-skills/intentbridge" },
+        { eventName: "view_tool", path: "/en/ai-models/local-model" },
+        { eventName: "view_forum_topic", path: "/en/forum/topic-1" },
+        { eventName: "view_tool", path: "/forum/topic-2" },
+        { eventName: "view_tool", path: "/software/removed-product" },
+      ],
+    };
+    const byViews = buildContentActivity(activity, "en", "views");
+    expect(byViews.tools).toEqual([
+      { name: "Screenshot Maker", href: "/en/software/no-code-chat-screenshot-maker", views: 3, likes: 1 },
+      { name: "IntentBridge", href: "/en/ai-skills/intentbridge", views: 1, likes: 4 },
+    ]);
+    expect(byViews.models).toEqual([{ name: "本地模型", href: "/en/ai-models/local-model", views: 1, likes: 2 }]);
+    expect(byViews.topics).toEqual([
+      { name: "社区话题", href: "/en/forum/topic-1", views: 1, likes: 3 },
+      { name: "旧话题", href: "/en/forum/topic-2", views: 0, likes: 1 },
+    ]);
+    expect(buildContentActivity(activity, "zh", "likes").tools.map((item) => item.href))
+      .toEqual(["/ai-skills/intentbridge", "/software/no-code-chat-screenshot-maker"]);
+  });
+});
 
 describe("admin dashboard helpers", () => {
   it("calculates user growth with safe zero handling", () => {

@@ -1,5 +1,6 @@
 import type { Prisma, ToolType } from "@prisma/client";
 import { analyticsFunnelSteps } from "@/lib/analytics";
+import { forumTopicViewEvent } from "@/lib/analytics-client";
 import {
   buildDailyTrendBuckets,
   buildDashboardLeaderboard,
@@ -19,7 +20,7 @@ export async function getAdminDashboardData(now = new Date(), db: Prisma.Transac
   const recentEvents = { gte: recentStart, lte: now };
   const [
     users, recentUsers, previousUsers, payableOrderCount, receipts, pendingProofs, pendingRefunds,
-    inventory, publishedTools, fileCounts, signedDownloads, testDownloads, guestWorkflowDownloads, onlineVisits, events,
+    inventory, publishedTools, publishedTopics, fileCounts, signedDownloads, testDownloads, guestWorkflowDownloads, onlineVisits, events,
   ] = await Promise.all([
     db.user.count({ where: { ...registeredUsers, createdAt: { lte: now } } }),
     db.user.count({ where: { ...registeredUsers, createdAt: recentEvents } }),
@@ -45,7 +46,18 @@ export async function getAdminDashboardData(now = new Date(), db: Prisma.Transac
     db.paymentProof.count({ where: pendingPaymentReviewWhere }),
     db.orderRefundRecord.count({ where: { status: "pending" } }),
     db.tool.groupBy({ by: ["type", "status"], orderBy: { type: "asc" }, _count: { _all: true } }),
-    db.tool.findMany({ where: { status: "published" }, select: { id: true, name: true, type: true }, orderBy: { id: "asc" } }),
+    db.tool.findMany({
+      where: { status: "published" },
+      select: {
+        id: true, name: true, slug: true, englishName: true, type: true,
+        _count: { select: { likes: { where: { user: registeredUsers } } } },
+      },
+      orderBy: { id: "asc" },
+    }),
+    db.forumPost.findMany({
+      where: { status: "approved" },
+      select: { id: true, title: true, _count: { select: { likes: { where: { user: registeredUsers } } } } },
+    }),
     db.file.findMany({
       where: { downloadCount: { gt: 0 } },
       select: { id: true, toolId: true, primaryFor: { select: { id: true } }, downloadCount: true },
@@ -70,11 +82,11 @@ export async function getAdminDashboardData(now = new Date(), db: Prisma.Transac
     }),
     db.analyticsEvent.findMany({
       where: {
-        eventName: { in: [...analyticsFunnelSteps] },
+        eventName: { in: [...analyticsFunnelSteps, forumTopicViewEvent] },
         createdAt: recentEvents,
         OR: [{ userId: null }, { user: registeredUsers }],
       },
-      select: { eventName: true, entityType: true, entityId: true, metadata: true },
+      select: { eventName: true, path: true, entityType: true, entityId: true, metadata: true },
     }),
   ]);
 
@@ -100,11 +112,15 @@ export async function getAdminDashboardData(now = new Date(), db: Prisma.Transac
     select: { id: true },
   })).map((order) => order.id) : []);
   const eventCounts = new Map<string, number>();
+  const contentViews: { eventName: string; path: string | null }[] = [];
   for (const event of events) {
     const metadata = event.metadata;
     const flaggedTest = metadata && typeof metadata === "object" && !Array.isArray(metadata) && metadata.isTestData === true;
     if (flaggedTest || (event.entityType === "order" && event.entityId && testOrderIds.has(event.entityId))) continue;
     eventCounts.set(event.eventName, (eventCounts.get(event.eventName) ?? 0) + 1);
+    if (event.eventName === "view_tool" || event.eventName === forumTopicViewEvent) {
+      contentViews.push({ eventName: event.eventName, path: event.path });
+    }
   }
 
   return {
@@ -119,6 +135,7 @@ export async function getAdminDashboardData(now = new Date(), db: Prisma.Transac
     refundRate: calculateRatePercent(finance.refundedOrderCount, finance.paidOrderCount),
     netRevenue: finance.netRevenue,
     todayRevenue: revenueTrend.at(-1)?.amount ?? 0,
+    contentActivity: { tools: publishedTools, topics: publishedTopics, views: contentViews },
     undatedMovements: finance.undatedMovements,
     revenueTrend,
     operationsEvents: analyticsFunnelSteps.map((eventName) => ({ eventName, count: eventCounts.get(eventName) ?? 0 })),
