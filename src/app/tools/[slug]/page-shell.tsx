@@ -958,14 +958,6 @@ export async function ToolDetailPageShell({
               <h1 className="mt-5 break-words text-4xl font-semibold leading-tight text-[#F6FAFF] md:text-5xl">
                 {localizedTool.primaryName}
               </h1>
-              {shouldShowSecondaryName ? (
-                <p className="mt-3 text-lg font-medium tracking-wide text-[var(--marketing-accent)] md:text-xl">
-                  {localizedTool.secondaryName}
-                </p>
-              ) : null}
-              <p className="enhe-authored-text whitespace-pre-wrap break-words mt-5 max-w-3xl text-base leading-8 text-[#8F9DB2] md:text-lg">
-                {localizedSummary}
-              </p>
               {isDownloadProduct ? (
                 <div className="mt-4 flex flex-wrap items-center gap-3" aria-label={forceLocale === "en" ? "Product access" : "产品获取方式"}>
                   {paidDownloadProduct && !hasDownloadPurchase ? <strong>¥{servicePrice.toFixed(2)}</strong> : null}
@@ -984,6 +976,14 @@ export async function ToolDetailPageShell({
                   </Link>
                 </div>
               ) : null}
+              {shouldShowSecondaryName ? (
+                <p className="mt-3 text-lg font-medium tracking-wide text-[var(--marketing-accent)] md:text-xl">
+                  {localizedTool.secondaryName}
+                </p>
+              ) : null}
+              <p className="enhe-authored-text whitespace-pre-wrap break-words mt-5 max-w-3xl text-base leading-8 text-[#8F9DB2] md:text-lg">
+                {localizedSummary}
+              </p>
             </div>
 
             <div className="tool-detail-main-content flex min-w-0 flex-col gap-7">

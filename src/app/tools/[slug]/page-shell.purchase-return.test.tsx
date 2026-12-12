@@ -111,6 +111,18 @@ describe.each(["zh", "en"] as const)("%s product purchase login return", (locale
     vi.unstubAllEnvs();
   });
 
+  it("puts download access directly after the product title", async () => {
+    mocks.findTool.mockResolvedValue(toolFixture("software"));
+    const page = await ToolDetailPageShell({ slug: "purchase-fixture", forceLocale: locale, expectedType: "software" });
+    const nodes = elements(page);
+    const title = nodes.findIndex((element) => element.type === "h1");
+
+    expect(title).toBeGreaterThanOrEqual(0);
+    const access = nodes[title + 1];
+    expect(access?.props["aria-label"]).toBe(locale === "en" ? "Product access" : "产品获取方式");
+    expect(elements(access).some((element) => element.props.href === "#tool-purchase")).toBe(true);
+  });
+
   it.each(products)("returns guests to the same $type purchase panel after login", async ({ type, path, panelId }) => {
     mocks.findTool.mockResolvedValue(toolFixture(type));
     const page = await ToolDetailPageShell({ slug: "purchase-fixture", forceLocale: locale, expectedType: type });
