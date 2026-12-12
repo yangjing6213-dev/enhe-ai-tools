@@ -1487,7 +1487,7 @@ export async function ToolDetailPageShell({
           ) : null}
           <details
             id="tool-product-description"
-            className="tool-detail-mobile-disclosure glass rounded-2xl p-7"
+            className="tool-detail-mobile-disclosure glass scroll-mt-24 rounded-2xl p-7"
             open
           >
             <summary className="tool-detail-disclosure-summary">
