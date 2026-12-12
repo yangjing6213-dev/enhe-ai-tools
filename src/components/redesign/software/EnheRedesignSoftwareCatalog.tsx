@@ -96,8 +96,10 @@ function renderProductionCatalog({
   const isModelCatalog = catalogKind === "ai_model";
   const isWorkflowCatalog = catalogKind === "comfyui_workflow";
   const copy = (isWorkflowCatalog ? AI_WORKFLOW_COPY : isModelCatalog ? AI_MODEL_COPY : SOFTWARE_COPY)[locale];
-  const categories: ReadonlyArray<SoftwareCategory> = isWorkflowCatalog ? AI_WORKFLOW_CATEGORIES : isModelCatalog ? AI_MODEL_CATEGORIES : SOFTWARE_FILTER_CATEGORIES;
   const activeCategory: SoftwareCategoryId = selectedCategory ?? "all";
+  const categories: ReadonlyArray<SoftwareCategory> = isWorkflowCatalog
+    ? AI_WORKFLOW_CATEGORIES.filter(({ id }) => id === "all" || id === activeCategory || listing.availableCategories?.includes(id))
+    : isModelCatalog ? AI_MODEL_CATEGORIES : SOFTWARE_FILTER_CATEGORIES;
   const catalogRootId = isWorkflowCatalog ? "redesign-ai-workflow-catalog" : isModelCatalog ? "redesign-ai-model-catalog" : SOFTWARE_CATALOG_ROOT_ID;
   const categoryTriggerId = isWorkflowCatalog ? "redesign-ai-workflow-category-trigger" : isModelCatalog ? "redesign-ai-model-category-trigger" : SOFTWARE_CATEGORY_TRIGGER_ID;
   const categoryPanelId = isWorkflowCatalog ? "redesign-ai-workflow-category-panel" : isModelCatalog ? "redesign-ai-model-category-panel" : SOFTWARE_CATEGORY_PANEL_ID;

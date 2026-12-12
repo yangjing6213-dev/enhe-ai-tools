@@ -116,6 +116,7 @@ export async function SearchPageShell({
         query={query}
         results={results}
         failed={failed}
+        analyticsLocale={isDbFreeMode ? undefined : forceLocale}
         labels={
           isDbFreeMode
             ? {

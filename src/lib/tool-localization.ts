@@ -16,6 +16,7 @@ type LocalizedToolInput = {
   categoryName?: string | null;
   workflowDeliveryMode?: "package" | "repository_link";
   isDownloadPaid?: boolean;
+  isMemberOnly?: boolean;
   workflowPackagePrice?: number;
 };
 
@@ -557,8 +558,10 @@ export function resolveLocalizedToolTagName(
 export function buildLocalizedToolTagItems(
   tagLinks: LocalizedTagInput[],
   locale: Locale,
+  type?: ToolType,
 ) {
   return tagLinks
+    .filter(({ tag }) => type !== "online" || !hasAccountServiceRiskCopy(tag.name))
     .map(({ tag }) => ({
       id: tag.id,
       name: resolveLocalizedToolTagName(tag.name, locale),
@@ -930,6 +933,24 @@ export function buildLocalizedToolPreviewText(
   return summary.split(sentenceBreakPattern).find(Boolean)?.trim() ?? summary;
 }
 
+export function replaceLegacyMemberPurchaseLine(content: string, locale: Locale) {
+  let inCode = false;
+  const membershipLine = locale === "en"
+    ? "Download access: available with an active ENHE membership."
+    : "下载方式：开通 ENHE 会员后领取。";
+  return content.split("\n").map((line) => {
+    if (/^\s*```/.test(line)) {
+      inCode = !inCode;
+      return line;
+    }
+    if (inCode) return line;
+    const text = line.replace(/\*\*/g, "").trim();
+    const legacyPurchase = /^(?:(?:下载方式|模型下载|下载)\s*[：:]\s*)?(?:请\s*)?点击购买(?:下载|获取(?:越狱模型|模型)?下载链接)?[。.!！]?$|^(?:Download(?: access)?\s*:\s*)?Click to (?:buy|purchase)(?: and download)?\.?$/i;
+    if (legacyPurchase.test(text)) return membershipLine;
+    return line.replace(/【\s*点击购买获取(?:越狱模型|模型)?下载链接\s*】/g, "【会员专享下载】");
+  }).join("\n");
+}
+
 export function buildLocalizedToolOfferName(
   name: string | null | undefined,
   type: ToolType,
@@ -949,6 +970,11 @@ export function buildLocalizedToolOfferName(
   if (type === "skill_learning") return `Course option ${index + 1}`;
   if (type === "software" || type === "ai_skill") return `Download option ${index + 1}`;
   return `Service option ${index + 1}`;
+}
+
+export function isPublicToolVisibleInLocale(tool: LocalizedToolInput, locale: Locale) {
+  if (locale === "en" && tool.type !== "ai_model") return shouldIndexEnglishToolPage(tool);
+  return Boolean(tool.name.trim() && buildLocalizedToolPreviewText(tool, "zh").trim());
 }
 
 function buildEnglishFaqFallback(
@@ -1431,6 +1457,16 @@ export function buildLocalizedToolFaqItems(
             answer: "请以本机当前版本实际显示的连接选项为准；本页说明不扩展其支持范围。",
           },
         ];
+  }
+
+  if (tool.type === "ai_model" || tool.type === "comfyui_workflow" || tool.isMemberOnly) {
+    return localizedFaqs.filter(({ question, answer }) => {
+      const copy = `${question} ${answer}`;
+      if (/账号服务|对应软件的下载链接|购买软件后|account service|after purchasing (?:the )?software/i.test(copy)) return false;
+      if (tool.isMemberOnly && /点击购买|如何购买|购买后|how (?:do I|to) (?:buy|purchase)|after (?:purchase|purchasing)/i.test(copy)) return false;
+      return locale === "zh" ||
+        (isVisibleInEnglishContent(question, 2) && isVisibleInEnglishContent(answer, 5));
+    });
   }
 
   const typeAppropriateFaqs = tool.type === "ai_skill"

@@ -19,6 +19,8 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   const activitySort = (await searchParams).activitySort === "likes" ? "likes" : "views";
   const contentActivity = buildContentActivity(data.contentActivity, locale, activitySort);
   const activityCopy = t.contentActivity;
+  const en = locale === "en";
+  const acquisition = data.acquisition;
   const typeLabels: Record<ToolType, string> = {
     software: nav.software,
     online: nav.onlineTools,
@@ -81,6 +83,30 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
             </div>
           ))}
         </div>
+      </section>
+
+      <section className="surface-panel mt-8 p-6">
+        <h2 className="text-xl font-semibold">{en ? "Orders, delivery and search · last 7 days" : "近 7 天订单、交付和搜索"}</h2>
+        <p className="mt-2 text-sm text-[var(--marketing-muted)]">{en
+          ? "Payments are counted by order. Download figures describe ENHE responses. External transfers and successful use require separate evidence."
+          : "付款按订单统计。下载记录对应本站的请求、授权与响应，站外取件和实际使用需要另外核对。"}</p>
+        <div className={`${styles.stats} mt-5 gap-4`}>
+          <Stat label={en ? "Product orders recorded" : "已记录商品下单"} value={acquisition.softwareOrdersRecorded} />
+          <Stat label={en ? "Paid product orders" : "已付款商品订单"} value={acquisition.softwareOrdersPaid} />
+          <Stat label={en ? "Membership orders recorded" : "已记录会员下单"} value={acquisition.membershipOrdersRecorded} />
+          <Stat label={en ? "Paid membership orders" : "已付款会员订单"} value={acquisition.membershipOrdersPaid} />
+          <Stat label={en ? "Download requests" : "下载请求"} value={acquisition.requests} />
+          <Stat label={en ? "Download access granted" : "已授权请求"} value={acquisition.accessGranted} />
+          <Stat label={en ? "Download responses prepared" : "已准备下载响应"} value={acquisition.responses} />
+          <Stat label={en ? "Download requests denied or failed" : "拒绝或未成功响应的请求"} value={acquisition.failed} />
+          <Stat label={en ? "Site search result views" : "全站搜索结果页查看"} value={acquisition.siteSearchResults} />
+          <Stat label={en ? "Site searches with no results" : "全站搜索无结果"} value={acquisition.noSearchResults} />
+          <Stat label={en ? "Site search result clicks" : "全站搜索结果点击"} value={acquisition.siteSearchResultClicks} />
+          <Stat label={en ? "News keyword searches" : "资讯关键词查询"} value={acquisition.newsQueryCount} />
+        </div>
+        <p className="mt-3 text-xs text-[var(--marketing-muted)]">{en
+          ? `Excluded ${acquisition.excludedAutomationEvents} events matching automation signals. Delivery and search metrics use the new recording rules.`
+          : `已排除 ${acquisition.excludedAutomationEvents} 条带自动化访问特征的事件。交付与搜索按新口径启用之后的记录统计。`}</p>
       </section>
 
       <div className={`${styles.trendAndReminders} mt-8 gap-6`}>

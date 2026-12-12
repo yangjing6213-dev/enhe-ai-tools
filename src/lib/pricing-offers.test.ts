@@ -47,7 +47,7 @@ const currentPublicTools: PricingCatalogTool[] = [
     englishName: "FaceSwap Studio",
   }),
   makeTool({
-    slug: "chatgpt-plus-100",
+    slug: "consultation-fixture",
     name: "ChatGPT Plus 使用与订阅咨询",
     englishName: "ChatGPT Plus usage and subscription guidance",
     type: "online",
@@ -107,8 +107,8 @@ describe("pricing offers", () => {
     expect(offers.map((item) => item.slug)).toEqual(
       currentPublicTools.map((item) => item.slug),
     );
-    expect(offers.find((item) => item.slug === "chatgpt-plus-100")?.path).toBe(
-      "/account-services/chatgpt-plus-100",
+    expect(offers.find((item) => item.slug === "consultation-fixture")?.path).toBe(
+      "/account-services/consultation-fixture",
     );
     expect(
       offers.find((item) => item.slug === "ai-monetization-side-hustle-course")
@@ -118,10 +118,16 @@ describe("pricing offers", () => {
 
   it("keeps every active price specification and excludes disabled prices", () => {
     const chatgptPlus = buildPricingOfferItems(currentPublicTools, "en").find(
-      (item) => item.slug === "chatgpt-plus-100",
+      (item) => item.slug === "consultation-fixture",
     );
 
     expect(chatgptPlus?.offers.map((offer) => offer.price)).toEqual([195, 200]);
+  });
+
+  it("omits the audited subscription from the purchase catalog while its delivery terms are reviewed", () => {
+    const covered = makeTool({ slug: "chatgpt-plus-100", type: "online" });
+    expect(buildPricingOfferItems([covered], "zh")).toEqual([]);
+    expect(buildPricingOfferItems([covered], "en")).toEqual([]);
   });
 
   it("keeps an offline prompt product out of public offers", () => {
@@ -193,7 +199,7 @@ describe("pricing offers", () => {
     expect(schema.itemListElement).toHaveLength(5);
     expect(
       schema.itemListElement.filter((item) =>
-        item.url.includes("/account-services/chatgpt-plus-100"),
+        item.url.includes("/account-services/consultation-fixture"),
       ).map((item) => item.price),
     ).toEqual(["195.00", "200.00"]);
     expect(

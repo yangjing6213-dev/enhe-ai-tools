@@ -191,9 +191,7 @@ describe("membership service", () => {
       entityId: "order-2",
       metadata: expect.objectContaining({ orderType: "software_download", toolId: "tool-1" }),
     }));
-    expect(db.tx.tool.update).toHaveBeenCalledExactlyOnceWith({
-      where: { id: "tool-1" }, data: { downloadCount: { increment: 1 } },
-    });
+    expect(db.tx.tool.update).not.toHaveBeenCalled();
   });
 
   it.each([

@@ -46,7 +46,7 @@ vi.mock("@/lib/db", () => ({
     },
     toolPurchase: { findUnique: db.toolPurchase },
     aiWorkflowVersionPurchase: { findFirst: db.workflowPurchase },
-    comment: { aggregate: db.creatorRatings },
+    comment: { findMany: db.creatorRatings },
   },
 }));
 
@@ -68,7 +68,7 @@ describe("public tool detail DB-free boundary", () => {
     db.toolPurchase.mockResolvedValue(null);
     db.workflowPurchase.mockResolvedValue(null);
     db.toolCount.mockResolvedValue(2);
-    db.creatorRatings.mockResolvedValue({ _avg: { rating: null }, _count: { _all: 0 } });
+    db.creatorRatings.mockResolvedValue([]);
   });
 
   afterEach(() => {

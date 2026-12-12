@@ -16,7 +16,7 @@ describe("homepage approved copy", () => {
   it("keeps the exact bilingual hero and value contract", () => {
     expect(HOME_COPY.zh.label).toBe("给你的人生添加AI外挂");
     expect(HOME_COPY.zh.h1).toBe("AI一站式平台 创造未来 改变生活");
-    expect(HOME_COPY.zh.subtitle).toBe("发现值得使用的 AI 工具、实用方法与行业动态，让工作更高效，让创作更自由。");
+    expect(HOME_COPY.zh.subtitle).toBe("查找适合自己电脑的 AI 工具、模型和工作流。先核对配置、看样例，再开始使用。");
     expect(HOME_COPY.zh.cta).toEqual({ label: "探索 AI 工具", href: "/software" });
     expect(HOME_COPY.zh.forumCta).toEqual({ label: "进入AI社区", href: "/forum" });
     expect(HOME_COPY.zh.groupChatCta).toEqual({ label: "AI搭子群聊", href: "/chat" });
@@ -24,7 +24,7 @@ describe("homepage approved copy", () => {
 
     expect(HOME_COPY.en.label).toBe("Give your life an AI superpower");
     expect(HOME_COPY.en.h1).toBe("Your all-in-one AI platform. Let’s create the future together.");
-    expect(HOME_COPY.en.subtitle).toBe("Discover practical AI tools, skills, and industry signals to work faster and create with confidence.");
+    expect(HOME_COPY.en.subtitle).toBe("Find AI tools, models and workflows for your computer. Check the requirements and see an example before getting started.");
     expect(HOME_COPY.en.cta).toEqual({ label: "Explore AI tools", href: "/en/software" });
     expect(HOME_COPY.en.forumCta).toEqual({ label: "Explore the AI Community", href: "/en/forum" });
     expect(HOME_COPY.en.groupChatCta).toEqual({ label: "AI Buddy Chat", href: "/chat" });

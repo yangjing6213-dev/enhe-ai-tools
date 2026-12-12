@@ -10,6 +10,7 @@ import { getSecureFileDownloadUrl, resolvePrivateLocalUploadPath } from "@/lib/s
 import { prisma } from "@/lib/db";
 import { authorizeMemberDelivery } from "@/lib/membership";
 import { trackAnalyticsEvent } from "@/lib/analytics";
+import { hasAutomatedUserAgent, productDeliveryMeasurementVersion } from "@/lib/product-delivery-metrics";
 import { parseAnalyticsAttributionCookieValue, serializeAnalyticsAttributionCookie } from "@/lib/analytics-client-payload";
 
 const workflowVisitorCookie = "aiw_visitor";
@@ -22,7 +23,7 @@ type DownloadAnalyticsMetadata = {
   reason?: "tool_lookup_failed" | "access_not_granted" | "rate_limited" | "file_unavailable" | "delivery_mode_instructions" | "response_preparation_failed";
 };
 
-function createDownloadEventRecorder(request: Request, confirmedTool: { id?: string }): (eventName: DownloadAnalyticsEvent, metadata: DownloadAnalyticsMetadata) => void {
+function createDownloadEventRecorder(request: Request, confirmedTool: { id?: string; userId?: string }): (eventName: DownloadAnalyticsEvent, metadata: DownloadAnalyticsMetadata) => void {
   let attribution: ReturnType<typeof parseAnalyticsAttributionCookieValue> = null;
   try {
     const prefix = "enhe_analytics_attribution=";
@@ -34,12 +35,17 @@ function createDownloadEventRecorder(request: Request, confirmedTool: { id?: str
     // Invalid or unavailable attribution stays unknown.
   }
   const capturedAttribution = attribution;
+  const automated = hasAutomatedUserAgent(request.headers.get("user-agent"));
   const events: Array<Parameters<typeof trackAnalyticsEvent>[0]> = [];
   try {
     after(async () => {
       for (const event of events) {
         try {
-          await trackAnalyticsEvent({ ...event, ...(confirmedTool.id ? { entityId: confirmedTool.id } : {}) });
+          await trackAnalyticsEvent({
+            ...event,
+            ...(confirmedTool.id ? { entityId: confirmedTool.id } : {}),
+            ...(confirmedTool.userId ? { userId: confirmedTool.userId } : {}),
+          });
         } catch {
           // Each event is best effort; a rejection must not skip the remaining observations.
         }
@@ -54,7 +60,7 @@ function createDownloadEventRecorder(request: Request, confirmedTool: { id?: str
       eventName,
       path: "/api/tools/[id]/download",
       entityType: "tool",
-      metadata: { ...metadata, observedAt: new Date().toISOString(), ...(capturedAttribution ? { attribution: capturedAttribution } : {}) },
+      metadata: { ...metadata, observedAt: new Date().toISOString(), measurementVersion: productDeliveryMeasurementVersion, automated, ...(capturedAttribution ? { attribution: capturedAttribution } : {}) },
       networkContext: { ip: null, userAgent: null },
     });
   };
@@ -88,7 +94,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     return new Response(null, { status: 204, headers: { "Cache-Control": "private, no-store" } });
   }
   const { id } = await params;
-  const confirmedTool: { id?: string } = {};
+  const confirmedTool: { id?: string; userId?: string } = {};
   const recordDownloadEvent = createDownloadEventRecorder(request, confirmedTool);
   recordDownloadEvent("product_download_requested", { stage: "request" });
   const [tool, savedVisitorKey] = await Promise.all([
@@ -119,6 +125,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     recordDownloadEvent("product_download_request_failed", { stage: "access", reason: "file_unavailable" });
     return NextResponse.json({ message: "文件已记录权限，但尚未配置下载地址。" }, { status: 404, headers: { "Cache-Control": "private, no-store" } });
   }
+  confirmedTool.userId = file.downloadUserId;
   recordDownloadEvent("product_download_access_granted", { stage: "access" });
   let responseKind: DownloadResponseKind | undefined;
   try {

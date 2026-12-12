@@ -10,6 +10,7 @@ import { writeAdminAuditLog } from "@/lib/admin-audit";
 import { trackAnalyticsEvent } from "@/lib/analytics";
 import { prisma } from "@/lib/db";
 import { createOrderNo } from "@/lib/order";
+import { isAccountServiceCheckoutPaused } from "@/lib/account-service-sales";
 import {
   assertLoginNotLimited,
   assertRegistrationNotLimited,
@@ -285,6 +286,7 @@ export async function createSoftwareDownloadOrderAction(formData: FormData) {
         where: { userId_toolId: { userId: user.id, toolId: tool.id } }
       });
   if (existingPurchase) redirect(redirectTarget);
+  if (isAccountServiceCheckoutPaused(tool)) redirect(`${buildCanonicalToolPath(tool, locale)}#tool-purchase`);
 
   const order = await prisma.order.create({
     data: {

@@ -110,10 +110,10 @@ test("public header replaces the search link, opens recommendations, and submits
           expect(layout.search.right + 16).toBeLessThanOrEqual(layout.nav.x + 1);
         }
         await input.click();
-        const panel = page.getByRole("dialog", { name: english ? "Most downloaded" : "下载最多" });
+        const panel = page.getByRole("dialog", { name: english ? "Recommended products" : "推荐产品" });
         await expect(panel).toBeVisible();
         await expect(input).toBeFocused();
-        await expect(panel).toContainText(english ? "not available yet" : "暂无下载推荐");
+        await expect(panel).toContainText(english ? "not available yet" : "暂无推荐产品");
         await input.press("Escape");
         await expect(panel).not.toBeVisible();
         await input.click();
@@ -244,7 +244,7 @@ test("public search fields use the homepage capsule outline and news filtering s
   expect(filterPrecedesSearch).toBe(true);
 });
 
-test("download recommendations support keyboard and product navigation", async ({ page }) => {
+test("product recommendations support keyboard and product navigation", async ({ page }) => {
   test.skip(process.env.PLAYWRIGHT_USE_PRODUCTION_SERVER === "1", "The fixture is development-only.");
   await page.context().addCookies([{ name: "enhe_locale", value: "en", url: `http://127.0.0.1:${process.env.PORT ?? "3000"}/` }]);
   await page.goto("/redesign-preview/home");
@@ -255,11 +255,11 @@ test("download recommendations support keyboard and product navigation", async (
   });
   expect(searchBounds.inputRight).toBeLessThanOrEqual(searchBounds.formRight + 1);
   await input.click();
-  const panel = page.getByRole("dialog", { name: "Most downloaded" });
+  const panel = page.getByRole("dialog", { name: "Recommended products" });
   const links = panel.getByRole("link");
   await expect(links).toHaveCount(2);
-  await expect(links.nth(0)).toContainText("120 downloads");
-  await expect(links.nth(1)).toContainText("60 downloads");
+  await expect(links.nth(0)).toContainText("Preview AI tool");
+  await expect(links.nth(1)).toContainText("Preview AI skill");
   await input.press("ArrowDown");
   await expect(links.first()).toBeFocused();
   await page.keyboard.press("Tab");

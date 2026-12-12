@@ -71,7 +71,7 @@ describe("SEO insight helpers", () => {
     expect(getSeoContentType("/skill-learning/prompt-engineering")).toBe("skill_learning_detail");
   });
 
-  it("turns search and landing-page signals into next action recommendations", () => {
+  it("keeps historical news searches out of external search keyword recommendations", () => {
     const report = buildSeoInsightReport({
       events: [
         {
@@ -98,8 +98,10 @@ describe("SEO insight helpers", () => {
     expect(report.summary.organicLandings).toBe(0);
     expect(report.trafficSources.some((item) => item.medium === "organic_search")).toBe(false);
     expect(report.topLandingPages[0]?.path).toBe("/ai-news/local-ai-deployment-guide");
-    expect(report.recommendations.some((item) => item.targetType === "article")).toBe(true);
-    expect(report.recommendations.some((item) => item.targetType === "service" || item.targetType === "software")).toBe(true);
+    expect(report.recommendations.length).toBeGreaterThan(0);
+    expect(report.recommendations).not.toContainEqual(expect.objectContaining({ keyword: "private ai agent deployment" }));
+    expect(report.searchQueries).toEqual([]);
+    expect(report.summary.searchEvents).toBe(0);
   });
 
   it("builds independent content and direct conversion funnels from unique attributable landings", () => {

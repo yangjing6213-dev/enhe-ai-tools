@@ -22,7 +22,7 @@ export function EnheHeaderSearch({ locale, recommendations = [] }: {
   const id = useId();
   const isEnglish = locale === "en";
   const searchPath = isEnglish ? "/en/search" : "/search";
-  const title = isEnglish ? "Most downloaded" : "下载最多";
+  const title = isEnglish ? "Recommended products" : "推荐产品";
   const searchLabel = isEnglish ? "Search tools and resources" : "搜索工具与资源";
 
   return (
@@ -92,12 +92,12 @@ export function EnheHeaderSearch({ locale, recommendations = [] }: {
               <li key={product.id}>
                 <PrefetchLink href={product.href} prefetch={false} onClick={() => setOpen(false)}>
                   <strong>{product.title}</strong>
-                  <span>{product.category} · {product.downloadCount.toLocaleString(isEnglish ? "en-US" : "zh-CN")} {isEnglish ? "downloads" : "次下载"}</span>
+                  <span>{product.category}</span>
                 </PrefetchLink>
               </li>
             ))}
           </ul>
-        ) : <p>{isEnglish ? "Recommendations are not available yet. Enter a keyword to search tools and resources." : "暂无下载推荐，可输入关键词搜索工具与资源。"}</p>}
+        ) : <p>{isEnglish ? "Recommendations are not available yet. Enter a keyword to search tools and resources." : "暂无推荐产品，可输入关键词搜索工具与资源。"}</p>}
       </PopoverContent>
     </Popover>
   );

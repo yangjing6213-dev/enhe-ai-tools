@@ -63,7 +63,7 @@ export function EnheRedesignExperienceReviews({
 }) {
   const copy = { ...HOME_COPY[locale].review, ...REVIEW_COPY[locale] };
   const featuredReviewCards = featuredComments;
-  const reviews = featuredReviewCards.length
+  const reviews: readonly HomepageCommentCard[] = featuredReviewCards.length
     ? featuredReviewCards
     : HOME_REVIEWS.map((review) => ({
         id: review.productId,
@@ -77,8 +77,8 @@ export function EnheRedesignExperienceReviews({
   const reviewCount = reviews.length;
   const disclosure = featuredReviewCards.length
     ? locale === "zh"
-      ? "以下评论由真实用户提交评价"
-      : "These reviews were submitted by real users."
+      ? "精选社区评价"
+      : "Selected community reviews"
     : copy.disclosure;
   const reviewSectionRef = useRef<HTMLElement | null>(null);
   const timerActionsRef = useRef<ReviewTimerActions | null>(null);
@@ -366,6 +366,7 @@ export function EnheRedesignExperienceReviews({
                     <div className="redesign-home-review-person">
                       <strong><EmojiText text={review.displayName} /></strong>
                       <span>{review.productLabel}</span>
+                      {review.sourceLabel ? <span>{review.sourceLabel}</span> : null}
                     </div>
                     {review.stars ? (
                       <span className="redesign-home-review-stars" aria-label={copy.stars(review.stars)}>

@@ -18,7 +18,7 @@ export function MembershipCheckoutButton({ planId, title, amount, locale, csrfTo
   const en = locale === "en";
   return (
     <>
-      <Button type="button" className="enhe-membership-plan-action" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
+      <Button type="button" className="enhe-membership-plan-action" aria-haspopup="dialog" data-analytics-event="click_open_vip" data-analytics-entity-type="plan" data-analytics-entity-id={planId} onClick={() => dialog.current?.showModal()}>
         {en ? `Choose ${title}` : `选择${title}`} <ArrowRight size={16} aria-hidden="true" />
       </Button>
       <dialog ref={dialog} className="enhe-membership-dialog" data-no-card-glow aria-labelledby={titleId}>

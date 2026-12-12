@@ -1,4 +1,6 @@
 import { projectTypeLabel } from "@/lib/ai-workflows/project-types";
+import { isAccountServiceCheckoutPaused } from "@/lib/account-service-sales";
+import { findProductReviewPurchases, getProductReviewLabel, isIndependentProductReviewer } from "@/lib/public-product-reviews";
 import "@/styles/redesign/software.css";
 
 import type { Metadata } from "next";
@@ -64,6 +66,7 @@ import {
   buildLocalizedToolMetaDescription,
   buildLocalizedToolMetaHeading,
   buildLocalizedToolOfferName,
+  replaceLegacyMemberPurchaseLine,
   buildLocalizedToolOptionalText,
   buildLocalizedToolSummary,
   buildLocalizedToolTagItems,
@@ -285,7 +288,7 @@ export async function ToolDetailPageShell({
         orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
       },
       comments: {
-        where: { status: "approved" },
+        where: { status: "approved", user: { isTestData: false } },
         include: { user: true },
         orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
       },
@@ -299,6 +302,8 @@ export async function ToolDetailPageShell({
     permanentRedirect(buildCanonicalToolPath(tool, forceLocale));
   }
 
+  const accountServiceCheckoutPaused = isAccountServiceCheckoutPaused(tool);
+  const memberOnly = tool.isMemberOnly === true;
   const productCreator = tool.type === "software" || tool.type === "ai_skill" || tool.type === "ai_model" || tool.type === "comfyui_workflow" ? tool.creator : null;
   const creatorProfile = productCreator
     ? await (async () => {
@@ -312,14 +317,17 @@ export async function ToolDetailPageShell({
             take: 5,
             select: { id: true, slug: true, name: true, englishName: true, type: true },
           }),
-          prisma.comment.aggregate({
+          prisma.comment.findMany({
             where: {
               status: "approved",
-              rating: { not: null },
+              rating: { gte: 1, lte: 5 },
+              userId: { not: productCreator.id },
+              user: { role: "user", isTestData: false },
               tool: { is: { creatorId: productCreator.id, type: { in: ["software", "ai_skill", "ai_model", "comfyui_workflow"] }, status: "published" } },
             },
-            _avg: { rating: true },
-            _count: { _all: true },
+            distinct: ["userId", "toolId"],
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+            select: { rating: true },
           }),
           resolveUserAvatarSrc(productCreator.avatar),
         ]);
@@ -327,8 +335,8 @@ export async function ToolDetailPageShell({
           creator: productCreator,
           productCount,
           latestProducts,
-          ratingAverage: rating._avg.rating == null ? null : Number(rating._avg.rating),
-          ratingCount: rating._count._all,
+          ratingAverage: rating.length ? rating.reduce((sum, { rating }) => sum + (rating ?? 0), 0) / rating.length : null,
+          ratingCount: rating.length,
           avatarSrc,
         };
       })()
@@ -373,14 +381,19 @@ export async function ToolDetailPageShell({
     categoryName: tool.category?.name,
     workflowDeliveryMode: tool.aiWorkflowCandidate ? workflowDeliveryMode : undefined,
     isDownloadPaid: tool.isDownloadPaid,
+    isMemberOnly: memberOnly,
     workflowPackagePrice: getPrimaryToolPrice(tool.priceSpecs, tool.downloadPrice),
   };
-  const localizedSummary = isAiWorkflow
-    ? buildLocalizedToolOptionalText(tool.shortDescription, forceLocale, { allowUntranslated: true })
-    : buildLocalizedToolSummary(toolLocalizationInput, forceLocale, { preferAuthored: true });
-  const localizedLongContent = isAiWorkflow
+  const localizedSummary = accountServiceCheckoutPaused
+    ? forceLocale === "en" ? "Contact ENHE for guidance on ChatGPT Plus subscription options." : "如需了解 ChatGPT Plus 的使用范围和订阅方式，可联系恩禾客服。"
+    : isAiWorkflow
+      ? buildLocalizedToolOptionalText(tool.shortDescription, forceLocale, { allowUntranslated: true })
+      : buildLocalizedToolSummary(toolLocalizationInput, forceLocale, { preferAuthored: true });
+  const authoredContent = isAiWorkflow
     ? buildLocalizedToolOptionalText(tool.content, forceLocale, { allowUntranslated: true }) || localizedSummary
     : buildLocalizedToolLongContent(toolLocalizationInput, forceLocale, { preferAuthored: true });
+  const localizedLongContent = accountServiceCheckoutPaused ? localizedSummary
+    : memberOnly ? replaceLegacyMemberPurchaseLine(authoredContent, forceLocale) : authoredContent;
   const localizedSystemRequirement = isAiWorkflow
     ? buildLocalizedToolOptionalText(tool.systemRequirement, forceLocale, { allowUntranslated: true }) || (forceLocale === "en" ? "See upstream setup requirements." : "请查看原仓库的运行要求。")
     : tool.systemRequirement;
@@ -394,7 +407,7 @@ export async function ToolDetailPageShell({
     toolLocalizationInput,
     forceLocale,
   );
-  const visibleFaqPreview = visibleFaqs.slice(0, 4);
+  const visibleFaqPreview = accountServiceCheckoutPaused ? [] : visibleFaqs.slice(0, 4);
   const visibleChangelogs = tool.changelogs;
   const visibleUsageSteps = normalizeToolUsageSteps(tool.usageSteps);
   const hasHowToDelivery =
@@ -402,9 +415,16 @@ export async function ToolDetailPageShell({
     tool.deliveryMode === "how_to" &&
     visibleUsageSteps.length > 0 &&
     Boolean(tool.installPrompt?.trim());
+  const displayedComments = tool.comments.filter(({ user }) => !user.isTestData);
+  const reviewerPurchases = await findProductReviewPurchases(
+    displayedComments.filter(({ user }) => isIndependentProductReviewer(user, tool.creatorId))
+      .map(({ userId }) => ({ userId, toolId: tool.id })),
+  );
   const visibleComments = (await Promise.all(
-    tool.comments.map(async (comment) => ({
+    displayedComments.map(async (comment) => ({
       ...comment,
+      sourceLabel: getProductReviewLabel(comment.user, tool.creatorId, reviewerPurchases.has(`${tool.id}:${comment.user.id}`), forceLocale),
+      publicRating: isIndependentProductReviewer(comment.user, tool.creatorId) ? comment.rating : null,
       avatarSrc:
         (await resolveUserAvatarSrc(comment.user.avatar)) ||
         getDefaultAvatar(comment.user.id),
@@ -431,7 +451,7 @@ export async function ToolDetailPageShell({
   const activePriceSpecs = tool.priceSpecs.filter(
     (spec) => Number(spec.price) > 0,
   );
-  const localizedPriceSpecs = activePriceSpecs.map((spec, index) => ({
+  const localizedPriceSpecs = (accountServiceCheckoutPaused || memberOnly ? [] : activePriceSpecs).map((spec, index) => ({
     ...spec,
     localizedName: buildLocalizedToolOfferName(
       spec.name,
@@ -443,6 +463,7 @@ export async function ToolDetailPageShell({
   const localizedTagItems = buildLocalizedToolTagItems(
     tool.tagLinks,
     forceLocale,
+    tool.type,
   );
   const priceFallback = isDownloadProduct ? tool.downloadPrice : 0;
   const servicePrice = getPrimaryToolPrice(activePriceSpecs, priceFallback);
@@ -457,7 +478,6 @@ export async function ToolDetailPageShell({
     (tool.type === "software" || tool.type === "ai_model" || tool.type === "comfyui_workflow") && tool.isDownloadPaid && servicePrice > 0;
   const paidAiSkill = isAiSkill && tool.isDownloadPaid && servicePrice > 0;
   const paidAiWorkflow = isAiWorkflow && tool.isDownloadPaid && servicePrice > 0;
-  const memberOnly = tool.isMemberOnly === true;
   const memberHasAccess = Boolean(memberOnly && user && await userHasVip(user.id));
   const paidDownloadProduct = !memberOnly && (paidSoftware || paidAiSkill || paidAiWorkflow);
   const workflowVersionPurchase = user && isAiWorkflow && (paidAiWorkflow || memberOnly) && !memberHasAccess
@@ -500,7 +520,8 @@ export async function ToolDetailPageShell({
     </div>
   ) : null;
   const isFreeSkillCourse = isSkillLearning && servicePrice <= 0;
-  const coverImage = resolveToolImageSrc(tool.coverImage) || (isAiWorkflow ? `/api/ai-workflows/covers/${encodeURIComponent(tool.slug)}` : null);
+  const coverImage = accountServiceCheckoutPaused ? null :
+    resolveToolImageSrc(tool.coverImage) || (isAiWorkflow ? `/api/ai-workflows/covers/${encodeURIComponent(tool.slug)}` : null);
   const productVideos = resolveProductVideos([
     {
       url: tool.videoUrl,
@@ -535,7 +556,7 @@ export async function ToolDetailPageShell({
         .then(Boolean)
     : false;
   const memberDownloadBlocked = getMemberDownloadDecision(memberOnly, memberHasAccess, hasDownloadPurchase) === "membership-required";
-  const shouldShowPurchaseForm = !memberOnly && !hasDownloadPurchase &&
+  const shouldShowPurchaseForm = !accountServiceCheckoutPaused && !memberOnly && !hasDownloadPurchase &&
     (paidDownloadProduct || isPurchasableAccountService || paidSkillCourse);
   const PurchaseFormTag = user ? "form" : "div";
   const purchaseReturnPath = resolveSafeReturnPath(
@@ -658,6 +679,8 @@ export async function ToolDetailPageShell({
   const workflowDeliveryCopy = getWorkflowDeliveryCopy(forceLocale);
   const purchaseButtonLabel = memberOnly ? membershipDownloadLabel : workflowLinkOnly
     ? workflowDeliveryCopy.originalProject
+    : accountServiceCheckoutPaused
+    ? forceLocale === "en" ? "Contact support" : "咨询服务"
     : isAccountService
     ? td.buyService
     : paidSkillCourse
@@ -736,7 +759,7 @@ export async function ToolDetailPageShell({
   const faqSchema = schemaContent.faq.length
     ? buildFaqSchema({ items: schemaContent.faq })
     : null;
-  const rawToolStructuredData = workflowLinkOnly || memberOnly ? null : buildToolStructuredData({
+  const rawToolStructuredData = workflowLinkOnly || memberOnly || accountServiceCheckoutPaused ? null : buildToolStructuredData({
     schemaType,
     name: localizedTool.primaryName,
     description: buildToolMetaDescription({
@@ -864,7 +887,7 @@ export async function ToolDetailPageShell({
       <main>
         <section className="glass overflow-hidden rounded-[2rem] p-4 md:p-6 lg:p-8">
           <div className="tool-detail-hero-stack">
-            <div className="tool-detail-cover-frame relative overflow-hidden rounded-[1.75rem] border border-[rgba(210,230,255,0.16)] bg-[#07101E]">
+            {coverImage ? <div className="tool-detail-cover-frame relative overflow-hidden rounded-[1.75rem] border border-[rgba(210,230,255,0.16)] bg-[#07101E]">
               <div className="relative aspect-[16/9]">
                 {isAiWorkflow ? (
                   <AiWorkflowCoverImage
@@ -878,7 +901,7 @@ export async function ToolDetailPageShell({
                     fetchPriority="high"
                     unoptimized
                   />
-                ) : coverImage ? (
+                ) : (
                   <Image
                     src={coverImage}
                     alt={localizedTool.primaryName}
@@ -889,11 +912,9 @@ export async function ToolDetailPageShell({
                     fetchPriority="high"
                     unoptimized
                   />
-                ) : (
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(65,197,219,0.2),transparent_32%),radial-gradient(circle_at_72%_70%,rgba(255,184,107,0.16),transparent_36%),repeating-linear-gradient(135deg,rgba(238,246,255,0.08)_0_2px,transparent_2px_18px),linear-gradient(135deg,rgba(255,255,255,0.08),transparent)]" />
                 )}
               </div>
-            </div>
+            </div> : null}
 
             <div className="tool-detail-summary">
               <div className="flex flex-wrap gap-2">
@@ -907,7 +928,7 @@ export async function ToolDetailPageShell({
                       : "text-[#5EF1C7]"
                   }
                 >
-                  {memberOnly ? membershipDownloadLabel : workflowLinkOnly
+                  {accountServiceCheckoutPaused ? (forceLocale === "en" ? "Consultation" : "订阅咨询") : memberOnly ? membershipDownloadLabel : workflowLinkOnly
                     ? forceLocale === "en" ? "Source project · deployment required" : "源码项目 · 需自行部署"
                     : paidSkillCourse
                     ? forceLocale === "en" ? "Paid course" : "付费课程"
@@ -945,6 +966,24 @@ export async function ToolDetailPageShell({
               <p className="enhe-authored-text whitespace-pre-wrap break-words mt-5 max-w-3xl text-base leading-8 text-[#8F9DB2] md:text-lg">
                 {localizedSummary}
               </p>
+              {isDownloadProduct ? (
+                <div className="mt-4 flex flex-wrap items-center gap-3" aria-label={forceLocale === "en" ? "Product access" : "产品获取方式"}>
+                  {paidDownloadProduct && !hasDownloadPurchase ? <strong>¥{servicePrice.toFixed(2)}</strong> : null}
+                  <ButtonLink
+                    href="#tool-purchase"
+                    data-analytics-event={paidDownloadProduct && !hasDownloadPurchase ? "product_purchase_cta_click" : undefined}
+                    data-analytics-entity-type="tool"
+                    data-analytics-entity-id={tool.id}
+                  >
+                    {forceLocale === "en"
+                      ? memberDownloadBlocked ? "Membership access" : paidDownloadProduct && !hasDownloadPurchase ? "View purchase options" : "View access options"
+                      : memberDownloadBlocked ? "查看会员获取方式" : paidDownloadProduct && !hasDownloadPurchase ? "查看购买方案" : "查看获取方式"}
+                  </ButtonLink>
+                  <Link href={workflowLinkOnly ? "#workflow-source" : "#tool-requirements"} className="text-sm text-[var(--marketing-accent)] underline underline-offset-4">
+                    {forceLocale === "en" ? "Check requirements" : "核对运行要求"}
+                  </Link>
+                </div>
+              ) : null}
             </div>
 
             <div className="tool-detail-main-content flex min-w-0 flex-col gap-7">
@@ -956,14 +995,14 @@ export async function ToolDetailPageShell({
                       <Info
                         label={td.servicePrice}
                         value={
-                          servicePrice > 0
-                            ? `¥${servicePrice.toFixed(2)}`
-                            : td.free
+                          accountServiceCheckoutPaused
+                            ? (forceLocale === "en" ? "Under review" : "方案复核中")
+                            : servicePrice > 0 ? `¥${servicePrice.toFixed(2)}` : td.free
                         }
                       />
                       <Info
                         label={td.serviceType}
-                        value={localizedCategoryName ?? td.uncategorized}
+                        value={accountServiceCheckoutPaused ? (forceLocale === "en" ? "Consultation" : "订阅咨询") : localizedCategoryName ?? td.uncategorized}
                       />
                       {visibleUsageMetric ? (
                         <Info
@@ -991,6 +1030,18 @@ export async function ToolDetailPageShell({
                       ) : null}
                       {tool.supportedAgents.length ? (
                         <SupportedAgentsCard agents={tool.supportedAgents} locale={forceLocale} />
+                      ) : null}
+                      {isDownloadProduct && !workflowLinkOnly ? (
+                        <div id="tool-requirements" className="grid min-w-0 gap-3 scroll-mt-24">
+                          <Info
+                            label={forceLocale === "en" ? "Product version" : "商品版本"}
+                            value={tool.version?.trim() || (forceLocale === "en" ? "Not recorded" : "尚未登记")}
+                          />
+                          <Info
+                            label={forceLocale === "en" ? "Publisher's system requirements" : "发布者填写的运行要求"}
+                            value={localizedSystemRequirement?.trim() || (forceLocale === "en" ? "Contact support to check compatibility" : "请联系客服确认适配条件")}
+                          />
+                        </div>
                       ) : null}
                       {isDownloadProduct && tool.securityReviewedAt ? (
                         <div className="product-safety-info-card">
@@ -1025,9 +1076,283 @@ export async function ToolDetailPageShell({
                   )}
                 </div>
 
+                <div className="tool-detail-purchase-content">
+                  {isAiWorkflow && !memberDownloadBlocked && tool.aiWorkflowCandidate?.status === "published" ? (
+                    <p className="mt-3 text-xs leading-5 text-[#8F9DB2]">
+                      {forceLocale === "en"
+                        ? "This is an upstream source snapshot at a fixed commit, separate from any ENHE package."
+                        : "这是固定提交的上游源码快照，与 ENHE 交付包分开提供。"}
+                    </p>
+                  ) : null}
+
+                  {localizedPriceSpecs.length &&
+                  !shouldShowPurchaseForm &&
+                  (isAccountService ||
+                    hasDownloadPurchase ||
+                    !tool.isDownloadPaid) ? (
+                    <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                      {localizedPriceSpecs.map((spec) => (
+                        <div
+                          key={spec.id}
+                          className="rounded-2xl border border-white/10 bg-white/8 p-4"
+                        >
+                          <p className="text-sm font-semibold text-[#F6FAFF]">
+                            {spec.localizedName}
+                          </p>
+                          <p className="mt-2 text-xl font-semibold text-[#FFB86B]">
+                            ¥{Number(spec.price).toFixed(2)}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+
+                  <div
+                    id="tool-purchase"
+                    className="tool-detail-purchase-panel scroll-mt-24 mt-7 flex flex-wrap gap-3"
+                  >
+                    {accountServiceCheckoutPaused && !hasDownloadPurchase ? (
+                      <div className="grid gap-3">
+                        <p role="status">{forceLocale === "en"
+                          ? "New orders are paused while ENHE verifies the service and delivery terms. For an existing order, use the order details or contact support."
+                          : "正在复核服务范围与交付条件，暂停接受新订单。已有订单请查看订单详情或联系客服。"}</p>
+                        <ButtonLink href={buildLocalePath("/about", forceLocale) + "#faq-contact"}>
+                          {forceLocale === "en" ? "Contact support" : "联系支持"}
+                        </ButtonLink>
+                      </div>
+                    ) : memberDownloadBlocked ? (
+                      <MembershipDownloadGate locale={forceLocale} productId={tool.id} className="tool-download-button" />
+                    ) : workflowLinkOnly && !hasHowToDelivery ? workflowRepository ? (
+                      <ButtonLink
+                        href={workflowRepository.url}
+                        target="_blank"
+                        rel="nofollow noopener noreferrer"
+                        data-analytics-event="product_use_cta_click"
+                        data-analytics-entity-type="tool"
+                        data-analytics-entity-id={tool.id}
+                      >
+                        {purchaseButtonLabel}
+                      </ButtonLink>
+                    ) : (
+                      <p role="status" className="text-sm text-[#FFB86B]">
+                        {forceLocale === "en" ? "The GitHub repository link is unavailable." : "原仓库链接暂时不可用。"}
+                      </p>
+                    ) : shouldShowPurchaseForm ? (
+                      <PurchaseFormTag
+                        id={
+                          isAccountService
+                            ? "service-purchase"
+                            : "download-purchase"
+                        }
+                        action={user ? createSoftwareDownloadOrderAction : undefined}
+                        className="grid w-full gap-4"
+                        data-analytics-event={user ? "begin_checkout" : undefined}
+                        data-analytics-entity-type="tool"
+                        data-analytics-entity-id={tool.id}
+                      >
+                        <input type="hidden" name="toolId" value={tool.id} />
+                        {localizedPriceSpecs.length ? (
+                          <fieldset
+                            aria-describedby={priceSpecHelpId}
+                            className="grid gap-3"
+                          >
+                            <legend className="text-sm font-semibold text-[#F6FAFF]">
+                              {forceLocale === "en" ? "Choose an offer" : "选择购买方案"}
+                            </legend>
+                            <p
+                              id={priceSpecHelpId}
+                              className="text-xs leading-5 text-[#8F9DB2]"
+                            >
+                              {forceLocale === "en"
+                                ? "Select one offer before generating the payment QR code. The selected offer controls the order amount."
+                                : "生成支付二维码前请选择一个方案，订单金额以所选方案为准。"}
+                            </p>
+                            <div className="tool-detail-price-options grid gap-3 sm:grid-cols-2">
+                              {localizedPriceSpecs.map((spec, index) => (
+                                <label
+                                  key={spec.id}
+                                className="tool-price-option group flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-white/12 bg-white/8 p-4 text-sm transition-[background-color,border-color] hover:border-[var(--marketing-accent)]/45 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--marketing-accent)] has-[:checked]:border-[var(--marketing-accent)]/70 has-[:checked]:bg-[var(--marketing-accent)]/12"
+                                >
+                                  <span>
+                                    <span className="block font-semibold text-[#F6FAFF]">
+                                      {spec.localizedName}
+                                    </span>
+                                    <span className="mt-1 block text-[#FFB86B]">
+                                      ¥{Number(spec.price).toFixed(2)}
+                                    </span>
+                                  </span>
+                                  <input
+                                    name="priceSpecId"
+                                    type="radio"
+                                    value={spec.id}
+                                    defaultChecked={index === 0}
+                                    required={index === 0}
+                                    aria-describedby={priceSpecHelpId}
+                                    aria-label={`${spec.localizedName} ¥${Number(spec.price).toFixed(2)}`}
+                                    title={
+                                      forceLocale === "en"
+                                        ? "Choose this purchase offer"
+                                        : "选择此购买方案"
+                                    }
+                                    className="tool-price-radio"
+                                  />
+                                </label>
+                              ))}
+                            </div>
+                          </fieldset>
+                        ) : null}
+                        <div className="tool-detail-payment-method-grid grid gap-3">
+                          <div className="tool-detail-payment-method-control">
+                            <label
+                              id={paymentMethodLabelId}
+                              htmlFor="tool-purchase-payment-method"
+                              className="block text-sm font-semibold text-[#F6FAFF]"
+                            >
+                              {forceLocale === "en" ? "Payment method" : "支付方式"}
+                            </label>
+                            <select
+                              id="tool-purchase-payment-method"
+                              name="paymentMethod"
+                              defaultValue="wechat"
+                              required
+                              aria-labelledby={paymentMethodLabelId}
+                              aria-describedby={paymentMethodHelpId}
+                              title={
+                                forceLocale === "en"
+                                  ? "Choose a payment method"
+                                  : "请选择支付方式"
+                              }
+                              className="mt-2 w-full rounded-full border border-white/12 bg-[#07101E] px-4 py-3 text-sm text-[#F6FAFF]"
+                            >
+                              <option value="alipay">{td.alipay}</option>
+                              <option value="wechat">{td.wechat}</option>
+                            </select>
+                            <p
+                              id={paymentMethodHelpId}
+                              className="tool-detail-payment-help mt-2 text-xs leading-5 text-[#8F9DB2]"
+                            >
+                              {isDownloadProduct
+                                ? forceLocale === "en"
+                                  ? "Choose a payment method. After payment, this product's download link will unlock automatically."
+                                  : "选择支付方式，支付成功后系统会自动解锁该工具的下载链接内容。"
+                                : forceLocale === "en"
+                                  ? "Choose the method you will use on the payment page."
+                                  : "请选择后续付款页面实际使用的支付方式。"}
+                            </p>
+                          </div>
+                          {user ? (
+                            <FormSubmitButton
+                              className="tool-detail-purchase-submit"
+                              data-analytics-event="product_purchase_cta_click"
+                              data-analytics-entity-type="tool"
+                              data-analytics-entity-id={tool.id}
+                              pendingLabel={
+                                forceLocale === "en"
+                                  ? "Generating payment QR..."
+                                  : "生成支付二维码中..."
+                              }
+                            >
+                              {checkoutButtonLabel}
+                            </FormSubmitButton>
+                          ) : (
+                            <ButtonLink
+                              href={purchaseLoginHref}
+                              className="tool-detail-purchase-submit"
+                              data-analytics-event="product_purchase_cta_click"
+                              data-analytics-entity-type="tool"
+                              data-analytics-entity-id={tool.id}
+                            >
+                              {checkoutButtonLabel}
+                            </ButtonLink>
+                          )}
+                        </div>
+                      </PurchaseFormTag>
+                    ) : isDownloadProduct ? (
+                      <Button asChild className="cursor-target tool-download-button h-auto min-h-11 rounded-full px-5 py-3 font-bold">
+                        <a
+                          href={productActionHref}
+                          data-no-card-glow
+                          data-analytics-event={softwareDownloadCtaEvent}
+                          data-analytics-entity-type="tool"
+                          data-analytics-entity-id={tool.id}
+                        >
+                          {hasHowToDelivery
+                            ? forceLocale === "en"
+                              ? paidDownloadProduct && !hasDownloadPurchase ? "Purchase to continue" : "View how to use"
+                              : paidDownloadProduct && !hasDownloadPurchase ? "前往购买" : "查看如何使用"
+                            : paidDownloadProduct && hasDownloadPurchase
+                              ? isAiSkill ? td.downloadSkill : td.downloadSoftware
+                              : downloadButtonLabel}
+                        </a>
+                      </Button>
+                    ) : (
+                      <ButtonLink
+                        href={
+                          tool.onlineUrl
+                            ? `/api/tools/${tool.id}/use`
+                            : "#tool-product-description"
+                        }
+                        data-analytics-event="product_use_cta_click"
+                        data-analytics-entity-type="tool"
+                        data-analytics-entity-id={tool.id}
+                      >
+                        {isFreeSkillCourse
+                          ? t.toolCard.getFreeTool
+                          : td.useOnline}
+                      </ButtonLink>
+                    )}
+                    {isAiWorkflow && !memberDownloadBlocked && tool.aiWorkflowCandidate?.status === "published" ? (
+                      <ButtonLink
+                        href={`/api/ai-workflows/${encodeURIComponent(tool.slug)}/source-archive`}
+                        prefetch={false}
+                        warmup={false}
+                        className="tool-download-button w-fit self-start"
+                        data-analytics-event="workflow_source_archive_download"
+                        data-analytics-entity-type="tool"
+                        data-analytics-entity-id={tool.id}
+                      >
+                        {workflowDeliveryCopy.sourceArchive}
+                      </ButtonLink>
+                    ) : null}
+                  </div>
+
+                  {workflowLinkOnly ? (
+                    <p className="mt-3 text-sm leading-6 text-[#8F9DB2]">
+                      {workflowDeliveryCopy.noVerifiedInstaller}
+                    </p>
+                  ) : null}
+
+                  {isDownloadProduct && !memberOnly && tool.isDownloadPaid && !shouldShowPurchaseForm ? (
+                    <p className="mt-4 text-sm leading-6 text-[#FFB86B]">
+                      {isAiSkill
+                        ? forceLocale === "en"
+                          ? "This AI Skill is a paid ZIP package. Successful payment unlocks its protected download entry."
+                          : "该 AI Skill 为收费 ZIP 交付包，支付成功后系统会自动解锁受保护的下载入口。"
+                        : forceLocale === "en"
+                          ? "This software is a paid download. Successful payment automatically unlocks this tool's download-link content."
+                          : "该软件为收费下载，支付成功后系统会自动解锁该工具的下载链接内容。"}
+                    </p>
+                  ) : isPurchasableAccountService && !accountServiceCheckoutPaused ? (
+                    <p className="mt-4 text-sm leading-6 text-[#FFB86B]">
+                      {forceLocale === "en"
+                        ? "This account service requires purchase. Successful payment automatically unlocks this service for your account."
+                        : "该账号服务为付费服务，支付成功后系统会自动解锁该服务的使用权限。"}
+                    </p>
+                  ) : null}
+                  {isDownloadProduct && (hasDownloadPurchase || memberHasAccess) ? (
+                    <p className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm text-[var(--marketing-accent)]">
+                      <Link className="underline underline-offset-4" href={hasHowToDelivery ? "#tool-how-to" : "#tool-product-description"}>
+                        {forceLocale === "en" ? "Open setup and usage notes" : "查看安装与使用说明"}
+                      </Link>
+                      <Link className="underline underline-offset-4" href={creatorProfile ? "#tool-support" : buildLocalePath("/about", forceLocale) + "#faq-contact"}>
+                        {forceLocale === "en" ? "Get help with setup" : "安装遇到问题"}
+                      </Link>
+                    </p>
+                  ) : null}
+                </div>
               </div>
               {creatorProfile ? (
-                <aside className="creator-profile-card" aria-label={forceLocale === "en" ? "Creator information" : "创作者信息"}>
+                <aside id="tool-support" className="creator-profile-card scroll-mt-24" aria-label={forceLocale === "en" ? "Creator information" : "创作者信息"}>
                   <p className="creator-profile-eyebrow">{forceLocale === "en" ? "Creator" : "创作者"}</p>
                   <div className="creator-profile-content">
                     <div className="creator-profile-author">
@@ -1042,10 +1367,10 @@ export async function ToolDetailPageShell({
                         <div className="min-w-0">
                           <p className="creator-profile-name">{creatorProfile.creator.nickname?.trim() || (forceLocale === "en" ? "ENHE creator" : "ENHE 创作者")}</p>
                           {creatorProfile.ratingAverage !== null && creatorProfile.ratingCount > 0 ? (
-                            <p className="creator-profile-rating" aria-label={`${creatorProfile.ratingAverage.toFixed(1)} / 5`}>
+                            <p className="creator-profile-rating" aria-label={forceLocale === "en" ? "Creator's products rating" : "创作者作品综合评分"}>
                               <Star size={16} fill="currentColor" aria-hidden="true" />
                               <span>{creatorProfile.ratingAverage.toFixed(1)}</span>
-                              <span className="creator-profile-rating-count">({creatorProfile.ratingCount})</span>
+                              <span className="creator-profile-rating-count">{forceLocale === "en" ? `${creatorProfile.ratingCount} product ratings` : `${creatorProfile.ratingCount} 条作品评分`}</span>
                             </p>
                           ) : (
                             <p className="creator-profile-rating-empty">{forceLocale === "en" ? "No ratings yet" : "暂无评分"}</p>
@@ -1088,261 +1413,6 @@ export async function ToolDetailPageShell({
                   </div>
                 </aside>
               ) : null}
-              </div>
-              <div className="tool-detail-purchase-content">
-                {isAiWorkflow && !memberDownloadBlocked && tool.aiWorkflowCandidate?.status === "published" ? (
-                  <p className="mt-3 text-xs leading-5 text-[#8F9DB2]">
-                    {forceLocale === "en"
-                      ? "This is an upstream source snapshot at a fixed commit, separate from any ENHE package."
-                      : "这是固定提交的上游源码快照，与 ENHE 交付包分开提供。"}
-                  </p>
-                ) : null}
-
-                {localizedPriceSpecs.length &&
-                !shouldShowPurchaseForm &&
-                (isAccountService ||
-                  hasDownloadPurchase ||
-                  !tool.isDownloadPaid) ? (
-                  <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                    {localizedPriceSpecs.map((spec) => (
-                      <div
-                        key={spec.id}
-                        className="rounded-2xl border border-white/10 bg-white/8 p-4"
-                      >
-                        <p className="text-sm font-semibold text-[#F6FAFF]">
-                          {spec.localizedName}
-                        </p>
-                        <p className="mt-2 text-xl font-semibold text-[#FFB86B]">
-                          ¥{Number(spec.price).toFixed(2)}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-
-                <div
-                  id="tool-purchase"
-                  className="tool-detail-purchase-panel scroll-mt-24 mt-7 flex flex-wrap gap-3"
-                >
-                  {memberDownloadBlocked ? (
-                    <MembershipDownloadGate locale={forceLocale} className="tool-download-button" />
-                  ) : workflowLinkOnly && !hasHowToDelivery ? workflowRepository ? (
-                    <ButtonLink
-                      href={workflowRepository.url}
-                      target="_blank"
-                      rel="nofollow noopener noreferrer"
-                      data-analytics-event="product_use_cta_click"
-                      data-analytics-entity-type="tool"
-                      data-analytics-entity-id={tool.id}
-                    >
-                      {purchaseButtonLabel}
-                    </ButtonLink>
-                  ) : (
-                    <p role="status" className="text-sm text-[#FFB86B]">
-                      {forceLocale === "en" ? "The GitHub repository link is unavailable." : "原仓库链接暂时不可用。"}
-                    </p>
-                  ) : shouldShowPurchaseForm ? (
-                    <PurchaseFormTag
-                      id={
-                        isAccountService
-                          ? "service-purchase"
-                          : "download-purchase"
-                      }
-                      action={user ? createSoftwareDownloadOrderAction : undefined}
-                      className="grid w-full gap-4"
-                      data-analytics-event={user ? "begin_checkout" : undefined}
-                      data-analytics-entity-type="tool"
-                      data-analytics-entity-id={tool.id}
-                    >
-                      <input type="hidden" name="toolId" value={tool.id} />
-                      {localizedPriceSpecs.length ? (
-                        <fieldset
-                          aria-describedby={priceSpecHelpId}
-                          className="grid gap-3"
-                        >
-                          <legend className="text-sm font-semibold text-[#F6FAFF]">
-                            {forceLocale === "en" ? "Choose an offer" : "选择购买方案"}
-                          </legend>
-                          <p
-                            id={priceSpecHelpId}
-                            className="text-xs leading-5 text-[#8F9DB2]"
-                          >
-                            {forceLocale === "en"
-                              ? "Select one offer before generating the payment QR code. The selected offer controls the order amount."
-                              : "生成支付二维码前请选择一个方案，订单金额以所选方案为准。"}
-                          </p>
-                          <div className="tool-detail-price-options grid gap-3 sm:grid-cols-2">
-                            {localizedPriceSpecs.map((spec, index) => (
-                              <label
-                                key={spec.id}
-                              className="tool-price-option group flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-white/12 bg-white/8 p-4 text-sm transition-[background-color,border-color] hover:border-[var(--marketing-accent)]/45 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--marketing-accent)] has-[:checked]:border-[var(--marketing-accent)]/70 has-[:checked]:bg-[var(--marketing-accent)]/12"
-                              >
-                                <span>
-                                  <span className="block font-semibold text-[#F6FAFF]">
-                                    {spec.localizedName}
-                                  </span>
-                                  <span className="mt-1 block text-[#FFB86B]">
-                                    ¥{Number(spec.price).toFixed(2)}
-                                  </span>
-                                </span>
-                                <input
-                                  name="priceSpecId"
-                                  type="radio"
-                                  value={spec.id}
-                                  defaultChecked={index === 0}
-                                  required={index === 0}
-                                  aria-describedby={priceSpecHelpId}
-                                  aria-label={`${spec.localizedName} ¥${Number(spec.price).toFixed(2)}`}
-                                  title={
-                                    forceLocale === "en"
-                                      ? "Choose this purchase offer"
-                                      : "选择此购买方案"
-                                  }
-                                  className="tool-price-radio"
-                                />
-                              </label>
-                            ))}
-                          </div>
-                        </fieldset>
-                      ) : null}
-                      <div className="tool-detail-payment-method-grid grid gap-3">
-                        <div className="tool-detail-payment-method-control">
-                          <label
-                            id={paymentMethodLabelId}
-                            htmlFor="tool-purchase-payment-method"
-                            className="block text-sm font-semibold text-[#F6FAFF]"
-                          >
-                            {forceLocale === "en" ? "Payment method" : "支付方式"}
-                          </label>
-                          <select
-                            id="tool-purchase-payment-method"
-                            name="paymentMethod"
-                            defaultValue="wechat"
-                            required
-                            aria-labelledby={paymentMethodLabelId}
-                            aria-describedby={paymentMethodHelpId}
-                            title={
-                              forceLocale === "en"
-                                ? "Choose a payment method"
-                                : "请选择支付方式"
-                            }
-                            className="mt-2 w-full rounded-full border border-white/12 bg-[#07101E] px-4 py-3 text-sm text-[#F6FAFF]"
-                          >
-                            <option value="alipay">{td.alipay}</option>
-                            <option value="wechat">{td.wechat}</option>
-                          </select>
-                          <p
-                            id={paymentMethodHelpId}
-                            className="tool-detail-payment-help mt-2 text-xs leading-5 text-[#8F9DB2]"
-                          >
-                            {isDownloadProduct
-                              ? forceLocale === "en"
-                                ? "Choose a payment method. After payment, this product's download link will unlock automatically."
-                                : "选择支付方式，支付成功后系统会自动解锁该工具的下载链接内容。"
-                              : forceLocale === "en"
-                                ? "Choose the method you will use on the payment page."
-                                : "请选择后续付款页面实际使用的支付方式。"}
-                          </p>
-                        </div>
-                        {user ? (
-                          <FormSubmitButton
-                            className="tool-detail-purchase-submit"
-                            data-analytics-event="product_purchase_cta_click"
-                            data-analytics-entity-type="tool"
-                            data-analytics-entity-id={tool.id}
-                            pendingLabel={
-                              forceLocale === "en"
-                                ? "Generating payment QR..."
-                                : "生成支付二维码中..."
-                            }
-                          >
-                            {checkoutButtonLabel}
-                          </FormSubmitButton>
-                        ) : (
-                          <ButtonLink
-                            href={purchaseLoginHref}
-                            className="tool-detail-purchase-submit"
-                            data-analytics-event="product_purchase_cta_click"
-                            data-analytics-entity-type="tool"
-                            data-analytics-entity-id={tool.id}
-                          >
-                            {checkoutButtonLabel}
-                          </ButtonLink>
-                        )}
-                      </div>
-                    </PurchaseFormTag>
-                  ) : isDownloadProduct ? (
-                    <Button asChild className="cursor-target tool-download-button h-auto min-h-11 rounded-full px-5 py-3 font-bold">
-                      <a
-                        href={productActionHref}
-                        data-no-card-glow
-                        data-analytics-event={softwareDownloadCtaEvent}
-                        data-analytics-entity-type="tool"
-                        data-analytics-entity-id={tool.id}
-                      >
-                        {hasHowToDelivery
-                          ? forceLocale === "en"
-                            ? paidDownloadProduct && !hasDownloadPurchase ? "Purchase to continue" : "View how to use"
-                            : paidDownloadProduct && !hasDownloadPurchase ? "前往购买" : "查看如何使用"
-                          : paidDownloadProduct && hasDownloadPurchase
-                            ? isAiSkill ? td.downloadSkill : td.downloadSoftware
-                            : downloadButtonLabel}
-                      </a>
-                    </Button>
-                  ) : (
-                    <ButtonLink
-                      href={
-                        tool.onlineUrl
-                          ? `/api/tools/${tool.id}/use`
-                          : "#tool-product-description"
-                      }
-                      data-analytics-event="product_use_cta_click"
-                      data-analytics-entity-type="tool"
-                      data-analytics-entity-id={tool.id}
-                    >
-                      {isFreeSkillCourse
-                        ? t.toolCard.getFreeTool
-                        : td.useOnline}
-                    </ButtonLink>
-                  )}
-                  {isAiWorkflow && !memberDownloadBlocked && tool.aiWorkflowCandidate?.status === "published" ? (
-                    <ButtonLink
-                      href={`/api/ai-workflows/${encodeURIComponent(tool.slug)}/source-archive`}
-                      prefetch={false}
-                      warmup={false}
-                      className="tool-download-button w-fit self-start"
-                      data-analytics-event="workflow_source_archive_download"
-                      data-analytics-entity-type="tool"
-                      data-analytics-entity-id={tool.id}
-                    >
-                      {workflowDeliveryCopy.sourceArchive}
-                    </ButtonLink>
-                  ) : null}
-                </div>
-
-                {workflowLinkOnly ? (
-                  <p className="mt-3 text-sm leading-6 text-[#8F9DB2]">
-                    {workflowDeliveryCopy.noVerifiedInstaller}
-                  </p>
-                ) : null}
-
-                {isDownloadProduct && !memberOnly && tool.isDownloadPaid && !shouldShowPurchaseForm ? (
-                  <p className="mt-4 text-sm leading-6 text-[#FFB86B]">
-                    {isAiSkill
-                      ? forceLocale === "en"
-                        ? "This AI Skill is a paid ZIP package. Successful payment unlocks its protected download entry."
-                        : "该 AI Skill 为收费 ZIP 交付包，支付成功后系统会自动解锁受保护的下载入口。"
-                      : forceLocale === "en"
-                        ? "This software is a paid download. Successful payment automatically unlocks this tool's download-link content."
-                        : "该软件为收费下载，支付成功后系统会自动解锁该工具的下载链接内容。"}
-                  </p>
-                ) : isPurchasableAccountService ? (
-                  <p className="mt-4 text-sm leading-6 text-[#FFB86B]">
-                    {forceLocale === "en"
-                      ? "This account service requires purchase. Successful payment automatically unlocks this service for your account."
-                      : "该账号服务为付费服务，支付成功后系统会自动解锁该服务的使用权限。"}
-                  </p>
-                ) : null}
               </div>
 
             </div>
@@ -1552,12 +1622,11 @@ export async function ToolDetailPageShell({
               <h2 className="text-3xl font-black tracking-normal text-[var(--marketing-text)] md:text-4xl">
                 {td.changelogTitle}
               </h2>
-              <span className="rounded-full border border-white/10 px-3 py-1 text-xs text-[#8F9DB2]">
-                {td.changelogCount.replace(
-                  "{count}",
-                  String(visibleChangelogs.length),
-                )}
-              </span>
+              {visibleChangelogs.length ? (
+                <span className="rounded-full border border-white/10 px-3 py-1 text-xs text-[#8F9DB2]">
+                  {td.changelogCount.replace("{count}", String(visibleChangelogs.length))}
+                </span>
+              ) : null}
             </div>
             <div className="mt-5">
               {visibleChangelogs.length ? (
@@ -1707,7 +1776,8 @@ export async function ToolDetailPageShell({
                     ) : null}
                       </p>
                     </div>
-                    <CommentRatingDisplay rating={comment.rating} locale={forceLocale} />
+                    {comment.sourceLabel ? <span className="text-sm">{comment.sourceLabel}</span> : null}
+                    <CommentRatingDisplay rating={comment.publicRating} locale={forceLocale} />
                   </div>
                   <p className="enhe-authored-text mt-2 whitespace-pre-wrap break-words leading-7"><EmojiText text={comment.localizedContent || ""} /></p>
                   {comment.localizedAdminReply ? (

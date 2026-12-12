@@ -9,7 +9,10 @@ import { getCurrentUser } from "@/lib/auth";
 import { getOrCreateCsrfToken } from "@/lib/csrf";
 import { prisma } from "@/lib/db";
 import { getActiveMembership } from "@/lib/membership";
-import { getMembershipPlan, membershipPlans, type MembershipTier } from "@/lib/membership-plans";
+import { getMembershipPlan, membershipPlans, memberDownloadProductTypes, type MembershipTier } from "@/lib/membership-plans";
+import { buildCanonicalToolPath } from "@/lib/public-slugs";
+import { isAiWorkflowPurchaseReady } from "@/lib/ai-workflows/rules";
+import { resolveLocalizedToolIdentity } from "@/lib/tool-localization";
 import { buildLocalePath, buildPageMetadata } from "@/lib/seo";
 import type { Locale } from "@/lib/dictionaries";
 
@@ -38,20 +41,52 @@ export function membershipMetadata(locale: Locale) {
   });
 }
 
-export async function MembershipPageShell({ locale, status }: { locale: Locale; status?: string }) {
+export async function MembershipPageShell({ locale, status, product }: { locale: Locale; status?: string; product?: string }) {
   const en = locale === "en";
   const databaseReady = Boolean(process.env.DATABASE_URL?.trim());
   const user = databaseReady ? await getCurrentUser() : null;
-  const [offers, membership, csrfToken] = await Promise.all([
+  const [offers, membership, csrfToken, resources] = await Promise.all([
     databaseReady ? prisma.vipPlan.findMany({
       where: { id: { in: membershipPlans.map(plan => plan.id) }, status: "active" },
       select: { id: true, durationDays: true, price: true },
     }) : [],
     user ? getActiveMembership(user.id) : null,
     user ? getOrCreateCsrfToken() : null,
+    databaseReady ? prisma.tool.findMany({
+      where: {
+        status: "published", isMemberOnly: true, type: { in: [...memberDownloadProductTypes] },
+        OR: [{ downloadFileId: { not: null } }, { deliveryMode: "how_to" }],
+      },
+      select: {
+        id: true, type: true, slug: true, name: true, englishName: true,
+        deliveryMode: true, installPrompt: true, usageSteps: true, downloadFileId: true,
+        isDownloadPaid: true, downloadPrice: true,
+        aiWorkflowCandidate: { select: { status: true, fileId: true, priceDecision: true, confirmedPrice: true } },
+      },
+      orderBy: [{ type: "asc" }, { sortOrder: "asc" }, { createdAt: "desc" }],
+    }) : [],
   ]);
+  const eligibleResources = resources.filter((item) => {
+    const hasDelivery = item.deliveryMode === "how_to"
+      ? Boolean(item.installPrompt?.trim() && Array.isArray(item.usageSteps) && item.usageSteps.length)
+      : Boolean(item.downloadFileId);
+    if (!hasDelivery) return false;
+    if (item.type !== "ai_workflow") return true;
+    return isAiWorkflowPurchaseReady({
+      candidateStatus: item.aiWorkflowCandidate?.status ?? "",
+      candidateFileId: item.aiWorkflowCandidate?.fileId ?? null,
+      toolFileId: item.downloadFileId,
+      isDownloadPaid: item.isDownloadPaid,
+      downloadPrice: Number(item.downloadPrice),
+      priceDecision: item.aiWorkflowCandidate?.priceDecision ?? null,
+      confirmedPrice: Number(item.aiWorkflowCandidate?.confirmedPrice ?? 0),
+    });
+  });
+  const sourceResource = eligibleResources.find(({ id }) => id === product);
   const activePlan = getMembershipPlan(membership?.planId);
-  const loginPath = `${buildLocalePath("/login", locale)}?returnTo=${encodeURIComponent(buildLocalePath("/membership", locale))}`;
+  const membershipPath = buildLocalePath("/membership", locale);
+  const loginReturnPath = sourceResource ? `${membershipPath}?product=${encodeURIComponent(sourceResource.id)}#member-resources` : membershipPath;
+  const loginPath = `${buildLocalePath("/login", locale)}?returnTo=${encodeURIComponent(loginReturnPath)}`;
   const statusMessage = status === "already-active"
     ? (en ? "The Ultimate plan is already active on your account." : "你的账号已开通至尊会员。")
     : status === "unavailable"
@@ -118,13 +153,37 @@ export async function MembershipPageShell({ locale, status }: { locale: Locale; 
                     <MembershipCheckoutButton planId={plan.id} title={title} amount={plan.amount} locale={locale} csrfToken={csrfToken} />
                   ) : (
                     <Button asChild className="enhe-membership-plan-action">
-                      <Link href={loginPath}>{en ? `Sign in to choose ${title}` : `登录后选择${title}`}<ArrowRight size={16} aria-hidden="true" /></Link>
+                      <Link href={loginPath} data-analytics-event="click_open_vip" data-analytics-entity-type="plan" data-analytics-entity-id={plan.id}>{en ? `Sign in to choose ${title}` : `登录后选择${title}`}<ArrowRight size={16} aria-hidden="true" /></Link>
                     </Button>
                   )}
                 </article>
               </PixelCard>
             );
           })}
+        </section>
+        <section id="member-resources" className="surface-panel mt-8 scroll-mt-24 rounded-2xl p-5 md:p-7">
+          <h2 className="text-xl font-semibold">{en ? "Resources included in every plan" : "各档会员可领取的资源"}</h2>
+          <p className="mt-2 text-sm text-[var(--marketing-muted)]">{en
+            ? "The resources listed here are available while your membership is active. Other products keep their own free or individual purchase terms."
+            : "下列资源可在会员有效期内领取。其他商品按各自页面显示的免费或单独购买规则获取。"}</p>
+          {sourceResource ? (
+            <Link className="mt-3 inline-block text-[var(--marketing-accent)] underline" href={buildCanonicalToolPath(sourceResource, locale)}>
+              {en ? "Back to the product" : "返回原商品"}
+            </Link>
+          ) : null}
+          {eligibleResources.length ? (
+            <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+              {eligibleResources.map((resource) => (
+                <li key={resource.id}>
+                  <Link className="inline-block rounded-lg border px-3 py-2 text-[var(--marketing-accent)] hover:underline focus-visible:underline" href={buildCanonicalToolPath(resource, locale)}>
+                    {resolveLocalizedToolIdentity(resource, locale).primaryName}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-sm text-[var(--marketing-muted)]">{en ? "No member resources are currently listed." : "当前暂无可展示的会员资源。"}</p>
+          )}
         </section>
         <div className="mt-7 grid max-w-3xl gap-2 text-sm leading-6 text-[var(--marketing-muted)]">
           <p>{en

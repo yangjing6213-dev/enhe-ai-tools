@@ -15,7 +15,7 @@ describe("mobile homepage reference", () => {
     const logo = renderToStaticMarkup(<EnheBrandLockup href="/" label="ENHE AI 首页" mobileWhite />);
     const hero = renderToStaticMarkup(<EnheRedesignHero locale="zh" />);
 
-    expect(logo).toContain("enhe-standard-white-plain-1024.gif");
+    expect(logo).toContain("enhe-standard-white-plain-1024.webp");
     expect(hero).toContain("redesign-home-mobile-title");
     expect(hero).not.toContain("redesign-home-mobile-mascot");
     expect(hero.match(/class="redesign-home-mobile-card"/g)).toHaveLength(3);

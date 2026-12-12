@@ -102,7 +102,10 @@ export function AnalyticsTracker() {
         path: window.location.pathname,
         entityType: element.dataset.analyticsEntityType,
         entityId: element.dataset.analyticsEntityId,
-        metadata: collectAnalyticsMetadata(element)
+        metadata: event.type === "submit" && element instanceof HTMLFormElement &&
+          element.dataset.analyticsEvent === "search_ai_news"
+          ? { locale: element.dataset.analyticsMetaLocale, ...getNewsFilterAnalyticsMetadata(new FormData(element)) }
+          : collectAnalyticsMetadata(element)
       });
     }
 
@@ -225,6 +228,15 @@ function normalizePublicPath(pathname: string) {
 
 function normalizeRawPath(pathname: string) {
   return normalizeAnalyticsPath(String(pathname || "/").replace(/\/+$/, "")) || "/";
+}
+
+export function getNewsFilterAnalyticsMetadata(input: FormData) {
+  return {
+    intent: String(input.get("q") ?? "").trim() ? "query" : "filter",
+    category: String(input.get("category") ?? ""),
+    tag: String(input.get("tag") ?? ""),
+    sort: String(input.get("sort") ?? ""),
+  };
 }
 
 function collectAnalyticsMetadata(element: HTMLElement) {

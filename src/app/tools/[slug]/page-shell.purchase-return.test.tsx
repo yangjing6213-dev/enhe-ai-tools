@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   findPurchase: vi.fn(),
   findTools: vi.fn(async (_query?: unknown) => [] as Array<{ id: string; slug: string; name: string; englishName: string; type: string }>),
   countCreatorProducts: vi.fn(async () => 0),
-  aggregateCreatorRating: vi.fn(async () => ({ _avg: { rating: null as number | null }, _count: { _all: 0 } })),
+  findCreatorRatings: vi.fn(async () => [] as { rating: number }[]),
   createOrder: vi.fn(),
 }));
 
@@ -17,7 +17,7 @@ vi.mock("@/lib/db", () => ({
   prisma: {
     tool: { findUnique: mocks.findTool, findMany: mocks.findTools, count: mocks.countCreatorProducts },
     toolPurchase: { findUnique: mocks.findPurchase },
-    comment: { aggregate: mocks.aggregateCreatorRating },
+    comment: { findMany: mocks.findCreatorRatings },
     aiWorkflowVersionPurchase: { findFirst: vi.fn(async () => null) },
   },
 }));
@@ -148,6 +148,21 @@ describe.each(["zh", "en"] as const)("%s product purchase login return", (locale
     expect(mocks.createOrder).not.toHaveBeenCalled();
   });
 
+  it("shows the reviewed account service as consultation only", async () => {
+    mocks.getCurrentUser.mockResolvedValue({ id: "user-1", role: "user" });
+    mocks.findTool.mockResolvedValue({
+      ...toolFixture("online"), slug: "chatgpt-plus-100",
+      tagLinks: [{ tag: { id: "promised-ban", name: "不封号" } }],
+      priceSpecs: [{ id: "offer-1", name: "卡密自助", price: 195, sortOrder: 0, status: "active" }],
+    });
+    const page = await ToolDetailPageShell({ slug: "chatgpt-plus-100", forceLocale: locale, expectedType: "online" });
+    const html = renderToStaticMarkup(page);
+    expect(html).toContain(locale === "en" ? "New orders are paused" : "暂停接受新订单");
+    expect(html).not.toContain('id="service-purchase"');
+    expect(html).not.toContain('"price":"195.00"');
+    expect(html).not.toContain("不封号");
+  });
+
   it.each(productTypes)("hides the download count on %s product details", async (type) => {
     mocks.findTool.mockResolvedValue({ ...toolFixture(type), downloadCount: 703, usageCount: 37 });
     const page = await ToolDetailPageShell({ slug: "purchase-fixture", forceLocale: locale, expectedType: type });
@@ -225,7 +240,7 @@ describe.each(["zh", "en"] as const)("%s product purchase login return", (locale
       supportedAgents: ["Codex", "Cursor"],
     });
     mocks.countCreatorProducts.mockResolvedValue(8);
-    mocks.aggregateCreatorRating.mockResolvedValue({ _avg: { rating: 5 }, _count: { _all: 3 } });
+    mocks.findCreatorRatings.mockResolvedValue([{ rating: 4 }]);
     mocks.findTools.mockImplementation(async (query) =>
       (query as { where?: { creatorId?: string } } | undefined)?.where?.creatorId ? works : [],
     );
@@ -241,12 +256,19 @@ describe.each(["zh", "en"] as const)("%s product purchase login return", (locale
     expect(agentsIndex).toBeLessThan(safetyIndex);
     expect(safetyIndex).toBeLessThan(refundIndex);
     expect(html).toContain("作者示例");
+    expect(html).toContain("1 条作品评分");
+    expect(mocks.findCreatorRatings).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ userId: { not: "creator-1" }, user: { role: "user", isTestData: false } }),
+      distinct: ["userId", "toolId"],
+    }));
     expect(html).toContain("共 8 个已发布作品");
     expect(html).toContain("lucide-shield-check");
     expect(html).toContain("product-safety-info-icon");
     const supportLayout = elements(page).find((element) => element.props.className === "tool-detail-product-layout has-creator");
-    expect(elements(supportLayout).some((element) => element.props.id === "tool-purchase")).toBe(false);
-    expect(html.indexOf('class="creator-profile-card"')).toBeLessThan(html.indexOf('id="tool-purchase"'));
+    expect(elements(supportLayout).some((element) => element.props.id === "tool-purchase")).toBe(true);
+    expect(html.indexOf('id="tool-purchase"')).toBeLessThan(html.indexOf('id="tool-support"'));
+    expect(html).toContain('href="#tool-requirements"');
+    expect(html).toContain("查看购买方案");
     for (const work of works) expect(html).toContain(work.name);
     expect(mocks.findTools).toHaveBeenCalledWith(expect.objectContaining({
       where: expect.objectContaining({ creatorId: "creator-1", status: "published" }),

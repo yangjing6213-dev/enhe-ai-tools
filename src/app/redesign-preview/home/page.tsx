@@ -53,8 +53,8 @@ export default async function RedesignHomePreviewPage({
         locale={locale}
         homeHref={currentHref}
         searchRecommendations={[
-          { id: "preview-software", title: "Preview AI tool", category: "AI Tools", href: locale === "en" ? "/en/software/preview-tool" : "/software/preview-tool", downloadCount: 120 },
-          { id: "preview-skill", title: "Preview AI skill", category: "AI Skill", href: locale === "en" ? "/en/ai-skills/preview-skill" : "/ai-skills/preview-skill", downloadCount: 60 },
+          { id: "preview-software", title: "Preview AI tool", category: "AI Tools", href: locale === "en" ? "/en/software/preview-tool" : "/software/preview-tool" },
+          { id: "preview-skill", title: "Preview AI skill", category: "AI Skill", href: locale === "en" ? "/en/ai-skills/preview-skill" : "/ai-skills/preview-skill" },
         ]}
         navItems={REDESIGN_NAV_ITEMS[locale]}
         languageHrefs={languageHrefs}

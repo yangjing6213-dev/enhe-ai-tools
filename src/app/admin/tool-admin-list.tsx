@@ -446,6 +446,9 @@ export function ToolEditor({
                     {copy.securityReviewed}
                   </label>
                   <p className="mt-2 text-xs leading-5 text-[#8B95A7]">{copy.securityReviewedHint}</p>
+                  <p className="mt-2 text-xs leading-5 text-[var(--marketing-muted)]">{locale === "en"
+                    ? "Before publishing, add the tested version, hardware, example, result and limitations to the introduction or version history. For models and workflows, include the source, license and required dependencies."
+                    : "发布前请在详细介绍或对应版本的更新日志写明测试版本、设备、样例、结果和适用边界。模型及工作流应附来源、许可和必要依赖。"}</p>
                 </div>
                 {currentUser ? (
                   <Field label={copy.creator}>

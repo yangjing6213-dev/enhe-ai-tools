@@ -1,6 +1,7 @@
 import { unstable_cache } from "next/cache";
 import type { Locale } from "@/lib/dictionaries";
 import { prisma } from "@/lib/db";
+import { isAccountServiceCheckoutPaused } from "@/lib/account-service-sales";
 import { companyProfile } from "@/lib/company-profile";
 import { publicPageCacheSeconds } from "@/lib/public-routes";
 import {
@@ -232,6 +233,7 @@ export function buildPricingOfferItems(
     .filter(
       (tool) =>
         tool.status === "published" &&
+        !isAccountServiceCheckoutPaused(tool) &&
         (tool.type !== "ai_workflow" || (
           tool.aiWorkflowCandidate?.status === "published" &&
           Boolean(tool.aiWorkflowCandidate.fileId) &&

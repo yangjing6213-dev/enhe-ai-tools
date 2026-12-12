@@ -155,6 +155,9 @@ function uninsertedAttachments(content: string, attachments: ReadableTopic["atta
 
 export function ForumIndexContent({ locale, posts, selectedCategory, isAuthenticated, isAdmin = false, postDeleted = false }: { locale: Locale; posts: ForumPosts; selectedCategory?: ForumCategory; isAuthenticated: boolean; isAdmin?: boolean; postDeleted?: boolean }) {
   const t = copy(locale);
+  const canModerate = isAuthenticated && isAdmin;
+  const lockedPosts = posts.filter((post) => post.locked);
+  const displayedPosts = canModerate ? posts : posts.filter((post) => !post.locked || post.id === lockedPosts[0]?.id);
   return (
     <main className="forum-page">
       <div className="forum-cover">
@@ -176,13 +179,18 @@ export function ForumIndexContent({ locale, posts, selectedCategory, isAuthentic
         {categories.map((category) => <Link className={selectedCategory === category ? "is-active" : ""} key={category} href={`${pageHref(locale, "/forum")}?category=${category}`}>{getForumCategoryLabel(category, locale)}</Link>)}
       </nav>
       {postDeleted && isAuthenticated && isAdmin ? <p className="forum-success-notice" role="status">{t.postDeleted}</p> : null}
-      {posts.length ? <div className="forum-post-list">{posts.map((post) => post.locked ? (
+      {displayedPosts.length ? <div className="forum-post-list">{displayedPosts.map((post) => post.locked ? (
         <article className="forum-post-card forum-topic-card" key={post.id}>
           <Link className="forum-topic-card__cover forum-vip-cover" href={pageHref(locale, `/forum/${post.id}`)} prefetch={false}>
             <LockKeyhole size={24} aria-hidden="true" />
             <span>{t.vipTopic}</span>
           </Link>
-          <div className="forum-vip-card-copy"><p>{t.vipAccess}</p></div>
+          <div className="forum-vip-card-copy">
+            <p>{t.vipAccess}</p>
+            {!canModerate && lockedPosts.length > 1 ? (
+              <p>{locale === "en" ? `${lockedPosts.length} member topics on this page` : `本页有 ${lockedPosts.length} 篇会员话题`}</p>
+            ) : null}
+          </div>
           {isAuthenticated && isAdmin ? <div className="forum-post-meta forum-topic-meta">
             <ForumDeletePostButton locale={locale} postId={post.id} />
             <Link className="forum-primary-button forum-topic-edit" href={`/admin/forum/${encodeURIComponent(post.id)}/edit`}>{locale === "en" ? "Edit topic" : "编辑话题"}</Link>

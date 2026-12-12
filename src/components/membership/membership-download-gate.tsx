@@ -4,15 +4,18 @@ import { useId, useRef } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
-export function MembershipDownloadGate({ locale, label, className }: {
+export function MembershipDownloadGate({ locale, label, className, productId }: {
   locale: "zh" | "en";
   label?: string;
+  productId?: string;
   className?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
   const description = useId();
   const en = locale === "en";
+  const membershipPath = en ? "/en/membership" : "/membership";
+  const plansHref = productId ? `${membershipPath}?product=${encodeURIComponent(productId)}#member-resources` : membershipPath;
   return (
     <>
       <Button type="button" className={className} aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
@@ -28,7 +31,7 @@ export function MembershipDownloadGate({ locale, label, className }: {
             <Button variant="outline" type="submit">{en ? "Close" : "关闭"}</Button>
           </form>
           <Button asChild>
-            <Link href={en ? "/en/membership" : "/membership"}>{en ? "View plans" : "查看会员方案"}</Link>
+            <Link href={plansHref}>{en ? "View plans" : "查看会员方案"}</Link>
           </Button>
         </div>
       </dialog>

@@ -7,22 +7,22 @@ import { getPublicSearchRecommendations } from "./public-search-recommendations"
 
 afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); findMany.mockReset(); });
 
-describe("header download recommendations", () => {
-  it("requests only the five most downloaded published downloadable products with stable ties", async () => {
+describe("header product recommendations", () => {
+  it("requests five published product suggestions in editorial order", async () => {
     vi.stubEnv("DATABASE_URL", "postgresql://localhost/enhe-test");
     findMany.mockResolvedValue([
-      { id: "tool-1", slug: "test-tool", name: "测试工具", englishName: "Test Tool", type: "software", downloadCount: 12, category: { name: "效率工具" } },
-      { id: "skill-1", slug: "test-skill", name: "测试技能", englishName: "Test Skill", type: "ai_skill", downloadCount: 8, category: null },
+      { id: "tool-1", slug: "test-tool", name: "测试工具", englishName: "Test Tool", type: "software", category: { name: "效率工具" } },
+      { id: "skill-1", slug: "test-skill", name: "测试技能", englishName: "Test Skill", type: "ai_skill", category: null },
     ]);
     const result = await getPublicSearchRecommendations("en");
     expect(findMany).toHaveBeenCalledWith({
-      where: { status: "published", type: { in: ["software", "ai_skill"] }, downloadCount: { gt: 0 } },
-      select: { id: true, slug: true, name: true, englishName: true, type: true, downloadCount: true, category: { select: { name: true } } },
-      orderBy: [{ downloadCount: "desc" }, { id: "asc" }], take: 5,
+      where: { status: "published", type: { in: ["software", "ai_skill"] } },
+      select: { id: true, slug: true, name: true, englishName: true, type: true, category: { select: { name: true } } },
+      orderBy: [{ isHomeRecommended: "desc" }, { sortOrder: "asc" }, { id: "asc" }], take: 5,
     });
-    expect(result.map(({ title, href, downloadCount }) => ({ title, href, downloadCount }))).toEqual([
-      { title: "Test Tool", href: "/en/software/test-tool", downloadCount: 12 },
-      { title: "Test Skill", href: "/en/ai-skills/test-skill", downloadCount: 8 },
+    expect(result.map(({ title, href }) => ({ title, href }))).toEqual([
+      { title: "Test Tool", href: "/en/software/test-tool" },
+      { title: "Test Skill", href: "/en/ai-skills/test-skill" },
     ]);
     expect((await getPublicSearchRecommendations("zh"))[0]).toMatchObject({ title: "测试工具", href: "/software/test-tool", category: "效率工具" });
   });
@@ -38,6 +38,6 @@ describe("header download recommendations", () => {
     findMany.mockRejectedValue(new Error("private database detail"));
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await getPublicSearchRecommendations("zh")).toEqual([]);
-    expect(log).toHaveBeenCalledWith("[header-search] Download recommendations are temporarily unavailable.");
+    expect(log).toHaveBeenCalledWith("[header-search] Product recommendations are temporarily unavailable.");
   });
 });

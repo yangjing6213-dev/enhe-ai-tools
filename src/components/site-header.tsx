@@ -86,11 +86,6 @@ async function SiteHeaderContent({ forceLocale }: { forceLocale?: Locale }) {
           description: locale === "en" ? "Find ComfyUI workflows for image, video, chat, and multimodal tasks." : "查找 ComfyUI 对话、文生图、图生图、视频和多模态工作流。",
         },
         {
-          label: locale === "en" ? "Projects & Resources" : "项目与资料",
-          href: buildLocalePath("/projects-resources", locale),
-          description: locale === "en" ? "Projects and resource listings are being prepared." : "项目与资料栏目正在整理中。",
-        },
-        {
           label: t.nav.onlineTools,
           href: buildLocalePath("/account-services", locale),
           description:

@@ -61,6 +61,8 @@ export const analyticsClientMetadataKeys = [
   "placement",
   "surface",
   "offerCount",
+  "resultCount",
+  "intent",
   "promptId",
   "attribution"
 ] as const;
@@ -131,12 +133,14 @@ const analyticsTrafficMediumSet = new Set<string>(analyticsTrafficMediumValues);
 const analyticsAttributionMetadataKeySet = new Set<string>(analyticsAttributionMetadataKeys);
 
 export function sanitizeAnalyticsClientPayload(payload: AnalyticsClientPayload): AnalyticsClientPayload {
+  const metadata = sanitizeAnalyticsMetadata(payload.metadata);
+  if (payload.eventName === "search_ai_news" && metadata) delete metadata.query;
   return {
     eventName: payload.eventName,
     path: normalizeAnalyticsPath(payload.path),
     entityType: toBoundedAnalyticsString(payload.entityType, analyticsClientStringLimits.entityType),
     entityId: toBoundedAnalyticsString(payload.entityId, analyticsClientStringLimits.entityId),
-    metadata: sanitizeAnalyticsMetadata(payload.metadata)
+    metadata
   };
 }
 
@@ -269,7 +273,9 @@ function sanitizeAnalyticsMetadata(metadata: Record<string, unknown> | undefined
       setIfDefined(sanitized, key, medium && analyticsTrafficMediumSet.has(medium) ? medium : undefined);
     } else if (key === "attribution") {
       setIfDefined(sanitized, key, sanitizeAnalyticsAttribution(value));
-    } else if (key === "offerCount") {
+    } else if (key === "intent") {
+      setIfDefined(sanitized, key, value === "query" || value === "filter" ? value : undefined);
+    } else if (key === "offerCount" || key === "resultCount") {
       setIfDefined(
         sanitized,
         key,

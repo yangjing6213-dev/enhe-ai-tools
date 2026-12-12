@@ -67,7 +67,8 @@ describe("AI news source contracts", () => {
     expect(detail).toContain("resolveLocalizedNewsCategoryName");
     expect(detail).toContain("resolveLocalizedNewsTagName");
     expect(detail).toContain("buildLocalizedNewsKeywordList");
-    expect(detail).toContain("getRelatedTools(article.relatedToolIds, relatedKeywords)");
+    expect(detail).toContain("getRelatedTools(article.relatedToolIds)");
+    expect(detail).toContain("if (!selectedIds.length) return []");
     expect(detail).toContain('<ToolCard tool={tool} locale={forceLocale} variant="compact" />');
     expect(detail).not.toContain("buildLocalizedTutorialPreviewTitle");
     expect(detail).not.toContain("buildLocalizedTutorialPreviewToolName");

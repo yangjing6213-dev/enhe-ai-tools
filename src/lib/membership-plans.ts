@@ -22,8 +22,10 @@ export const membershipCrownDetailImages: Record<MembershipTier, string> = {
   ultimate: "/images/membership/crown-gold-detail.webp",
 };
 
+export const memberDownloadProductTypes = ["software", "ai_model", "ai_workflow", "comfyui_workflow"] as const;
+
 export function supportsMemberDownloads(type: string) {
-  return type === "software" || type === "ai_model" || type === "ai_workflow" || type === "comfyui_workflow";
+  return memberDownloadProductTypes.some((supported) => supported === type);
 }
 
 export function getMemberDownloadDecision(isMemberOnly: boolean, hasMembership: boolean, hasPurchase: boolean) {

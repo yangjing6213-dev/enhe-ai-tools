@@ -45,8 +45,8 @@ describe("analytics client payload sanitization", () => {
     expect(payload.path).toMatch(/^\//);
     expect(payload.path).not.toContain("?");
     expect(payload.path).not.toContain("#");
+    expect(payload.metadata).not.toHaveProperty("query");
     expect(payload.metadata).toMatchObject({
-      query: "q".repeat(200),
       category: "c".repeat(120),
       tag: "t".repeat(120),
       utmSource: "s".repeat(100),
@@ -64,6 +64,15 @@ describe("analytics client payload sanitization", () => {
     });
     expect((payload.metadata?.attribution as Record<string, string>).firstLandingPath).toHaveLength(300);
     expect((payload.metadata?.attribution as Record<string, string>).landingPath).toHaveLength(300);
+  });
+
+  it("keeps search result counts including zero and avoids carrying a query term for news filters", () => {
+    expect(sanitizeAnalyticsClientPayload({
+      eventName: "view_site_search_results", metadata: { resultCount: 0, locale: "en" },
+    }).metadata).toEqual({ resultCount: 0, locale: "en" });
+    expect(sanitizeAnalyticsClientPayload({
+      eventName: "search_ai_news", metadata: { query: "private term", intent: "query" },
+    }).metadata).toEqual({ intent: "query" });
   });
 
   it("keeps only metadata accepted by the strict analytics API", () => {

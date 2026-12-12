@@ -25,7 +25,7 @@ export const HOME_COPY: Record<RedesignLocale, RedesignHomeCopy> = {
   zh: {
     label: "给你的人生添加AI外挂",
     h1: "AI一站式平台 创造未来 改变生活",
-    subtitle: "发现值得使用的 AI 工具、实用方法与行业动态，让工作更高效，让创作更自由。",
+    subtitle: "查找适合自己电脑的 AI 工具、模型和工作流。先核对配置、看样例，再开始使用。",
     cta: { label: "探索 AI 工具", href: "/software" },
     forumCta: { label: "进入AI社区", href: "/forum" },
     groupChatCta: { label: "AI搭子群聊", href: "/chat" },
@@ -40,7 +40,7 @@ export const HOME_COPY: Record<RedesignLocale, RedesignHomeCopy> = {
   en: {
     label: "Give your life an AI superpower",
     h1: "Your all-in-one AI platform. Let’s create the future together.",
-    subtitle: "Discover practical AI tools, skills, and industry signals to work faster and create with confidence.",
+    subtitle: "Find AI tools, models and workflows for your computer. Check the requirements and see an example before getting started.",
     cta: { label: "Explore AI tools", href: "/en/software" },
     forumCta: { label: "Explore the AI Community", href: "/en/forum" },
     groupChatCta: { label: "AI Buddy Chat", href: "/chat" },

@@ -604,10 +604,6 @@ function FilterBar({
       aria-label={t.aiNews.filterFormLabel}
       data-analytics-event="search_ai_news"
       data-analytics-meta-locale={locale}
-      data-analytics-meta-query={filters.q ?? ""}
-      data-analytics-meta-category={filters.category ?? ""}
-      data-analytics-meta-tag={filters.tag ?? ""}
-      data-analytics-meta-sort={filters.sort}
     >
       <button className="ai-news-filter-control rounded-xl bg-[var(--marketing-button)] px-5 font-bold text-[var(--marketing-card)] transition-colors hover:bg-[var(--marketing-accent)]">
         {t.aiNews.filter}

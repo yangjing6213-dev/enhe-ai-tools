@@ -24,7 +24,6 @@ export const REDESIGN_NAV_ITEMS = {
       children: [
         { label: "AI Skills", href: "/ai-skills" },
         { label: "AI 工作流", href: "/comfyui-workflows" },
-        { label: "项目与资料", href: "/projects-resources" },
         { label: "AI应用场景", href: "/ai-trends" },
       ],
     },
@@ -42,7 +41,6 @@ export const REDESIGN_NAV_ITEMS = {
       children: [
         { label: "AI Skills", href: "/en/ai-skills" },
         { label: "AI Workflow", href: "/en/comfyui-workflows" },
-        { label: "Projects & Resources", href: "/en/projects-resources" },
         { label: "AI Use Cases", href: "/en/ai-trends" },
       ],
     },

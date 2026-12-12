@@ -27,7 +27,7 @@ async function assertBaseToolAccess(toolId: string) {
   return { tool, user, ip, userAgent };
 }
 
-export async function assertDownloadAccess(toolId: string, anonymousVisitorKey?: string): Promise<File & { memberUserId?: string }> {
+export async function assertDownloadAccess(toolId: string, anonymousVisitorKey?: string): Promise<File & { memberUserId?: string; downloadUserId?: string }> {
   const user = await getCurrentUser();
   const tool = await prisma.tool.findUnique({
     where: { id: toolId },
@@ -78,7 +78,7 @@ export async function assertDownloadAccess(toolId: string, anonymousVisitorKey?:
       })
     : null;
   const hasMemberAccess = membershipAvailable && !priorWorkflowPurchase;
-  const countedOnPayment = !hasMemberAccess && (isPaid || ((tool.type === "online" || tool.type === "skill_learning") && downloadPrice > 0));
+  const omitLegacyProductCounter = !hasMemberAccess && (isPaid || ((tool.type === "online" || tool.type === "skill_learning") && downloadPrice > 0));
 
   const headerStore = await headers();
   const ip = headerStore.get("x-real-ip")?.trim() || null;
@@ -102,7 +102,9 @@ export async function assertDownloadAccess(toolId: string, anonymousVisitorKey?:
   }
   if (!file) throw new Error("工具尚未配置下载文件");
 
-  const delivery = hasMemberAccess && user ? { ...file, memberUserId: user.id } : file;
+  const delivery = user ? {
+    ...file, downloadUserId: user.id, ...(hasMemberAccess ? { memberUserId: user.id } : {}),
+  } : file;
   const rateLimit = getDownloadRateLimitConfig();
   const windowStart = new Date(Date.now() - rateLimit.windowSeconds * 1000);
   if (user) {
@@ -124,7 +126,7 @@ export async function assertDownloadAccess(toolId: string, anonymousVisitorKey?:
         skipDuplicates: true
       });
       if (event.count === 1) {
-        if (!countedOnPayment) await tx.tool.update({ where: { id: tool.id }, data: { downloadCount: { increment: 1 } } });
+        if (!omitLegacyProductCounter) await tx.tool.update({ where: { id: tool.id }, data: { downloadCount: { increment: 1 } } });
         await tx.file.update({ where: { id: file.id }, data: { downloadCount: { increment: 1 } } });
       }
       if (user) {
@@ -136,7 +138,7 @@ export async function assertDownloadAccess(toolId: string, anonymousVisitorKey?:
 
   if (!user) redirect("/login");
   await prisma.downloadLog.create({ data: { userId: user.id, toolId: tool.id, fileId: file.id, ip, userAgent } });
-  if (!countedOnPayment) await prisma.tool.update({ where: { id: tool.id }, data: { downloadCount: { increment: 1 } } });
+  if (!omitLegacyProductCounter) await prisma.tool.update({ where: { id: tool.id }, data: { downloadCount: { increment: 1 } } });
   await prisma.file.update({ where: { id: file.id }, data: { downloadCount: { increment: 1 } } });
   return delivery;
 }

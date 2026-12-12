@@ -181,7 +181,7 @@ describe("E1-NB-R20 software catalog DB-free preview", () => {
     const { getPublicSoftwareCatalogRows } = await import("@/lib/public-content");
 
     await expect(getPublicSoftwareCatalogRows()).resolves.toEqual([
-      { id: "verified-software" },
+      { id: "verified-software", downloadCount: 0 },
     ]);
     expect(db.toolFindMany).toHaveBeenCalledOnce();
   });

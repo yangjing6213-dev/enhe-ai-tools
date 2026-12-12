@@ -104,7 +104,7 @@ describe("production software public query", () => {
     const { getPublicSoftwareCatalogRows } = await import("@/lib/public-content");
 
     await expect(getPublicSoftwareCatalogRows()).resolves.toEqual([
-      { id: "configured-software" },
+      { id: "configured-software", downloadCount: 0 },
     ]);
 
     vi.unstubAllEnvs();

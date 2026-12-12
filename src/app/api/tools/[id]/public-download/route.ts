@@ -1,10 +1,12 @@
 import { createHash } from "node:crypto";
 import { revalidateTag } from "next/cache";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getDownloadRateLimitConfig } from "@/lib/access-rules";
 import { getPublicDownloadLinks } from "@/lib/tool-download-link";
 import { getPrimaryToolPrice } from "@/lib/tool-price-specs";
+import { trackAnalyticsEvent } from "@/lib/analytics";
+import { hasAutomatedUserAgent, productDeliveryMeasurementVersion } from "@/lib/product-delivery-metrics";
 
 export const dynamic = "force-dynamic";
 
@@ -84,6 +86,24 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     } catch {
       // A cache failure after committing must not turn a valid download into a retry and another count.
       console.error("Public download catalog cache invalidation failed.");
+    }
+    try {
+      const automated = hasAutomatedUserAgent(request.headers.get("user-agent"));
+      after(async () => {
+        for (const eventName of ["product_download_requested", "product_download_access_granted", "product_download_response_prepared"] as const) {
+          try {
+            await trackAnalyticsEvent({
+              eventName, entityType: "tool", entityId: tool.id, path: "/api/tools/[id]/public-download",
+              metadata: { responseKind: "public_redirect", measurementVersion: productDeliveryMeasurementVersion, automated },
+              networkContext: { ip: null, userAgent: null },
+            });
+          } catch {
+            // Analytics must not interrupt a valid download.
+          }
+        }
+      });
+    } catch {
+      // Test and non-request contexts may not support after().
     }
     return response;
   } catch {

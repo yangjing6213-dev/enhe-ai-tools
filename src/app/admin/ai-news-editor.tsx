@@ -159,8 +159,9 @@ export function NewsArticleEditor({ article, categories, relatedArticles, tools,
         <Field label="相关资讯 ID，每行一个">
           <textarea name="relatedArticleIds" defaultValue={relatedArticleIds ?? ""} className={textareaClass} />
         </Field>
-        <Field label="相关工具 ID，每行一个">
+        <Field label="推荐产品 ID，每行一个，最多展示三个">
           <textarea name="relatedToolIds" defaultValue={relatedToolIds ?? ""} className={textareaClass} />
+          <p className="mt-2 text-xs text-[var(--marketing-muted)]">按读者下一步要完成的任务选择，并在正文写明产品能帮到哪一步。留空时省略推荐区。</p>
         </Field>
         <Field label="相关教程 ID，每行一个">
           <textarea name="relatedTutorialIds" defaultValue={relatedTutorialIds ?? ""} className={textareaClass} />

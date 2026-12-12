@@ -4,7 +4,7 @@ import { resolvePublicToolImageSrc } from "@/lib/tool-image";
 import {
   buildLocalizedToolPreviewText,
   resolveLocalizedToolIdentity,
-  shouldIndexEnglishToolPage,
+  isPublicToolVisibleInLocale,
 } from "@/lib/tool-localization";
 import { getPrimaryToolPrice } from "@/lib/tool-price-specs";
 import { buildToolCardHighlights } from "@/lib/tool-card-highlights";
@@ -80,6 +80,7 @@ export type SoftwareCatalogPage = {
   items: SoftwareCatalogItem[];
   newReleases: SoftwareCatalogItem[];
   featuredProducts: SoftwareCatalogItem[];
+  availableCategories?: SoftwareLeafCategoryId[];
   total: number;
   page: number;
   pageSize: typeof SOFTWARE_CATALOG_PAGE_SIZE;
@@ -158,10 +159,11 @@ export function buildSoftwareCatalogPage({
   if (!Number.isSafeInteger(page) || page < 1) return null;
 
   const normalizedQuery = q?.trim().toLocaleLowerCase(locale === "en" ? "en-US" : "zh-CN");
-  const publicRows = rows
+  const catalogRows = rows
     .filter((row) => row.type === catalogType)
-    .filter((row) => isVisibleInLocale(row, locale))
-    .map((row) => ({ row, categoryId: resolveSoftwareCatalogCategory(row) }))
+    .filter((row) => isPublicToolVisibleInLocale({ ...row, categoryName: row.category?.name }, locale))
+    .map((row) => ({ row, categoryId: resolveSoftwareCatalogCategory(row) }));
+  const publicRows = catalogRows
     .filter((entry) => !category || entry.categoryId === category)
     .filter(({ row, categoryId }) => !normalizedQuery || [
       row.name,
@@ -200,6 +202,9 @@ export function buildSoftwareCatalogPage({
     items,
     newReleases,
     featuredProducts,
+    ...(catalogType === "comfyui_workflow" ? {
+      availableCategories: [...new Set(catalogRows.map(({ categoryId }) => categoryId))],
+    } : {}),
     total,
     page,
     pageSize: SOFTWARE_CATALOG_PAGE_SIZE,
@@ -296,22 +301,6 @@ export function buildSoftwareCatalogLanguageHrefs(
       ];
     }),
   ) as Record<RedesignLocale, string>;
-}
-
-function isVisibleInLocale(
-  row: PublicSoftwareCatalogRow,
-  locale: RedesignLocale,
-) {
-  // The model catalog includes published models even when the English detail is not indexable.
-  if (locale === "en" && row.type !== "ai_model") return shouldIndexEnglishToolPage(row);
-
-  return Boolean(
-    row.name.trim() &&
-      buildLocalizedToolPreviewText(
-        { ...row, categoryName: row.category?.name },
-        "zh",
-      ).trim(),
-  );
 }
 
 function resolveSoftwareCatalogCategory(

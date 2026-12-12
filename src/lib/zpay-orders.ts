@@ -2,7 +2,6 @@ import { Prisma, type Order, type PaymentMethod, type PaymentTransaction, type T
 import { createAdminAuditCreateData } from "@/lib/admin-audit";
 import { trackAnalyticsEvent } from "@/lib/analytics";
 import { prisma } from "@/lib/db";
-import { countFirstPaidProductDownload } from "@/lib/paid-product-downloads";
 import { isOrderPaymentExpired, unpaidOrderTimeoutMs } from "@/lib/order-payment-deadline";
 import { grantPurchasedMembership, lockSoftwareEntitlement, lockVipEntitlementUser } from "@/lib/membership";
 import { getMembershipPlan, membershipPlans } from "@/lib/membership-plans";
@@ -888,7 +887,6 @@ export async function activateOrderFromZpayNotify(
     if (current.orderStatus === "refunded") {
       return { validationFailure: null, purchaseEvents: [] };
     }
-    await countFirstPaidProductDownload(tx, current, "paid");
     if (current.orderStatus !== "paid" && !wasActivated) {
       await tx.order.update({
         where: { id: current.id },

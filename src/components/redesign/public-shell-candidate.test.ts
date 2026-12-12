@@ -45,7 +45,6 @@ describe("ENHE redesign public shell candidate", () => {
       "AI资源",
       "AI Skills",
       "AI 工作流",
-      "项目与资料",
       "AI应用场景",
       "AI资讯",
       "关于恩禾",

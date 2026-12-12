@@ -66,13 +66,11 @@ describe("ENHE Phase 2C.1.2 production copy compliance", () => {
     expect(REDESIGN_ZH_NAV_ITEMS.find((item) => item.href === "/ai-skills")?.children?.map(({ label }) => label)).toEqual([
       "AI Skills",
       "AI 工作流",
-      "项目与资料",
       "AI应用场景",
     ]);
     expect(REDESIGN_EN_NAV_ITEMS.find((item) => item.href === "/en/ai-skills")?.children?.map(({ label }) => label)).toEqual([
       "AI Skills",
       "AI Workflow",
-      "Projects & Resources",
       "AI Use Cases",
     ]);
   });

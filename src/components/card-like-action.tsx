@@ -81,8 +81,8 @@ export function CardLikeAction({ kind, id, locale, downloadCount }: { kind: "too
   return <div className="card-like-action" data-card-like={`${kind}:${id}`}>
     <PulseHeart count={state.count} liked={state.liked} deferChange onChange={next => { void save(next); }}
       disabled={state.pending} size={24} pillColor="#ffffff" textColor="#18181b" label={locale === "en" ? "Like" : "喜欢"} />
-    {typeof downloadCount === "number" ? (
-      <span className="card-download-count" aria-label={locale === "en" ? `${downloadCount.toLocaleString("en-US")} downloads` : `已下载 ${downloadCount.toLocaleString("zh-CN")} 次`}>
+    {typeof downloadCount === "number" && downloadCount > 0 ? (
+      <span className="card-download-count" title={locale === "en" ? "Download responses prepared by ENHE" : "本站已响应的领取次数"} aria-label={locale === "en" ? `${downloadCount.toLocaleString("en-US")} download responses prepared` : `下载入口已响应 ${downloadCount.toLocaleString("zh-CN")} 次`}>
         <Download size={16} aria-hidden="true" />
         <span>{downloadCount.toLocaleString(locale === "en" ? "en-US" : "zh-CN")}</span>
       </span>

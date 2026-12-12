@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { getDictionary, type Locale } from "@/lib/i18n";
 import { resolveToolImageSrc } from "@/lib/tool-image";
 import { buildCanonicalToolPath } from "@/lib/public-slugs";
+import { isAccountServiceCheckoutPaused } from "@/lib/account-service-sales";
 import { buildToolCardHighlights, buildValueSentence, type CourseFormat } from "@/lib/tool-card-highlights";
 import {
   buildLocalizedToolPreviewText,
@@ -53,7 +54,8 @@ export function ToolCard({
 }: ToolCardProps) {
   const t = getDictionary(locale);
   const Heading = headingLevel === 2 ? "h2" : "h3";
-  const coverImage = resolveToolImageSrc(tool.coverImage);
+  const serviceUnderReview = isAccountServiceCheckoutPaused(tool);
+  const coverImage = serviceUnderReview ? null : resolveToolImageSrc(tool.coverImage);
   const localizedTool = resolveLocalizedToolIdentity(tool, locale);
   const localizedCategory = resolveLocalizedToolCategoryName(tool.category?.name, tool.type, locale);
   const isCompact = variant === "compact";
@@ -79,7 +81,7 @@ export function ToolCard({
       : fallbackSummary,
     locale
   );
-  const highlights = showMarketingMeta ? buildCardHighlights(tool, locale) : [];
+  const highlights = showMarketingMeta && !serviceUnderReview ? buildCardHighlights(tool, locale) : [];
   const audience = showMarketingMeta ? localizedCategory || t.toolCard.defaultAudience : "";
   const isDownloadProduct = tool.type === "software" || tool.type === "ai_skill" || tool.type === "ai_workflow";
   const workflowDeliveryMode = tool.type === "ai_workflow" && tool.aiWorkflowCandidate
@@ -95,7 +97,7 @@ export function ToolCard({
   const isPositivePrice = Number.isFinite(servicePrice) && servicePrice > 0;
   const workflowPriceUnconfirmed = workflowDeliveryMode === "package" &&
     tool.isDownloadPaid !== false && !(tool.isDownloadPaid === true && isPositivePrice);
-  const workflowAccessUnconfirmed = workflowWithoutPackage || workflowPriceUnconfirmed;
+  const workflowAccessUnconfirmed = workflowWithoutPackage || workflowPriceUnconfirmed || serviceUnderReview;
   const showPrice =
     showMarketingMeta &&
     !workflowAccessUnconfirmed &&
@@ -123,7 +125,7 @@ export function ToolCard({
         : highlights[0];
   const primaryActionLabel = tool.isMemberOnly || workflowAccessUnconfirmed ? t.toolCard.viewDetails : showPrice ? t.toolCard.compareBeforeBuy : t.toolCard.getFreeTool;
   const visibleMetrics = getVisibleToolMetrics({
-    downloadCount: tool.downloadCount,
+    downloadCount: 0,
     usageCount: tool.usageCount,
   });
 
@@ -153,7 +155,9 @@ export function ToolCard({
             {showMarketingMeta ? (
               <div className={`flex flex-wrap gap-2 ${isCompact ? "mb-2" : "mb-3"}`}>
                 <Badge>{localizedCategory || t.toolCard.uncategorized}</Badge>
-                {showPrice ? (
+                {tool.isMemberOnly ? (
+                  <Badge>{commerceLabel}</Badge>
+                ) : showPrice ? (
                   <Badge className="border-[var(--marketing-accent)]/35 text-[var(--marketing-accent)]">
                     {tool.type === "online" ? t.toolCard.servicePrice : tool.type === "skill_learning" ? t.toolCard.capabilityPaidCourse : t.toolCard.paidDownload} ¥{servicePrice.toFixed(2)}
                   </Badge>

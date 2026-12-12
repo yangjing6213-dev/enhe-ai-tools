@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useTransition } from "react";
 import type { FormEvent } from "react";
 import { PrefetchLink } from "@/components/prefetch-link";
+import { trackClientAnalyticsEvent } from "@/components/analytics-tracker";
 import type {
   PublicSearchResult,
   PublicSearchResultType,
@@ -25,6 +26,7 @@ type PublicSearchDialogProps = {
   query: string;
   results: PublicSearchResult[];
   failed: boolean;
+  analyticsLocale?: "zh" | "en";
   labels: {
     title: string;
     inputLabel: string;
@@ -46,6 +48,7 @@ export function PublicSearchDialog({
   query,
   results,
   failed,
+  analyticsLocale,
   labels,
 }: PublicSearchDialogProps) {
   const router = useRouter();
@@ -54,6 +57,22 @@ export function PublicSearchDialog({
   const inputRef = useRef<HTMLInputElement>(null);
   const [isPending, startTransition] = useTransition();
   const { emptyText, errorText } = labels;
+  const lastObservedQuery = useRef("");
+  const resultCount = results.length;
+
+  useEffect(() => {
+    if (!analyticsLocale || failed || !query) {
+      lastObservedQuery.current = "";
+      return;
+    }
+    if (lastObservedQuery.current === query) return;
+    lastObservedQuery.current = query;
+    trackClientAnalyticsEvent({
+      eventName: "view_site_search_results",
+      path: searchPath,
+      metadata: { locale: analyticsLocale, resultCount },
+    });
+  }, [analyticsLocale, failed, query, resultCount, searchPath]);
 
   const closeDialog = useCallback(() => {
     router.push(homePath);
@@ -238,6 +257,10 @@ export function PublicSearchDialog({
                 key={result.id}
                 href={result.href}
                 className="public-search-result cursor-target"
+                data-analytics-event={analyticsLocale ? "click_site_search_result" : undefined}
+                data-analytics-meta-category={result.type}
+                data-analytics-entity-type={result.id.startsWith("tool-") ? "tool" : result.type}
+                data-analytics-entity-id={result.id.startsWith("tool-") ? result.id.slice(5) : result.id}
               >
                 <span className="public-search-result-type">
                   {labels.types[result.type]}

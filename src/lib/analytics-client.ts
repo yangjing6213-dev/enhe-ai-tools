@@ -18,6 +18,8 @@ export const clientWritableAnalyticsEventNames = [
   "view_pricing",
   "view_user_center",
   "search_ai_news",
+  "view_site_search_results",
+  "click_site_search_result",
   "seo_landing_view",
   "home_ai_news_cta_click",
   "home_free_claim_cta_click",

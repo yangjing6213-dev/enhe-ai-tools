@@ -8,6 +8,7 @@ import { assertValidCsrfToken } from "@/lib/csrf";
 import { lockVipEntitlementUser } from "@/lib/membership";
 import { getMembershipPlan } from "@/lib/membership-plans";
 import { createOrderNo } from "@/lib/order";
+import { trackAnalyticsEvent } from "@/lib/analytics";
 import { isOrderPaymentExpired } from "@/lib/order-payment-deadline";
 import { expireUnpaidOrder } from "@/lib/order-expiry";
 import { Prisma } from "@prisma/client";
@@ -58,8 +59,20 @@ export async function createMembershipOrderAction(formData: FormData) {
       },
       select: { id: true },
     });
-    return { orderId: order.id } as const;
+    return { orderId: order.id, created: true } as const;
   });
   if ("status" in result) redirect(`${path}?status=${result.status}`);
+  if ("created" in result) {
+    await trackAnalyticsEvent({
+      eventName: "create_order",
+      path,
+      entityType: "order",
+      entityId: result.orderId,
+      userId: user.id,
+      metadata: { orderType: "vip", planId: plan.id, locale },
+    }).catch(() => {
+      // Analytics failure must not interrupt payment for a created order.
+    });
+  }
   redirect(`/orders/${result.orderId}/pay${"channelKept" in result && result.channelKept ? "?existingChannel=1" : ""}`);
 }

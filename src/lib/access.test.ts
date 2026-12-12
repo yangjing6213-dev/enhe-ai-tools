@@ -39,7 +39,7 @@ describe("product download counting", () => {
     db.prisma.$transaction.mockImplementation((callback) => callback(db.prisma));
   });
 
-  it.each(["external", "local", "cos"])("does not count paid %s delivery again after purchase", async (storageType) => {
+  it.each(["external", "local", "cos"])("records paid %s access without changing the historic product counter", async (storageType) => {
     db.prisma.tool.findUnique.mockResolvedValue({ ...paidTool, downloadFile: { ...file, storageType } });
     await assertDownloadAccess(paidTool.id);
     await assertDownloadAccess(paidTool.id);
@@ -88,7 +88,7 @@ describe("product download counting", () => {
   it("keeps paid downloads available to existing buyers after a software product is taken offline", async () => {
     db.prisma.tool.findUnique.mockResolvedValue({ ...paidTool, status: "offline" });
 
-    await expect(assertDownloadAccess(paidTool.id)).resolves.toEqual(file);
+    await expect(assertDownloadAccess(paidTool.id)).resolves.toMatchObject(file);
     expect(db.prisma.toolPurchase.findUnique).toHaveBeenCalledWith({
       where: { userId_toolId: { userId: "user-1", toolId: paidTool.id } },
     });

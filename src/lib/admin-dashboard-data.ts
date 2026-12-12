@@ -10,6 +10,7 @@ import {
   summarizeDashboardReceipts,
 } from "@/lib/admin-dashboard";
 import { prisma } from "@/lib/db";
+import { hasAutomatedUserAgent, productDeliveryEvents, productDeliveryMeasurementVersion } from "@/lib/product-delivery-metrics";
 
 export const pendingPaymentReviewWhere = { reviewStatus: "pending" } as const;
 
@@ -20,7 +21,7 @@ export async function getAdminDashboardData(now = new Date(), db: Prisma.Transac
   const recentEvents = { gte: recentStart, lte: now };
   const [
     users, recentUsers, previousUsers, payableOrderCount, receipts, pendingProofs, pendingRefunds,
-    inventory, publishedTools, publishedTopics, fileCounts, signedDownloads, testDownloads, guestWorkflowDownloads, onlineVisits, events,
+    inventory, publishedTools, publishedTopics, fileCounts, signedDownloads, testDownloads, guestWorkflowDownloads, onlineVisits, events, recentPaidOrders,
   ] = await Promise.all([
     db.user.count({ where: { ...registeredUsers, createdAt: { lte: now } } }),
     db.user.count({ where: { ...registeredUsers, createdAt: recentEvents } }),
@@ -82,11 +83,19 @@ export async function getAdminDashboardData(now = new Date(), db: Prisma.Transac
     }),
     db.analyticsEvent.findMany({
       where: {
-        eventName: { in: [...analyticsFunnelSteps, forumTopicViewEvent] },
+        eventName: { in: [...analyticsFunnelSteps, forumTopicViewEvent, ...productDeliveryEvents, "view_site_search_results", "click_site_search_result", "search_ai_news"] },
         createdAt: recentEvents,
-        OR: [{ userId: null }, { user: registeredUsers }],
+        OR: [{ userId: null }, { user: { ...registeredUsers, role: "user" } }],
       },
-      select: { eventName: true, path: true, entityType: true, entityId: true, metadata: true },
+      select: { eventName: true, path: true, entityType: true, entityId: true, metadata: true, userAgent: true },
+    }),
+    db.order.groupBy({
+      by: ["orderType"],
+      where: {
+        ...payableOrders, user: { ...registeredUsers, role: "user" },
+        orderType: { in: ["vip", "software_download"] }, paidAt: recentEvents,
+      },
+      _count: { _all: true },
     }),
   ]);
 
@@ -112,12 +121,26 @@ export async function getAdminDashboardData(now = new Date(), db: Prisma.Transac
     select: { id: true },
   })).map((order) => order.id) : []);
   const eventCounts = new Map<string, number>();
+  const orderEvents = { software_download: 0, vip: 0 };
+  let excludedAutomationEvents = 0;
+  let noSearchResults = 0;
+  let newsQueryCount = 0;
+  const deliveryEventSet = new Set<string>(productDeliveryEvents);
   const contentViews: { eventName: string; path: string | null }[] = [];
   for (const event of events) {
-    const metadata = event.metadata;
-    const flaggedTest = metadata && typeof metadata === "object" && !Array.isArray(metadata) && metadata.isTestData === true;
-    if (flaggedTest || (event.entityType === "order" && event.entityId && testOrderIds.has(event.entityId))) continue;
+    const metadata = event.metadata && typeof event.metadata === "object" && !Array.isArray(event.metadata) ? event.metadata : null;
+    if (metadata?.isTestData === true || (event.entityType === "order" && event.entityId && testOrderIds.has(event.entityId))) continue;
+    if (metadata?.automated === true || hasAutomatedUserAgent(event.userAgent)) {
+      excludedAutomationEvents += 1;
+      continue;
+    }
+    if (deliveryEventSet.has(event.eventName) && metadata?.measurementVersion !== productDeliveryMeasurementVersion) continue;
     eventCounts.set(event.eventName, (eventCounts.get(event.eventName) ?? 0) + 1);
+    if (event.eventName === "create_order" && (metadata?.orderType === "software_download" || metadata?.orderType === "vip")) {
+      orderEvents[metadata.orderType] += 1;
+    }
+    if (event.eventName === "view_site_search_results" && metadata?.resultCount === 0) noSearchResults += 1;
+    if (event.eventName === "search_ai_news" && metadata?.intent === "query") newsQueryCount += 1;
     if (event.eventName === "view_tool" || event.eventName === forumTopicViewEvent) {
       contentViews.push({ eventName: event.eventName, path: event.path });
     }
@@ -139,5 +162,20 @@ export async function getAdminDashboardData(now = new Date(), db: Prisma.Transac
     undatedMovements: finance.undatedMovements,
     revenueTrend,
     operationsEvents: analyticsFunnelSteps.map((eventName) => ({ eventName, count: eventCounts.get(eventName) ?? 0 })),
+    acquisition: {
+      softwareOrdersRecorded: orderEvents.software_download,
+      membershipOrdersRecorded: orderEvents.vip,
+      softwareOrdersPaid: recentPaidOrders.find((row) => row.orderType === "software_download")?._count._all ?? 0,
+      membershipOrdersPaid: recentPaidOrders.find((row) => row.orderType === "vip")?._count._all ?? 0,
+      requests: eventCounts.get("product_download_requested") ?? 0,
+      accessGranted: eventCounts.get("product_download_access_granted") ?? 0,
+      responses: eventCounts.get("product_download_response_prepared") ?? 0,
+      failed: eventCounts.get("product_download_request_failed") ?? 0,
+      excludedAutomationEvents,
+      siteSearchResults: eventCounts.get("view_site_search_results") ?? 0,
+      siteSearchResultClicks: eventCounts.get("click_site_search_result") ?? 0,
+      noSearchResults,
+      newsQueryCount,
+    },
   };
 }

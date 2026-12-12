@@ -28,6 +28,7 @@ type ToolHighlightInput = {
   courseFormat?: CourseFormat;
   type: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model" | "comfyui_workflow";
   isDownloadPaid?: boolean;
+  isMemberOnly?: boolean;
   downloadPrice?: unknown;
   priceSpecs?: { price: unknown; status: ToolPriceSpecStatus }[];
   downloadFileId?: string | null;
@@ -37,6 +38,8 @@ type ToolHighlightInput = {
 export function buildToolCardHighlights(tool: ToolHighlightInput, locale: Locale) {
   const t = getDictionary(locale);
   if (tool.type === "ai_workflow") {
+    const typeLabel = locale === "en" ? "AI workflow" : "AI 工作流";
+    if (tool.isMemberOnly) return [typeLabel];
     const mode = tool.aiWorkflowCandidate
       ? resolveAiWorkflowDeliveryMode({
           candidateStatus: tool.aiWorkflowCandidate.status,
@@ -55,7 +58,7 @@ export function buildToolCardHighlights(tool: ToolHighlightInput, locale: Locale
             ? locale === "en" ? "Free package" : "免费交付包"
             : locale === "en" ? "Check price and access" : "查看价格与获取方式"
         : locale === "en" ? "Check delivery details" : "查看获取方式";
-    return [locale === "en" ? "AI workflow" : "AI 工作流", delivery];
+    return [typeLabel, delivery];
   }
   const isDownloadProduct = tool.type === "software" || tool.type === "ai_skill" || tool.type === "ai_model" || tool.type === "comfyui_workflow";
   const priceFallback = isDownloadProduct ? tool.downloadPrice : 0;
@@ -64,13 +67,9 @@ export function buildToolCardHighlights(tool: ToolHighlightInput, locale: Locale
     (isDownloadProduct && tool.isDownloadPaid) ||
     ((tool.type === "online" || tool.type === "skill_learning") && Number.isFinite(servicePrice) && servicePrice > 0);
   if (tool.type === "skill_learning") {
-    return [courseFormatLabels[tool.courseFormat ?? "unknown"][locale], isPaid ? t.toolCard.capabilityPaidCourse : t.toolCard.free];
+    const format = courseFormatLabels[tool.courseFormat ?? "unknown"][locale];
+    return tool.isMemberOnly ? [format] : [format, isPaid ? t.toolCard.capabilityPaidCourse : t.toolCard.free];
   }
-  const paidCapability =
-    tool.type === "online"
-      ? t.toolCard.capabilityPaidService
-      : t.toolCard.capabilityPaidDownload;
-  const access = isPaid ? paidCapability : t.toolCard.capabilityFree;
   const runtime = tool.type === "ai_model"
     ? locale === "en" ? "Local AI model" : "本地部署模型"
     : tool.type === "comfyui_workflow"
@@ -80,6 +79,13 @@ export function buildToolCardHighlights(tool: ToolHighlightInput, locale: Locale
       : tool.type === "ai_skill"
         ? t.toolCard.capabilitySkill
         : t.toolCard.capabilityOnline;
+  if (tool.isMemberOnly) return [runtime];
+
+  const paidCapability =
+    tool.type === "online"
+      ? t.toolCard.capabilityPaidService
+      : t.toolCard.capabilityPaidDownload;
+  const access = isPaid ? paidCapability : t.toolCard.capabilityFree;
   const commerce = isPaid ? paidCapability : t.toolCard.capabilityAccess;
 
   return Array.from(new Set([runtime, access, commerce]));

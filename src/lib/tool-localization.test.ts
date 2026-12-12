@@ -6,6 +6,7 @@ import {
   buildLocalizedToolSummary,
   buildLocalizedToolTutorialItems,
   resolveLocalizedInlineCopy,
+  replaceLegacyMemberPurchaseLine,
   resolveLocalizedToolIdentity,
   resolveLocalizedToolTagName,
   shouldIndexEnglishToolPage,
@@ -18,6 +19,23 @@ const copyCleanerContent =
   "\u9002\u5408\u6574\u7406\u6587\u6863\u3001\u94fe\u63a5\u3001\u6807\u9898\u4e0e\u793e\u4ea4\u5a92\u4f53\u5185\u5bb9\uff0c\u8ba9\u9875\u9762\u5185\u5bb9\u66f4\u6574\u6d01\u3002";
 
 describe("tool localization helpers", () => {
+  it("updates a standalone member purchase line and preserves code samples", () => {
+    expect(replaceLegacyMemberPurchaseLine("下载方式：点击购买下载\n\n```txt\n点击购买\n```", "zh"))
+      .toBe("下载方式：开通 ENHE 会员后领取。\n\n```txt\n点击购买\n```");
+    expect(replaceLegacyMemberPurchaseLine("点击购买获取越狱模型下载链接。", "zh"))
+      .toBe("下载方式：开通 ENHE 会员后领取。");
+    expect(replaceLegacyMemberPurchaseLine("Ollama 【点击购买获取下载链接】", "zh"))
+      .toBe("Ollama 【会员专享下载】");
+  });
+  it.each(["ai_model", "comfyui_workflow"] as const)("keeps %s FAQ specific to resource access", (type) => {
+    const result = buildLocalizedToolFaqItems([
+      { id: "unrelated", question: "这项AI账号服务主要提供什么支持？", answer: "请查看账号服务范围。" },
+      { id: "wrong-delivery", question: "购买软件后如何获取下载内容？", answer: "查看对应软件的下载链接。" },
+      { id: "hardware", question: "在什么系统上测试？", answer: "请查看上游说明。" },
+    ], { slug: "fixture", name: "本地资源", type, isMemberOnly: true }, "zh");
+    expect(result.map(faq => faq.id)).toEqual(["hardware"]);
+  });
+
   it("keeps an English example inside the Chinese code block before a separate English description", () => {
     const block = ["```", "Describe the visible subject and explain why this scene looks natural and realistic.", "```"].join("\n");
     const zh = "画面生成示例。\n\n" + block;

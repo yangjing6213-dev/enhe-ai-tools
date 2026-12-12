@@ -71,8 +71,8 @@ export const adminDictionaries = {
       remindersTitle: "运营提醒",
       toolMix: "工具类型（已发布 / 总数）",
       popularTools: "热门工具",
-      popularToolsNote: "按本站记录的下载请求与在线访问请求总数排序",
-      popularToolStats: "下载 {downloads} / 在线访问 {usage} / 合计 {score}",
+      popularToolsNote: "按历史领取记录和在线访问请求排序",
+      popularToolStats: "历史领取 {downloads} / 在线访问 {usage} / 合计 {score}",
       noToolActivity: "暂无可核对的工具访问记录。",
       unattributedDownloads: "有 {count} 次历史下载请求缺少可核对的产品归属。",
       contentActivity: {
@@ -193,8 +193,8 @@ export const adminDictionaries = {
       remindersTitle: "Operations reminders",
       toolMix: "Tool types (published / total)",
       popularTools: "Popular tools",
-      popularToolsNote: "Ranked by recorded download and online access requests",
-      popularToolStats: "Downloads {downloads} / Online access {usage} / Total {score}",
+      popularToolsNote: "Ranked by historical delivery and online access records",
+      popularToolStats: "Historical delivery {downloads} / Online access {usage} / Total {score}",
       noToolActivity: "No recorded tool activity yet.",
       unattributedDownloads: "{count} historical download requests cannot be attributed to a tool.",
       contentActivity: {

@@ -17,6 +17,7 @@ import {
 import { buildLocalePath } from "@/lib/seo";
 import {
   buildLocalizedToolSummary,
+  isPublicToolVisibleInLocale,
   resolveLocalizedToolIdentity,
   shouldIndexEnglishToolPage,
 } from "@/lib/tool-localization";
@@ -55,7 +56,7 @@ export function mapPublicToolSearchType(
 const resultLimitPerType = 8;
 
 export function normalizePublicSearchQuery(value: unknown) {
-  return String(value ?? "")
+  return String(value ?? "").normalize("NFKC")
     .replace(/[\u0000-\u001f\u007f-\u009f]/g, " ")
     .replace(/\s+/g, " ")
     .trim()
@@ -63,24 +64,42 @@ export function normalizePublicSearchQuery(value: unknown) {
     .trim();
 }
 
-export function buildPublicToolSearchWhere(
-  query: string,
-): Prisma.ToolWhereInput {
+function searchTerms(query: string) {
+  return Array.from(new Set(query.match(/[\p{L}\p{N}]+/gu) ?? [])).slice(0, 8);
+}
+
+function matchingProductFields(query: string): Prisma.ToolWhereInput[] {
+  const term = { contains: query.replace(/[\\%_]/g, "\\$&"), mode: "insensitive" as const };
+  return [
+    { slug: term }, { name: term }, { englishName: term },
+    { shortDescription: term }, { content: term },
+    { category: { is: { name: term } } },
+  ];
+}
+
+export function buildPublicToolSearchWhere(query: string): Prisma.ToolWhereInput {
+  const terms = searchTerms(query);
+  const exact = matchingProductFields(query);
   return {
     status: "published",
     type: { not: "skill_learning" },
-    OR: [
-      { name: { contains: query, mode: "insensitive" } },
-      { englishName: { contains: query, mode: "insensitive" } },
-      { shortDescription: { contains: query, mode: "insensitive" } },
-      { content: { contains: query, mode: "insensitive" } },
-      {
-        category: {
-          is: { name: { contains: query, mode: "insensitive" } },
-        },
-      },
+    OR: terms.length < 2 ? exact : [
+      ...exact,
+      ...matchingProductFields(terms.join("")),
+      { AND: terms.map((term) => ({ OR: matchingProductFields(term) })) },
     ],
   };
+}
+
+function productMatchRank(tool: { name: string; englishName: string | null; slug: string }, query: string) {
+  const terms = searchTerms(query).map((term) => term.toLowerCase());
+  const names = [tool.name, tool.englishName ?? "", tool.slug].map((name) =>
+    name.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""),
+  );
+  const phrase = terms.join("");
+  if (phrase && names.includes(phrase)) return 0;
+  if (phrase && names.some((name) => name.includes(phrase))) return 1;
+  return terms.length && terms.every((term) => names.some((name) => name.includes(term))) ? 2 : 3;
 }
 
 function toPlainExcerpt(value: string | null | undefined, fallback: string) {
@@ -128,12 +147,13 @@ async function searchTools(query: string, locale: Locale) {
       type: true,
       category: { select: { name: true } },
     },
-    orderBy: [{ sortOrder: "asc" }, { updatedAt: "desc" }],
-    take: resultLimitPerType,
+    orderBy: [{ sortOrder: "asc" }, { updatedAt: "desc" }, { id: "asc" }],
   });
 
   return tools
-    .filter((tool) => locale === "zh" || shouldIndexEnglishToolPage(tool))
+    .filter((tool) => isPublicToolVisibleInLocale({ ...tool, categoryName: tool.category?.name }, locale))
+    .sort((left, right) => productMatchRank(left, query) - productMatchRank(right, query))
+    .slice(0, resultLimitPerType)
     .map((tool): PublicSearchResult => {
       const localizationInput = {
         ...tool,

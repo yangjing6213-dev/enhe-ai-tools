@@ -2064,8 +2064,6 @@ body .customer-support-widget .customer-support-launcher,
   display: none;
 }
 
-.redesign-brand-mark--mobile-white { display: none; }
-
 @media (max-width: 767px) {
   .redesign-header[data-home="true"] {
     min-height: 68px;
@@ -2095,9 +2093,8 @@ body .customer-support-widget .customer-support-launcher,
     min-height: 44px;
   }
 
-  .redesign-header[data-home="true"] .redesign-brand-mark--dark { display: none !important; }
-  .redesign-header[data-home="true"] .redesign-brand-mark--mobile-white {
-    display: block !important;
+  .redesign-header[data-home="true"] .redesign-brand-mark {
+    display: block;
     width: min(152px, 42vw);
     height: auto;
     transform: none;

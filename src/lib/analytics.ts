@@ -133,6 +133,14 @@ const clientMetadataRules: Partial<
     category: stringRule(80, slugPattern),
     tag: stringRule(80, slugPattern),
     sort: stringRule(40, identifierPattern),
+    intent: stringRule(6, /^(?:query|filter)$/),
+  },
+  view_site_search_results: {
+    locale: stringRule(2, localePattern),
+    resultCount: { type: "integer", minimum: 0, maximum: 100 },
+  },
+  click_site_search_result: {
+    category: stringRule(40, identifierPattern),
   },
   seo_landing_view: {
     landingPath: stringRule(300, /^\/[^\s?#]*$/),
@@ -186,16 +194,14 @@ export function sanitizeClientAnalyticsMetadata(
   if (!metadata) return {};
 
   const sanitized: Record<string, unknown> = {};
-  const globallyPreservedKeys = eventName === "search_ai_news"
-    ? Object.keys(globallySanitized)
-    : [
-        "sessionId",
-        "landingId",
-        "firstLandingPath",
-        "referrer",
-        "referrerHost",
-        "attribution",
-      ];
+  const globallyPreservedKeys = [
+    "sessionId",
+    "landingId",
+    "firstLandingPath",
+    "referrer",
+    "referrerHost",
+    "attribution",
+  ];
   for (const key of globallyPreservedKeys) {
     if (globallySanitized[key] !== undefined) {
       sanitized[key] = globallySanitized[key];

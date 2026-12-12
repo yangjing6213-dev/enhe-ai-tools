@@ -403,7 +403,7 @@
   border: 1px solid color-mix(in srgb, #00a875 24%, var(--enhe-border));
   border-radius: 12px;
   background: color-mix(in srgb, #00a875 5%, var(--enhe-page-bg));
-  color: #008d65;
+  color: var(--enhe-product-review-green, #00694e);
   font-size: 0.75rem;
   line-height: 1.4;
 }
@@ -628,7 +628,7 @@
   border: 1px solid color-mix(in srgb, #00a875 24%, var(--enhe-border));
   border-radius: 12px;
   background: color-mix(in srgb, #00a875 5%, var(--enhe-page-bg));
-  color: #008d65;
+  color: var(--enhe-product-review-green, #00694e);
 }
 
 .redesign-software-card-trust > svg {
@@ -660,7 +660,14 @@
 
 .tool-detail-product-main {
   display: flex;
+  flex-direction: column;
   min-width: 0;
+}
+
+.dark .enhe-redesign-production,
+.enhe-redesign-production.dark {
+  --enhe-product-review-green: #73e4b7;
+  --enhe-product-rating-gold: #f6c66d;
 }
 
 .tool-detail-facts-grid {
@@ -926,7 +933,7 @@
   align-items: center;
   gap: 5px;
   margin-top: 5px;
-  color: #e99a00;
+  color: var(--enhe-product-rating-gold, #805400);
   font-size: 13px;
 }
 
@@ -1030,7 +1037,7 @@
 }
 
 .creator-contact-success {
-  color: #008d65;
+  color: var(--enhe-product-review-green, #00694e);
 }
 
 .creator-contact-error {
@@ -1046,8 +1053,8 @@
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
   }
 
-  .tool-detail-product-layout.has-creator + .tool-detail-purchase-content {
-    width: calc((100% - 24px) * 0.6);
+  .creator-profile-card {
+    align-self: start;
   }
 
   .creator-profile-content {

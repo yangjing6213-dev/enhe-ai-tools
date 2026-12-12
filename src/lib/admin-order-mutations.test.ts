@@ -3,7 +3,7 @@ import { updateOrderForAdmin, type AdminOrderMutationDb } from "@/lib/admin-orde
 
 vi.mock("@/lib/analytics", () => ({ trackAnalyticsEvent: vi.fn() }));
 
-describe("admin paid product download counting", () => {
+describe("admin payment and download counters", () => {
   const tx = {
     $queryRaw: vi.fn(),
     order: { findUnique: vi.fn(), update: vi.fn() },
@@ -25,11 +25,12 @@ describe("admin paid product download counting", () => {
     tx.order.update.mockImplementation(({ data }) => ({ id: input.orderId, ...data }));
   });
 
-  it("counts a product when the administrator first confirms payment", async () => {
+  it("records a payment without incrementing a product download count", async () => {
     await updateOrderForAdmin(input);
-    expect(tx.tool.update).toHaveBeenCalledExactlyOnceWith({
-      where: { id: "tool-1" }, data: { downloadCount: { increment: 1 } },
-    });
+    expect(tx.order.update).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ paidAt: expect.any(Date), orderStatus: "paid" })
+    }));
+    expect(tx.tool.update).not.toHaveBeenCalled();
   });
 
   it("does not count pending or rejected orders", async () => {
@@ -37,11 +38,11 @@ describe("admin paid product download counting", () => {
     expect(tx.tool.update).not.toHaveBeenCalled();
   });
 
-  it("counts a cancelled order when an administrator records its first real payment", async () => {
+  it("keeps download counts unchanged for the first payment on a cancelled order", async () => {
     const originalOrder = await tx.order.findUnique();
     tx.order.findUnique.mockResolvedValue({ ...originalOrder, orderStatus: "cancelled" });
     await updateOrderForAdmin(input);
-    expect(tx.tool.update).toHaveBeenCalledOnce();
+    expect(tx.tool.update).not.toHaveBeenCalled();
   });
 
   it("does not recount a cancelled order that already has a payment timestamp", async () => {
@@ -55,6 +56,6 @@ describe("admin paid product download counting", () => {
     const originalOrder = await tx.order.findUnique();
     tx.order.findUnique.mockResolvedValue({ ...originalOrder, amount: 0 });
     await updateOrderForAdmin(input);
-    expect(tx.tool.update).toHaveBeenCalledOnce();
+    expect(tx.tool.update).not.toHaveBeenCalled();
   });
 });

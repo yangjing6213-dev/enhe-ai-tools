@@ -11,6 +11,7 @@ import {
 import { isEnglishNewsArticleIndexable } from "@/lib/ai-news";
 import { resolveLocalizedNewsTagName } from "@/lib/ai-news-localization";
 import { prisma } from "@/lib/db";
+import { getRecordedDeliveryResponses } from "@/lib/product-delivery-metrics";
 import {
   getCanonicalAiNewsSlug,
   getCanonicalToolSlug,
@@ -222,7 +223,7 @@ const getCachedPublicSoftwareCatalogRows = unstable_cache(
       return [];
     }
 
-    return prisma.tool.findMany({
+    const rows = await prisma.tool.findMany({
         where: { ...publicSoftwareCatalogWhere, type },
         select: {
           id: true,
@@ -241,7 +242,6 @@ const getCachedPublicSoftwareCatalogRows = unstable_cache(
           isHomeRecommended: true,
           securityReviewedAt: true,
           supportedAgents: true,
-          downloadCount: true,
           usageCount: true,
           sortOrder: true,
           createdAt: true,
@@ -259,8 +259,10 @@ const getCachedPublicSoftwareCatalogRows = unstable_cache(
           { id: "asc" },
         ],
     });
+    const counts = await getRecordedDeliveryResponses(rows.map(({ id }) => id));
+    return rows.map((row) => ({ ...row, downloadCount: counts.get(row.id) ?? 0 }));
   },
-  ["public-software-catalog-rows"],
+  ["public-software-catalog-delivery-rows"],
   { revalidate: publicContentRevalidate, tags: ["public-tools"] },
 );
 

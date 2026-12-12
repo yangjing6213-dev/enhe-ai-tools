@@ -62,7 +62,7 @@ export default async function AdminSeoInsightsPage() {
         <InsightStat label="AI 问答来源访问" value={report.summary.aiAnswerLandings} />
         <InsightStat label="活动流量" value={report.summary.campaignLandings} />
         <InsightStat label="直接访问" value={report.summary.directLandings} />
-        <InsightStat label="站内搜索" value={report.summary.searchEvents} />
+        <InsightStat label="资讯关键词查询" value={report.summary.searchEvents} />
         <InsightStat label="转化动作" value={report.summary.conversionEvents} />
         <InsightStat label="内部访问" value={report.summary.internalViews} />
       </div>
@@ -160,7 +160,7 @@ export default async function AdminSeoInsightsPage() {
 
       <div className="mt-8 grid gap-6 xl:grid-cols-2">
         <section className="surface-panel p-6">
-          <h2 className="text-xl font-semibold text-[var(--marketing-text)]">关键词与站内搜索机会</h2>
+          <h2 className="text-xl font-semibold text-[var(--marketing-text)]">搜索引荐关键词</h2>
           <div className="mt-5 space-y-3">
             {report.searchQueries.length ? (
               report.searchQueries.slice(0, 16).map((query) => (
@@ -173,7 +173,7 @@ export default async function AdminSeoInsightsPage() {
                 </div>
               ))
             ) : (
-              <EmptyNote text="暂无可用关键词。Search Console 可以补充更完整的曝光词，站内搜索会自动积累。" />
+              <EmptyNote text="暂无可用的搜索引荐词。可在站长平台核对实际曝光与点击。" />
             )}
           </div>
         </section>

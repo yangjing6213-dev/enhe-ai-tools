@@ -36,7 +36,7 @@ const config: ZpayConfig = {
   defaultType: "wxpay", channelId: "unit-channel", siteUrl: "https://www.enhe-tech.com.cn",
 };
 
-describePostgres("paid product acquisition counting with real order locks", () => {
+describePostgres("paid orders and downloads with real order locks", () => {
   let db: PrismaClient;
   const users: string[] = [];
   const tools: string[] = [];
@@ -97,12 +97,12 @@ describePostgres("paid product acquisition counting with real order locks", () =
     ["wechat", "how_to", "software"], ["alipay", "how_to", "software"],
     ["wechat", "link", "ai_skill"], ["alipay", "link", "ai_skill"],
     ["wechat", "link", "ai_workflow"], ["alipay", "link", "ai_workflow"],
-  ] as const)("counts %s %s %s payment once despite simultaneous and replayed callbacks", async (paymentMethod, deliveryMode, type) => {
+  ] as const)("activates %s %s %s without counting a download despite concurrent callbacks", async (paymentMethod, deliveryMode, type) => {
     const f = await fixture({ paymentMethod, deliveryMode, type, withFile: type !== "software" });
     const results = await Promise.all(Array.from({ length: 6 }, f.notify));
     expect(results.every((result) => result.ok)).toBe(true);
     await f.notify();
-    expect(await f.count()).toBe(8);
+    expect(await f.count()).toBe(7);
     expect(await db.toolPurchase.count({ where: { orderId: f.order.id } })).toBe(1);
     expect((await db.order.findUniqueOrThrow({ where: { id: f.order.id } })).paidAt).not.toBeNull();
     if (type === "ai_workflow") expect(await db.aiWorkflowVersionPurchase.count({ where: { orderId: f.order.id } })).toBe(1);
@@ -113,25 +113,26 @@ describePostgres("paid product acquisition counting with real order locks", () =
         expect(response.status).toBe(200);
         expect(await response.json()).toEqual({ prompt: "Test-only install prompt" });
       }
-      expect(await f.count()).toBe(8);
+      expect(await f.count()).toBe(7);
     }
   });
 
   it("serializes callback and manual approval without counting twice", async () => {
     const f = await fixture();
     await Promise.all([f.notify(), activateVipForOrder(f.order.id), activateVipForOrder(f.order.id)]);
-    expect(await f.count()).toBe(8);
+    expect(await f.count()).toBe(7);
   });
 
-  it("counts separate paid orders for one product without losing concurrent increments", async () => {
+  it("keeps concurrent payments for one product out of download counters", async () => {
     const first = await fixture();
     const second = await fixture();
     await db.order.update({ where: { id: second.order.id }, data: { toolId: first.tool.id } });
     await Promise.all([first.notify(), second.notify()]);
-    expect(await first.count()).toBe(9);
+    expect(await first.count()).toBe(7);
+    expect(await db.toolPurchase.count({ where: { toolId: first.tool.id } })).toBe(2);
   });
 
-  it("counts first manual paid status, but not later activation or reopened order", async () => {
+  it("keeps manual confirmation, activation and reopened orders out of download counters", async () => {
     const f = await fixture();
     const input = { db, orderId: f.order.id, adminId: f.user.id, amount: 10, paymentMethod: "wechat" as const,
       orderStatus: "paid" as const, auditContext: { ip: null, userAgent: null } };
@@ -139,7 +140,7 @@ describePostgres("paid product acquisition counting with real order locks", () =
     await activateVipForOrder(f.order.id);
     await updateOrderForAdmin({ ...input, orderStatus: "pending_review" });
     await activateVipForOrder(f.order.id);
-    expect(await f.count()).toBe(8);
+    expect(await f.count()).toBe(7);
   });
 
   it.each(["refunded", "cancelled", "paid", "activated"] as const)("does not backfill or count a %s historical order", async (orderStatus) => {
@@ -166,16 +167,16 @@ describePostgres("paid product acquisition counting with real order locks", () =
     expect((await db.order.findUniqueOrThrow({ where: { id: f.order.id } })).orderStatus).toBe("pending_payment");
   });
 
-  it("preserves the paid count on repeated download while free downloads still count actual access", async () => {
+  it("records paid file access in the file log and preserves historical product counters", async () => {
     const f = await fixture({ withFile: true });
     state.userId = f.user.id;
     await f.notify();
     await assertDownloadAccess(f.tool.id);
     await assertDownloadAccess(f.tool.id);
-    expect(await f.count()).toBe(8);
+    expect(await f.count()).toBe(7);
     expect((await db.file.findUniqueOrThrow({ where: { id: f.file!.id } })).downloadCount).toBe(2);
     await db.tool.update({ where: { id: f.tool.id }, data: { isDownloadPaid: false, downloadPrice: 0 } });
     await assertDownloadAccess(f.tool.id);
-    expect(await f.count()).toBe(9);
+    expect(await f.count()).toBe(8);
   });
 });

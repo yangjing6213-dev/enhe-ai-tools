@@ -4,6 +4,7 @@ import {
   getActiveSessionAttribution,
   getAndRefreshActiveSessionAttribution,
   getOrCreateSessionAttribution,
+  getNewsFilterAnalyticsMetadata,
   isSeoAuditLandingPath,
   shouldTrackAnalyticsAction,
   mergeAttributionMetadata,
@@ -31,6 +32,17 @@ describe("browser analytics attribution", () => {
     expect(shouldTrackAnalyticsAction("click", "FORM")).toBe(false);
     expect(shouldTrackAnalyticsAction("submit", "FORM")).toBe(true);
     expect(shouldTrackAnalyticsAction("submit", "BUTTON")).toBe(false);
+  });
+
+  it("uses the submitted news filters and sends only whether the current query is present", () => {
+    const input = new FormData();
+    input.set("category", "video");
+    expect(getNewsFilterAnalyticsMetadata(input)).toMatchObject({ intent: "filter", category: "video" });
+    input.set("q", "new query");
+    input.set("category", "coding");
+    expect(getNewsFilterAnalyticsMetadata(input)).toEqual({
+      intent: "query", category: "coding", tag: "", sort: "",
+    });
   });
 
   it("keeps referrer attribution to an origin without query or hash", () => {

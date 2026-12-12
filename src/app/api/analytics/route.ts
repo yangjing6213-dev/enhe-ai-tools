@@ -82,6 +82,8 @@ const analyticsMetadataSchema = z.object({
   surface: boundedString(analyticsClientStringLimits.surface).optional(),
   promptId: boundedString(analyticsClientStringLimits.promptId).optional(),
   offerCount: z.number().int().min(0).max(100).optional(),
+  resultCount: z.number().int().min(0).max(100).optional(),
+  intent: z.enum(["query", "filter"]).optional(),
   attribution: attributionMetadataSchema.optional(),
 });
 

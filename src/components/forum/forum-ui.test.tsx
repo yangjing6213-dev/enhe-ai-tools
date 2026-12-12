@@ -55,6 +55,16 @@ describe("forum public surfaces", () => {
     }
   });
 
+  it("groups identical locked topic previews for visitors and preserves moderator entries", () => {
+    const locked = [{ id: "vip-first", locked: true as const }, { id: "vip-second", locked: true as const }];
+    const guest = renderToStaticMarkup(<ForumIndexContent locale="zh" posts={locked} isAuthenticated={false} />);
+    const moderator = renderToStaticMarkup(<ForumIndexContent locale="zh" posts={locked} isAuthenticated isAdmin />);
+    expect(guest.match(/VIP 专享话题/g)).toHaveLength(1);
+    expect(guest).toContain("本页有 2 篇会员话题");
+    expect(guest).not.toContain("vip-second");
+    expect(moderator).toContain("/admin/forum/vip-second/edit");
+  });
+
   it("shows localized deletion feedback on the topic list", () => {
     const chinese = renderToStaticMarkup(<ForumIndexContent locale="zh" posts={[]} isAuthenticated isAdmin postDeleted />);
     expect(chinese).toContain("话题已删除，话题及回复不再公开显示。");

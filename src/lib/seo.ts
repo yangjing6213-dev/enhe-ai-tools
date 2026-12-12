@@ -610,7 +610,7 @@ export function buildTopicMetaDescription({
 }
 
 const accountServiceRiskWords =
-  /(账号购买|账号代充|代充需求|官方代充|低价稳定|永久可用|共享账号|破解|绕过限制|保证不封号|黑卡|免风控)/i;
+  /(账号购买|账号代充|代充需求|官方代充|低价稳定|永久可用|共享账号|破解|绕过限制|不封号|正规充值|黑卡|免风控)/i;
 
 const accountServiceRiskTermPatterns = [
   /\u5b98\u65b9\u4ee3\u5145/i,
@@ -661,7 +661,7 @@ export function sanitizeAccountServiceCopy(
 ) {
   const normalized = normalizeWhitespace(value ?? "");
   const riskyPattern =
-    /(官方代充|代充需求|代充|低价稳定|永久可用|共享账号|破解|绕过限制|保证不封号|黑卡|免风控|无封号|掉订阅|账号\s*\+\s*密码|提供账号|充值|recharge|shared account|cracked|bypass|black card|no ban|guaranteed|质保|成品号|非学生|学生号|学生|保号|售后保障|membership access|warranty included|stable membership)/i;
+    /(官方代充|代充需求|代充|低价稳定|永久可用|共享账号|破解|绕过限制|不封号|正规充值|黑卡|免风控|无封号|掉订阅|账号\s*\+\s*密码|提供账号|充值|recharge|shared account|cracked|bypass|black card|no ban|guaranteed|质保|成品号|非学生|学生号|学生|保号|售后保障|membership access|warranty included|stable membership)/i;
 
   if (!normalized) return "";
   if (

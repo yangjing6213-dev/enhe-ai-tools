@@ -220,7 +220,8 @@ export function buildSeoInsightReport(input: {
   tutorials: SeoInsightContentItem[];
 }): SeoInsightReport {
   const seoEvents = input.events.filter((event) => event.eventName === "seo_landing_view");
-  const searchEvents = input.events.filter((event) => event.eventName === "search_ai_news");
+  const searchEvents = input.events.filter((event) => event.eventName === "search_ai_news" &&
+    getMetadataRecord(event.metadata).intent === "query");
   const conversionEventNames = new Set<string>(seoConversionFunnelSteps.slice(1));
   const conversionEvents = input.events.filter((event) => conversionEventNames.has(event.eventName));
   const conversionAttribution = buildSeoConversionFunnel(input.events);
@@ -243,7 +244,7 @@ export function buildSeoInsightReport(input: {
     const searchQuery = normalizeQuery(stringValue(metadata.searchQuery));
     const attribution = getEventAttribution(event.metadata);
 
-    if (searchQuery) queryCounts.set(searchQuery, (queryCounts.get(searchQuery) ?? 0) + 1);
+    if (searchQuery && medium === "organic_search") queryCounts.set(searchQuery, (queryCounts.get(searchQuery) ?? 0) + 1);
     if (attribution && !landingPathById.has(attribution.landingId)) {
       landingPathById.set(attribution.landingId, landingPath);
     }
@@ -281,12 +282,6 @@ export function buildSeoInsightReport(input: {
     } else {
       landingPages.set(path, { ...landing, conversionCount: landing.conversionCount + 1 });
     }
-  }
-
-  for (const event of searchEvents) {
-    const metadata = getMetadataRecord(event.metadata);
-    const query = normalizeQuery(stringValue(metadata.query));
-    if (query) queryCounts.set(query, (queryCounts.get(query) ?? 0) + 1);
   }
 
   const contentCorpus = [...input.articles, ...input.tools, ...input.tutorials];

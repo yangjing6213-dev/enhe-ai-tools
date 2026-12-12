@@ -341,9 +341,7 @@ describe("activateOrderFromZpayNotify", () => {
       metadata: expect.objectContaining({ orderType: "software_download", toolId: "tool-1", paymentProvider: "zpay" }),
     }));
     expect(trackEvent.mock.calls[0][0].metadata).not.toHaveProperty("amount");
-    expect(tx.tool.update).toHaveBeenCalledExactlyOnceWith({
-      where: { id: "tool-1" }, data: { downloadCount: { increment: 1 } },
-    });
+    expect(tx.tool.update).not.toHaveBeenCalled();
   });
 
   it("activates an AI Workflow ZPAY order for the exact purchased package version", async () => {
@@ -400,9 +398,7 @@ describe("activateOrderFromZpayNotify", () => {
         amount: order.amount,
       },
     });
-    expect(tx.tool.update).toHaveBeenCalledExactlyOnceWith({
-      where: { id: "workflow-tool-1" }, data: { downloadCount: { increment: 1 } },
-    });
+    expect(tx.tool.update).not.toHaveBeenCalled();
   });
 
   it("records a verified late payment on a cancelled order without activating it", async () => {

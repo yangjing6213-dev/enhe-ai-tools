@@ -235,7 +235,7 @@ export async function AiNewsDetailPageShell({
     tagNames: article.tagLinks.map(({ tag }) => tag.name),
   });
   const [relatedTools, relatedArticles] = await Promise.all([
-    getRelatedTools(article.relatedToolIds, relatedKeywords),
+    getRelatedTools(article.relatedToolIds),
     getRelatedNewsArticles(article, relatedKeywords),
   ]);
   const breadcrumbSchema = buildBreadcrumbSchema({
@@ -787,27 +787,6 @@ function buildKeywordContainsOr(keywords: string[], fields: string[]) {
   );
 }
 
-function buildToolKeywordOr(keywords: string[]) {
-  return [
-    ...buildKeywordContainsOr(keywords, [
-      "name",
-      "englishName",
-      "shortDescription",
-      "content",
-    ]),
-    ...keywords.map((keyword) => ({
-      category: { name: { contains: keyword, mode: "insensitive" as const } },
-    })),
-    ...keywords.map((keyword) => ({
-      tagLinks: {
-        some: {
-          tag: { name: { contains: keyword, mode: "insensitive" as const } },
-        },
-      },
-    })),
-  ];
-}
-
 function buildNewsKeywordOr(keywords: string[]) {
   return [
     ...buildKeywordContainsOr(keywords, [
@@ -837,48 +816,25 @@ function buildNewsKeywordOr(keywords: string[]) {
   ];
 }
 
-async function getRelatedTools(ids: string[], keywords: string[]) {
+async function getRelatedTools(ids: string[]) {
+  const selectedIds = [...new Set(ids)].slice(0, 3);
+  if (!selectedIds.length) return [];
   const { prisma } = await import("@/lib/db");
-  const include = {
-    category: true,
-    priceSpecs: {
-      where: { status: "active" as const },
-      orderBy: [{ sortOrder: "asc" as const }, { createdAt: "asc" as const }],
+  const selected = await prisma.tool.findMany({
+    where: { id: { in: selectedIds }, status: "published" },
+    include: {
+      category: true,
+      priceSpecs: {
+        where: { status: "active" },
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+      },
     },
-  };
-  const [explicit, keywordMatched, fallback] = await Promise.all([
-    ids.length
-      ? prisma.tool.findMany({
-          where: { id: { in: ids }, status: "published" },
-          include,
-          take: 3,
-        })
-      : Promise.resolve([]),
-    keywords.length
-      ? prisma.tool.findMany({
-          where: { status: "published", OR: buildToolKeywordOr(keywords) },
-          include,
-          orderBy: [
-            { isHomeRecommended: "desc" },
-            { sortOrder: "asc" },
-            { createdAt: "desc" },
-          ],
-          take: 6,
-        })
-      : Promise.resolve([]),
-    prisma.tool.findMany({
-      where: { status: "published" },
-      include,
-      orderBy: [
-        { isHomeRecommended: "desc" },
-        { sortOrder: "asc" },
-        { createdAt: "desc" },
-      ],
-      take: 6,
-    }),
-  ]);
-
-  return mergeAiNewsRelatedItems([explicit, keywordMatched, fallback], 3);
+  });
+  const byId = new Map(selected.map((tool) => [tool.id, tool]));
+  return selectedIds.flatMap((id) => {
+    const tool = byId.get(id);
+    return tool ? [tool] : [];
+  });
 }
 
 async function getRelatedNewsArticles(

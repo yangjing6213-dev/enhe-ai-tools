@@ -47,7 +47,7 @@ describe("ENHE Phase 2C.1 production wiring", () => {
     expect(readSource("components/redesign/enhe-redesign-footer.tsx")).toContain("<EnheRedesignBrandValue locale={locale} />");
   });
 
-  it("exposes the AI Skills, ComfyUI workflow, and projects destinations without the retired prompt library", () => {
+  it("keeps AI Skills and ComfyUI in navigation while the empty projects path remains available", () => {
     const navigation = readSource("components/redesign/navigation.ts");
     const header = readSource("components/redesign/enhe-redesign-header.tsx");
     const menu = readSource("components/redesign/enhe-redesign-mobile-menu.tsx");
@@ -55,7 +55,7 @@ describe("ENHE Phase 2C.1 production wiring", () => {
     expect(navigation).toContain("children:");
     expect(navigation).not.toContain("ai-prompt-management");
     expect(navigation).toContain("comfyui-workflows");
-    expect(navigation).toContain("projects-resources");
+    expect(navigation).not.toContain("projects-resources");
     expect(navigation).toContain('href: "/ai-skills"');
     expect(header).toContain("item.children");
     expect(menu).toContain("item.children");

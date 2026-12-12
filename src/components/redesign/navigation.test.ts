@@ -89,11 +89,11 @@ describe("public navigation current-page state", () => {
     expect(REDESIGN_NAV_ITEMS.zh.find((item) => item.href === "/ai-skills")?.children)
       .toContainEqual({ label: "AI 工作流", href: "/comfyui-workflows" });
     expect(REDESIGN_NAV_ITEMS.zh.find((item) => item.href === "/ai-skills")?.children)
-      .toContainEqual({ label: "项目与资料", href: "/projects-resources" });
+      .not.toContainEqual({ label: "项目与资料", href: "/projects-resources" });
     expect(REDESIGN_NAV_ITEMS.en.find((item) => item.href === "/en/ai-skills")?.children)
       .toContainEqual({ label: "AI Workflow", href: "/en/comfyui-workflows" });
     expect(REDESIGN_NAV_ITEMS.en.find((item) => item.href === "/en/ai-skills")?.children)
-      .toContainEqual({ label: "Projects & Resources", href: "/en/projects-resources" });
+      .not.toContainEqual({ label: "Projects & Resources", href: "/en/projects-resources" });
   });
 
   it("uses distinct AI Resources and AI Community labels without duplicate parent and child names", () => {
@@ -105,8 +105,8 @@ describe("public navigation current-page state", () => {
     const enResources = enResourcesMenu?.children ?? [];
     expect(zhResourcesMenu?.label).toBe("AI资源");
     expect(enResourcesMenu?.label).toBe("AI Resources");
-    expect(zhResources.map((item) => item.label)).toEqual(["AI Skills", "AI 工作流", "项目与资料", "AI应用场景"]);
-    expect(enResources.map((item) => item.label)).toEqual(["AI Skills", "AI Workflow", "Projects & Resources", "AI Use Cases"]);
+    expect(zhResources.map((item) => item.label)).toEqual(["AI Skills", "AI 工作流", "AI应用场景"]);
+    expect(enResources.map((item) => item.label)).toEqual(["AI Skills", "AI Workflow", "AI Use Cases"]);
   });
 
   it("allows desktop dropdown content to float without expanding the header", () => {
