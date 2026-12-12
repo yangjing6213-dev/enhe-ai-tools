@@ -161,7 +161,7 @@ test("homepage polish stays readable, responsive, and interactive without extern
     }
     await expect(productHeading).toHaveCSS("text-align", "center");
     if (width === 1440) {
-      const logo = (await page.locator(".redesign-brand-mark--dark").boundingBox())!;
+      const logo = (await page.locator(".redesign-header .redesign-brand-mark").boundingBox())!;
       const search = (await page.locator(".redesign-header-search input").boundingBox())!;
       const centerDelta = (logo.y + logo.height / 2) - (search.y + search.height / 2);
       expect(Math.abs(centerDelta), `Logo minus search centerline: ${centerDelta}px`).toBeLessThanOrEqual(2);

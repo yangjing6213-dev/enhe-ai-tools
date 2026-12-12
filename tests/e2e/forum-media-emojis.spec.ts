@@ -68,7 +68,7 @@ test("forum cover, category spacing, full reply count and saved heart state work
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.goto("/forum");
-    await expect(page.locator(".redesign-brand-mark--dark")).toHaveCSS("width", width < 768 ? "156px" : "200px");
+    await expect(page.locator(".redesign-header .redesign-brand-mark")).toHaveCSS("width", width < 768 ? "156px" : "200px");
     await expect(page.locator(".redesign-footer .footer-brand-logo")).toHaveCSS("width", "240px");
     const cover = page.locator(".forum-cover-image");
     const bounds = (await cover.boundingBox())!;
