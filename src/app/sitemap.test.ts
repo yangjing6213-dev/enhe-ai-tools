@@ -41,6 +41,14 @@ describe("sitemap canonical URL contract", () => {
     process.env.NEXT_PUBLIC_APP_URL = "https://www.enhe-tech.com.cn";
   });
 
+  it("excludes the two empty project directories from the sitemap", async () => {
+    prismaMock.tool.findMany.mockResolvedValue([]);
+    prismaMock.newsArticle.findMany.mockResolvedValue([]);
+    const { default: sitemap } = await import("@/app/sitemap");
+    const entries = await sitemap();
+    expect(entries.some(({ url }) => new URL(url).pathname.endsWith("/projects-resources"))).toBe(false);
+  });
+
   it("includes both topic collection indexes once with reciprocal language URLs", async () => {
     prismaMock.tool.findMany.mockResolvedValue([]);
     prismaMock.newsArticle.findMany.mockResolvedValue([]);

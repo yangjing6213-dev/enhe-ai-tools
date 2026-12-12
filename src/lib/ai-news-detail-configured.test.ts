@@ -93,6 +93,33 @@ describe("AI News detail configured metadata", () => {
     expect(staticSection.match(/class="rounded-xl border /g)).toHaveLength(2);
   });
 
+  it.each(["zh", "en"] as const)("renders safe stored sources in the article without duplicating inline links (%s)", async (locale) => {
+    const inlineSource = "[Existing citation](https://publisher.test/existing)";
+    const publicSource = "https://publisher.test/release?first=1&second=2";
+    publicContent.getPublicNewsArticleBySlug.mockResolvedValueOnce({
+      ...configuredArticle,
+      content: configuredArticle.content + "\n\n**" + inlineSource + "**",
+      englishContent: configuredArticle.englishContent + "\n\n**" + inlineSource + "**",
+      externalSources: [
+        { title: "Already cited", url: "https://PUBLISHER.test/existing" },
+        { title: "Publisher notes <official>", url: publicSource },
+        { title: "Duplicate source", url: publicSource },
+        { title: "Unexpected protocol", url: "http://publisher.test/legacy" },
+        { title: "Credentials in URL", url: "https://username:password@publisher.test/internal" },
+      ],
+    });
+
+    const html = renderToStaticMarkup(await AiNewsDetailPageShell({ slug: "canonical-news", forceLocale: locale }));
+    expect(html).toContain(locale === "en" ? ">Sources</h2>" : ">参考来源</h2>");
+    expect(html).toContain('href="https://publisher.test/release?first=1&amp;second=2"');
+    expect(html).toContain("Publisher notes &lt;official&gt;");
+    expect(html.match(/href="https:\/\/publisher\.test\/existing"/g)).toHaveLength(1);
+    expect(html).not.toContain("Already cited");
+    expect(html).not.toContain("Duplicate source");
+    expect(html).not.toContain("Unexpected protocol");
+    expect(html).not.toContain("Credentials in URL");
+  });
+
   it("resolves the canonical slug and returns indexable English metadata", async () => {
     const metadata = await generateAiNewsDetailPageMetadata(
       "en",

@@ -18,6 +18,7 @@ export function EnheRedesignSoftwareCard({
   sectionId,
   extraHidden = false,
   listItem = false,
+  prioritizeImage = false,
 }: {
   product: SoftwareCatalogItem;
   locale: Locale;
@@ -25,6 +26,7 @@ export function EnheRedesignSoftwareCard({
   sectionId: "new-releases" | "featured-products" | "all-products";
   extraHidden?: boolean;
   listItem?: boolean;
+  prioritizeImage?: boolean;
 }) {
   const [mediaFailed, setMediaFailed] = useState(false);
   const showTextCover = product.media === null || mediaFailed;
@@ -68,6 +70,8 @@ export function EnheRedesignSoftwareCard({
                 width={product.media.width}
                 height={product.media.height}
                 sizes="(min-width: 768px) 392px, 84vw"
+                loading={prioritizeImage ? "eager" : undefined}
+                fetchPriority={prioritizeImage ? "high" : undefined}
                 onError={() => setMediaFailed(true)}
               />
             ) : null}

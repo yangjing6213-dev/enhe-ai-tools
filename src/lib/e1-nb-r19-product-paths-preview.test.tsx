@@ -124,7 +124,7 @@ describe("E1-NB-R19 product paths DB-free preview", () => {
     );
     const metadata = await generateProductPathMetadata("work-efficiency", "en");
 
-    expect(html).toContain("Verified Product");
+    expect(html).toMatch(/<h2\b[^>]*>Verified Product<\/h2>/);
     expect(html).toContain("listing-grid");
     expect(html).not.toContain('data-content-status="UNVERIFIED"');
     expect(metadata.robots).toBeUndefined();

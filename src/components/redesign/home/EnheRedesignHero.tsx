@@ -5,6 +5,9 @@ import MaskedHeading from "@/components/MaskedHeading";
 import StarBorder from "@/components/StarBorder";
 import { ArrowRight } from "lucide-react";
 
+const mobileHeroMedia = "(max-width: 767px)";
+const mobileHeroSrcSet = "/images/home/mobile-hero-background-540.webp 540w, /images/home/mobile-hero-background-1086.webp 1086w";
+
 export function EnheRedesignHero({ locale }: { locale: RedesignLocale }) {
   const copy = HOME_COPY[locale];
   const titleBreak = copy.h1.indexOf(" ");
@@ -23,7 +26,19 @@ export function EnheRedesignHero({ locale }: { locale: RedesignLocale }) {
 
   return (
     <section className="redesign-home redesign-home-hero" data-locale={locale} aria-labelledby={`redesign-home-title-${locale}`}>
+      <link rel="preload" as="image" type="image/webp" media={mobileHeroMedia} imageSrcSet={mobileHeroSrcSet} imageSizes="100vw" fetchPriority="high" />
       <div className="redesign-home-hero-inner">
+        <picture className="redesign-home-mobile-artwork">
+          <source type="image/webp" media={mobileHeroMedia} srcSet={mobileHeroSrcSet} sizes="100vw" />
+          <source media={mobileHeroMedia} srcSet="/images/home/mobile-hero-background.png" />
+          <img
+            src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+            alt=""
+            width={1086}
+            height={1448}
+            fetchPriority="high"
+          />
+        </picture>
         <h1 id={`redesign-home-title-${locale}`} aria-label={copy.h1}>
           {titleLines.map((line, index) => (
             <MaskedHeading
@@ -33,7 +48,6 @@ export function EnheRedesignHero({ locale }: { locale: RedesignLocale }) {
               style={{ fontFamily: '"Microsoft YaHei", Arial, sans-serif' }}
               text={line}
               src="/redesign/home/blue-energy-city.webp"
-              priority
               initialFallback={false}
               fillScale={1.25}
               parallax={26}

@@ -23,6 +23,26 @@ describe("locale switch redirects", () => {
     expect(response.headers.get("location")).toBeNull();
   });
 
+  it.each([
+    ["/ai-news/page/61", "zh-CN", { "accept-language": "en-US", "user-agent": "Mozilla/5.0" }],
+    ["/ai-news/page/61", "zh-CN", { "cf-ipcountry": "US" }],
+    ["/ai-news/page/2", "zh-CN", { cookie: "enhe_locale=en", "cf-ipcountry": "US" }],
+    ["/ai-news?page=61", "zh-CN", { "accept-language": "en-US" }],
+    ["/en/ai-news/page/2", "en-US", { cookie: "enhe_locale=zh", "cf-ipcountry": "CN" }],
+  ] as const)("keeps the URL language on %s", (pathname, language, headers) => {
+    const response = middleware(new NextRequest("https://www.enhe-tech.com.cn" + pathname, { headers }));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("content-language")).toBe(language);
+  });
+
+  it("sends a legacy pagination language switch to a safe news index", () => {
+    const response = middleware(new NextRequest("https://www.enhe-tech.com.cn/ai-news/page/61?page=61&sort=hot&locale=en"));
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe("https://www.enhe-tech.com.cn/en/ai-news?sort=hot");
+    expect(response.cookies.get("enhe_locale")?.value).toBe("en");
+  });
+
   it("automatically follows country language without saving it as a manual choice", () => {
     const response = middleware(
       new NextRequest("https://www.enhe-tech.com.cn/software", {

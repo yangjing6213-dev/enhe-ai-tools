@@ -91,6 +91,18 @@ describe("software page schema boundary", () => {
     expect(actionStart).toBeGreaterThan(statusEnd);
   });
 
+  it.each([["zh", ""], ["en", "/en"]] as const)(
+    "links to the public SEO/GEO audit from the %s tools catalog",
+    async (locale, prefix) => {
+      const html = renderToStaticMarkup(await SoftwarePageShell({
+        searchParams: Promise.resolve({}),
+        forceLocale: locale,
+        preloadedListing: emptyListing(),
+      }));
+      expect(html).toContain('href="' + prefix + '/online-tools/seo-geo-audit"');
+    },
+  );
+
   it("keeps the configured empty-catalog recovery action outside the status message", async () => {
     const tree = await SoftwarePageShell({
       searchParams: Promise.resolve({}),

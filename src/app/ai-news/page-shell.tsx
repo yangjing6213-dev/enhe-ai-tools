@@ -10,6 +10,7 @@ import {
   Container,
 } from "@/components/ui";
 import {
+  buildAiNewsPaginationLanguageHrefs,
   getNewsPageCount,
   getNewsPaginationLocales,
   hasActiveNewsFilters,
@@ -204,6 +205,20 @@ const aiNewsFaqItems = {
     },
   ],
 } as const;
+
+export async function getAiNewsPaginationLanguageHrefs(
+  page: number,
+  searchParams: AiNewsPageSearchParams,
+  locale: Locale,
+) {
+  if (!process.env.DATABASE_URL?.trim()) return buildAiNewsPaginationLanguageHrefs(page, searchParams);
+
+  const targetLocale = locale === "zh" ? "en" : "zh";
+  const filters = parseNewsSearchParams(searchParams);
+  const { total } = await getPublicNewsListing({ ...filters, skip: 0, take: 0, locale: targetLocale });
+  const fallbackLocale = isNewsPaginationPageInRange(page, total) ? undefined : targetLocale;
+  return buildAiNewsPaginationLanguageHrefs(page, searchParams, fallbackLocale);
+}
 
 export async function generateAiNewsPageMetadata(
   forceLocale: Locale,

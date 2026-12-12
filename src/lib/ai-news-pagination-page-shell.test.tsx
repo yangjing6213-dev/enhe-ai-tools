@@ -28,6 +28,7 @@ vi.stubGlobal("React", React);
 import {
   AiNewsPageShell,
   buildAiNewsLanguageHrefs,
+  getAiNewsPaginationLanguageHrefs,
   generateAiNewsPageMetadata,
 } from "@/app/ai-news/page-shell";
 import { StructuredData } from "@/components/structured-data";
@@ -91,6 +92,26 @@ describe("AI news pagination page shell", () => {
       zh: "/ai-news/page/2?q=agent+workflow&category=category-a&tag=tag-a&sort=hot",
       en: "/en/ai-news/page/2?q=agent+workflow&category=category-a&tag=tag-a&sort=hot",
     });
+  });
+
+  it("generates a safe English switch link before client hydration when there is no equivalent page", async () => {
+    await expect(getAiNewsPaginationLanguageHrefs(61, { sort: "hot", page: "61" }, "zh")).resolves.toEqual({
+      zh: "/ai-news/page/61?sort=hot",
+      en: "/en/ai-news?sort=hot",
+    });
+    expect(publicContent.getPublicNewsListing).toHaveBeenCalledWith(expect.objectContaining({
+      locale: "en", sort: "hot", skip: 0, take: 0,
+    }));
+  });
+
+  it("keeps equivalent pagination in either language when the target page exists", async () => {
+    for (const locale of ["zh", "en"] as const) {
+      publicContent.getPublicNewsListing.mockResolvedValueOnce({ articles: [], total: 18 });
+      await expect(getAiNewsPaginationLanguageHrefs(2, {}, locale)).resolves.toEqual({
+        zh: "/ai-news/page/2",
+        en: "/en/ai-news/page/2",
+      });
+    }
   });
 
   it("returns not found when the requested page exceeds the actual page count", async () => {

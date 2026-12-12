@@ -1,4 +1,5 @@
 import { isWeakSeoSlug, slugify } from "@/lib/admin-form";
+import type { Locale } from "@/lib/dictionaries";
 import { normalizeMediaSrc } from "@/lib/media";
 import { buildLocalePath } from "@/lib/seo";
 
@@ -187,6 +188,7 @@ export function buildAiNewsLanguageHrefs(
 export function buildAiNewsPaginationLanguageHrefs(
   page: number,
   params: Record<string, string | undefined>,
+  fallbackLocale?: Locale,
 ) {
   const query = new URLSearchParams();
   for (const key of aiNewsPaginationLocaleQueryKeys) {
@@ -197,8 +199,8 @@ export function buildAiNewsPaginationLanguageHrefs(
   const suffix = query.toString() ? `?${query.toString()}` : "";
   const path = `/ai-news/page/${page}`;
   return {
-    zh: `${buildLocalePath(path, "zh")}${suffix}`,
-    en: `${buildLocalePath(path, "en")}${suffix}`,
+    zh: `${buildLocalePath(fallbackLocale === "zh" ? "/ai-news" : path, "zh")}${suffix}`,
+    en: `${buildLocalePath(fallbackLocale === "en" ? "/ai-news" : path, "en")}${suffix}`,
   } as const;
 }
 

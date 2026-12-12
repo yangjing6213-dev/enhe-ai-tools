@@ -40,6 +40,7 @@ import {
   getCanonicalAiNewsSlug,
 } from "@/lib/public-slugs";
 import { publicPageCacheSeconds } from "@/lib/public-routes";
+import { safeRichTextHref } from "@/lib/rich-text-document";
 import {
   absoluteUrl,
   buildBreadcrumbSchema,
@@ -153,6 +154,46 @@ export async function generateAiNewsDetailPageMetadata(
   return metadata;
 }
 
+function getPublicNewsSourceHref(value: string) {
+  const href = safeRichTextHref(value);
+  return href && /^https:\/\//iu.test(href) ? new URL(href).href : null;
+}
+
+function getUnlinkedNewsSources(
+  blocks: NewsContentBlock[],
+  sources: NewsArticle["externalSources"],
+) {
+  const seen = new Set<string>();
+  const rememberLinks = (parts?: NewsInlinePart[]) => {
+    for (const part of parts ?? []) {
+      if (part.type === "link") {
+        const href = getPublicNewsSourceHref(part.href);
+        if (href) seen.add(href);
+      }
+      if ("parts" in part) rememberLinks(part.parts);
+    }
+  };
+  const rememberCells = (cells: Array<string | { parts: NewsInlinePart[] }>) => {
+    for (const cell of cells) {
+      if (typeof cell !== "string") rememberLinks(cell.parts);
+    }
+  };
+  for (const block of blocks) {
+    if ("parts" in block) rememberLinks(block.parts);
+    if (block.type === "list") rememberCells(block.items);
+    if (block.type === "table") {
+      rememberCells(block.headers);
+      block.rows.forEach(rememberCells);
+    }
+  }
+  return sources.flatMap((source) => {
+    const href = getPublicNewsSourceHref(source.url);
+    if (!href || seen.has(href)) return [];
+    seen.add(href);
+    return [{ href, title: source.title.trim() || new URL(href).hostname }];
+  });
+}
+
 export async function AiNewsDetailPageShell({
   slug,
   forceLocale,
@@ -184,6 +225,7 @@ export async function AiNewsDetailPageShell({
   const publishedAt = article.publishedAt ?? article.createdAt;
   const embeddedSections = detectAiNewsEmbeddedSections(localized.content);
   const contentBlocks = renderNewsContentBlocks(localized.content);
+  const sourceLinks = getUnlinkedNewsSources(contentBlocks, article.externalSources ?? []);
   const articleVideo = resolveNewsVideo(article, localized.title);
   const relatedKeywords = buildAiNewsRelatedKeywords({
     title: article.title,
@@ -319,6 +361,18 @@ export async function AiNewsDetailPageShell({
 
             <section className="glass rounded-2xl p-6">
               <NewsContent blocks={contentBlocks} />
+              {sourceLinks.length ? (
+                <div className="mt-6 space-y-3">
+                  <h2 className="text-xl font-bold text-[var(--marketing-text)]">{t.aiNews.sources}</h2>
+                  <ul className="list-disc space-y-2 pl-5 text-base leading-7">
+                    {sourceLinks.map(({ href, title }) => (
+                      <li key={href}>
+                        <a className="break-words font-semibold text-[var(--marketing-accent)] underline underline-offset-4" href={href} target="_blank" rel="noopener noreferrer">{title}</a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
             </section>
 
             {articleVideo ? (

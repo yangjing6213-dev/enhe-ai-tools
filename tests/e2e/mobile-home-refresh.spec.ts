@@ -41,25 +41,32 @@ test("mobile homepage matches the requested layout and keeps the drawer compact 
       elements.every((element) => (element as HTMLImageElement).naturalWidth > 0),
     )).toBe(true);
 
+    const artwork = hero.locator(".redesign-home-mobile-artwork img");
+    await expect(artwork).toBeVisible();
+    await expect.poll(() => artwork.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+    await expect(artwork).toHaveAttribute("fetchpriority", "high");
+    await expect(page.locator('link[rel="preload"][as="image"][media="(max-width: 767px)"][imagesrcset*="mobile-hero-background"]')).toHaveCount(1);
+
     const heroGeometry = await page.evaluate(() => {
       const hero = document.querySelector<HTMLElement>(".redesign-home-hero");
       const inner = document.querySelector<HTMLElement>(".redesign-home-hero-inner");
       const cta = document.querySelector<HTMLElement>(".redesign-home-cta");
-      if (!hero || !inner || !cta) throw new Error("Mobile homepage hero is missing.");
+      const artwork = document.querySelector<HTMLImageElement>(".redesign-home-mobile-artwork img");
+      if (!hero || !inner || !cta || !artwork) throw new Error("Mobile homepage hero is missing.");
       const heroRect = hero.getBoundingClientRect();
       const innerRect = inner.getBoundingClientRect();
       const ctaRect = cta.getBoundingClientRect();
-      const artwork = getComputedStyle(inner, "::after");
+      const artworkRect = artwork.getBoundingClientRect();
       return {
         heroRight: heroRect.right,
         heroLeft: heroRect.left,
-        artworkWidth: Number.parseFloat(artwork.width),
-        artworkHeight: Number.parseFloat(artwork.height),
-        artworkBackgroundSize: artwork.backgroundSize,
+        artworkWidth: artworkRect.width,
+        artworkHeight: artworkRect.height,
+        artworkObjectFit: getComputedStyle(artwork).objectFit,
         innerWidth: innerRect.width,
         innerHeight: innerRect.height,
-        artworkRight: innerRect.right - Number.parseFloat(artwork.right),
-        artworkBackground: artwork.backgroundImage,
+        artworkRight: artworkRect.right,
+        artworkSource: artwork.currentSrc,
         ctaLeft: ctaRect.left,
         ctaRight: ctaRect.right,
         ctaWidth: ctaRect.width,
@@ -70,19 +77,12 @@ test("mobile homepage matches the requested layout and keeps the drawer compact 
     expect(heroGeometry.artworkWidth).toBeGreaterThanOrEqual(heroGeometry.innerWidth - 1);
     expect(heroGeometry.artworkWidth).toBeLessThanOrEqual(width);
     expect(heroGeometry.artworkHeight).toBeGreaterThanOrEqual(heroGeometry.innerHeight - 1);
-    expect(heroGeometry.artworkBackgroundSize).toContain("cover");
+    expect(heroGeometry.artworkObjectFit).toBe("cover");
     expect(heroGeometry.artworkRight).toBeLessThanOrEqual(heroGeometry.heroRight);
-    expect(heroGeometry.artworkBackground).toContain("mobile-hero-background.png");
+    expect(heroGeometry.artworkSource).toMatch(/mobile-hero-background-(540|1086)\.webp$/);
     expect(heroGeometry.ctaLeft).toBeGreaterThanOrEqual(heroGeometry.innerLeft);
     expect(heroGeometry.ctaRight).toBeLessThanOrEqual(heroGeometry.innerRight);
     if (width <= 380) expect(heroGeometry.ctaWidth).toBeLessThanOrEqual(144);
-    const heroArtworkLoads = await page.evaluate(async () => {
-      const image = new Image();
-      image.src = "/images/home/mobile-hero-background.png";
-      await image.decode();
-      return image.naturalWidth > 0 && image.naturalHeight > 0;
-    });
-    expect(heroArtworkLoads).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await page.screenshot({ path: `test-results/mobile-home-refresh-${width}.png` });
 
@@ -139,4 +139,5 @@ test("mobile homepage matches the requested layout and keeps the drawer compact 
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(page.locator(".redesign-home-products")).toBeVisible();
+  await expect(page.locator(".redesign-home-mobile-artwork img")).toBeHidden();
 });

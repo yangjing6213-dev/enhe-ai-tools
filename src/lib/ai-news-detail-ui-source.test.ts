@@ -12,10 +12,9 @@ describe("AI news detail presentation", () => {
     expect(source.indexOf("<AiNewsInteractions")).toBeLessThan(source.indexOf("{localized.impactNotes ?"));
   });
 
-  it("omits the requested related tutorial, reference, contents, and latest-news panels", () => {
+  it("omits the requested related tutorial, contents, and latest-news panels", () => {
     expect(source).not.toContain("{t.aiNews.relatedTutorials}");
     expect(source).not.toContain('forceLocale === "en" ? "Related Tools And Tutorials" : "相关工具/教程"');
-    expect(source).not.toContain("{t.aiNews.sources}");
     expect(source).not.toContain("{t.aiNews.tableOfContents}");
     expect(source).not.toContain("{t.aiNews.latestTitle}");
   });

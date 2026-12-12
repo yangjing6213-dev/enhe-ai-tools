@@ -33,8 +33,6 @@ Important pages:
 - [AI workflow projects (English)](https://www.enhe-tech.com.cn/en/ai-workflows)
 - [ComfyUI AI workflows](https://www.enhe-tech.com.cn/comfyui-workflows)
 - [ComfyUI AI workflows (English)](https://www.enhe-tech.com.cn/en/comfyui-workflows)
-- [Projects & Resources](https://www.enhe-tech.com.cn/projects-resources)
-- [Projects & Resources (English)](https://www.enhe-tech.com.cn/en/projects-resources)
 - [Independent-site SEO/GEO Audit](https://www.enhe-tech.com.cn/online-tools/seo-geo-audit)
 - [AI account service guidance](https://www.enhe-tech.com.cn/account-services)
 - [AI Tutorials & Courses](https://www.enhe-tech.com.cn/skill-learning)

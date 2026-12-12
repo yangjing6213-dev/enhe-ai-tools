@@ -1,16 +1,12 @@
 import { notFound, permanentRedirect } from "next/navigation";
 import {
   AiNewsPageShell,
-  buildAiNewsLanguageHrefs,
   generateAiNewsPageMetadata,
+  getAiNewsPaginationLanguageHrefs,
 } from "@/app/ai-news/page-shell";
 import { PublicSiteChrome } from "@/components/public-site-chrome";
 import { AiNewsWorkspaceShell } from "@/components/redesign/ai-news-workspace-shell";
-import {
-  buildAiNewsPaginationLanguageHrefs,
-  parseNewsPaginationPage,
-} from "@/lib/ai-news";
-import type { RedesignLanguageHrefs } from "@/components/redesign/types";
+import { parseNewsPaginationPage } from "@/lib/ai-news";
 
 export const revalidate = 300;
 
@@ -40,10 +36,7 @@ export default async function EnglishAiNewsPaginationPage({
   if (page === null) notFound();
   if (page === 1) permanentRedirect("/en/ai-news");
   const resolvedSearchParams = await searchParams;
-  const languageHrefs: RedesignLanguageHrefs = buildAiNewsPaginationLanguageHrefs(
-    page,
-    resolvedSearchParams,
-  );
+  const languageHrefs = await getAiNewsPaginationLanguageHrefs(page, resolvedSearchParams, "en");
 
   return (
     <PublicSiteChrome forceLocale="en" languageHrefs={languageHrefs}>

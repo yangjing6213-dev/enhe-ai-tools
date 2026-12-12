@@ -140,6 +140,14 @@ function renderProductionCatalog({
       <section className="redesign-software-hero">
         <h1 className="redesign-bold-copy">{copy.page.h1}</h1>
         <p className="redesign-software-intro">{copy.page.intro}</p>
+        {catalogKind === "software" ? (
+          <a
+            className="mt-4 inline-block font-semibold text-primary underline underline-offset-4"
+            href={locale === "en" ? "/en/online-tools/seo-geo-audit" : "/online-tools/seo-geo-audit"}
+          >
+            {locale === "en" ? "Independent-site SEO/GEO Audit" : "独立站 SEO/GEO 智能巡检"}
+          </a>
+        ) : null}
       </section>
 
       <div className="redesign-software-toolbar">
@@ -173,6 +181,7 @@ function renderProductionCatalog({
           sectionId="featured-products"
           rail="featured"
           catalogKind={catalogKind}
+          prioritizeFirstImage={isModelCatalog}
         />
       ) : null}
 
@@ -193,13 +202,14 @@ function renderProductionCatalog({
           data-all-products-root
           data-loaded="true"
         >
-          {listing.items.map((product) => (
+          {listing.items.map((product, index) => (
             <EnheRedesignSoftwareCard
               key={`all-${product.id}`}
               product={product}
               categoryLabel={getCategoryLabel(locale, product.categoryId, catalogKind)}
               locale={locale}
               sectionId="all-products"
+              prioritizeImage={isModelCatalog && listing.featuredProducts.length === 0 && index === 0}
               listItem
             />
           ))}
@@ -268,6 +278,7 @@ function CatalogSection({
   sectionId,
   rail,
   catalogKind = "software",
+  prioritizeFirstImage = false,
 }: {
   locale: RedesignLocale;
   heading: string;
@@ -275,6 +286,7 @@ function CatalogSection({
   items: SoftwareCatalogItem[];
   sectionId: "new-releases" | "featured-products";
   rail: "new" | "featured";
+  prioritizeFirstImage?: boolean;
   catalogKind?: "software" | "ai_model" | "comfyui_workflow";
 }) {
   return (
@@ -288,13 +300,14 @@ function CatalogSection({
         data-horizontal-cards={rail}
         className={`redesign-software-grid redesign-software-grid-${rail} redesign-software-rail`}
       >
-        {items.map((product) => (
+        {items.map((product, index) => (
           <EnheRedesignSoftwareCard
             key={`${rail}-${product.id}`}
             product={product}
             categoryLabel={getCategoryLabel(locale, product.categoryId, catalogKind)}
             locale={locale}
             sectionId={sectionId}
+            prioritizeImage={prioritizeFirstImage && index === 0}
           />
         ))}
       </EnheRedesignSoftwareRail>

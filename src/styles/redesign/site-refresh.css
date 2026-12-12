@@ -2142,16 +2142,29 @@ body .customer-support-widget .customer-support-launcher,
     text-align: left;
   }
 
+  .redesign-home .redesign-home-mobile-artwork,
   .redesign-home .redesign-home-hero-inner::after {
     position: absolute;
     z-index: 0;
     inset: 0;
-    background-image: linear-gradient(180deg, rgb(5 45 129 / 36%) 0%, rgb(5 45 129 / 18%) 55%, rgb(5 45 129 / 4%) 100%), url("/images/home/mobile-hero-background.png");
-    background-repeat: no-repeat;
-    background-position: center, center top;
-    background-size: 100% 100%, cover;
-    content: "";
     pointer-events: none;
+  }
+
+  .redesign-home .redesign-home-mobile-artwork {
+    display: block;
+  }
+
+  .redesign-home .redesign-home-mobile-artwork img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+  }
+
+  .redesign-home .redesign-home-hero-inner::after {
+    background: linear-gradient(180deg, rgb(5 45 129 / 36%) 0%, rgb(5 45 129 / 18%) 55%, rgb(5 45 129 / 4%) 100%);
+    content: "";
   }
 
   .redesign-home .redesign-home-mobile-label {

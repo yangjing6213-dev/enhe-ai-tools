@@ -32,6 +32,9 @@ export function middleware(request: NextRequest) {
     pathname.startsWith("/en/admin/");
   const cookieLocale = request.cookies.get(localeCookieName)?.value;
   const requestedLocale = getRequestedLocaleSwitch(request.nextUrl.searchParams);
+  const newsPath = isEnglishPath ? pathname.slice(3) : pathname;
+  const isNewsPagination = /^\/ai-news\/page\/[1-9]\d*\/?$/u.test(newsPath) ||
+    (/^\/ai-news\/?$/u.test(newsPath) && Number(request.nextUrl.searchParams.get("page")) > 1);
 
   // Stop unauthenticated admin requests before the route tree starts rendering
   // database-backed pages. This keeps DB-free local previews free of leaked
@@ -73,13 +76,16 @@ export function middleware(request: NextRequest) {
 
   if (requestedLocale && !isRedesignPreviewPath) {
     const redirectUrl = request.nextUrl.clone();
+    const switchNewsPagination = isNewsPagination && requestedLocale !== (isEnglishPath ? "en" : "zh");
+    // Database-backed pagination may not have an equivalent page in the other language.
     redirectUrl.pathname = normalizePathForRequestedLocale(
-      redirectUrl.pathname,
+      switchNewsPagination ? "/ai-news" : pathname,
       requestedLocale,
     );
     redirectUrl.searchParams.delete(localeSwitchQueryName);
+    if (switchNewsPagination) redirectUrl.searchParams.delete("page");
 
-    const response = NextResponse.redirect(redirectUrl, 308);
+    const response = NextResponse.redirect(redirectUrl, switchNewsPagination ? 307 : 308);
     response.headers.set(
       "Content-Language",
       requestedLocale === "en" ? "en-US" : "zh-CN",
@@ -94,11 +100,9 @@ export function middleware(request: NextRequest) {
     return response;
   }
 
-  const isExplicitEnglishPath = isEnglishPath;
-  // Geo and browser-language detection applies to this request only. The language
-  // switch persists a manual choice; the legacy locale query is an explicit choice too.
-  const localePreference = isLocalizedPublicPath(pathname) &&
-    !isExplicitEnglishPath
+  // Canonical news pagination belongs to its URL language. The opposite
+  // language can have fewer pages even when the listing itself is translated.
+  const localePreference = !isEnglishPath && !isNewsPagination && isLocalizedPublicPath(pathname)
     ? getRequestLocalePreference(cookieLocale, request.headers)
     : isRedesignPreviewPath
       ? requestedLocale

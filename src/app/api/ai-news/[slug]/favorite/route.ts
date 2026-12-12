@@ -9,20 +9,24 @@ export async function POST(_request: Request, { params }: { params: Promise<{ sl
 
   const { slug } = await params;
   const slugMatch = await resolvePublicNewsArticleSlug(slug);
-  const article = slugMatch
-    ? await prisma.newsArticle.findFirst({ where: { id: slugMatch.id, status: "published" }, select: { id: true } })
-    : null;
-  if (!article) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
+  if (!slugMatch) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
 
-  const existing = await prisma.newsArticleFavorite.findUnique({
-    where: { articleId_userId: { articleId: article.id, userId: user.id } }
+  const result = await prisma.$transaction(async (tx) => {
+    const rows = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM news_articles WHERE id = ${slugMatch.id} AND status = 'published' FOR UPDATE`;
+    if (!rows.length) return null;
+
+    const { count } = await tx.newsArticleFavorite.createMany({
+      data: [{ articleId: slugMatch.id, userId: user.id }],
+      skipDuplicates: true,
+    });
+    if (!count) return { ok: true, already: true };
+
+    await tx.$executeRaw`
+      UPDATE news_articles SET favorite_count = favorite_count + 1 WHERE id = ${slugMatch.id}`;
+    return { ok: true };
   });
-  if (existing) return NextResponse.json({ ok: true, already: true });
 
-  await prisma.$transaction([
-    prisma.newsArticleFavorite.create({ data: { articleId: article.id, userId: user.id } }),
-    prisma.newsArticle.update({ where: { id: article.id }, data: { favoriteCount: { increment: 1 } } })
-  ]);
-
-  return NextResponse.json({ ok: true });
+  if (!result) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
+  return NextResponse.json(result);
 }

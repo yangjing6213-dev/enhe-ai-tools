@@ -87,10 +87,11 @@ describe("ENHE typography source contract", () => {
     expect(css).toContain("--font-heading-en: 'MiSans'");
   });
 
-  it("does not preload unused Montserrat 800 and 900 font files in the shared document head", () => {
+  it("does not globally preload unused faces or the large OPPO font", () => {
     const rootLayout = readFileSync(rootLayoutPath, "utf8");
 
     expect(rootLayout).not.toContain("montserrat-latin-800-normal.woff2");
     expect(rootLayout).not.toContain("montserrat-latin-900-normal.woff2");
+    expect(rootLayout).not.toContain("oppo-sans-4.0-4f58dbaeaea7.ttf");
   });
 });

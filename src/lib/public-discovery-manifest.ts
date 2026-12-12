@@ -58,8 +58,8 @@ export const publicDiscoveryRoutes: readonly PublicDiscoveryRoute[] = [
   { path: "/en/ai-workflows", lastModified: "2026-10-22T00:00:00.000Z", llmsLabel: "AI workflow projects (English)" },
   { path: "/comfyui-workflows", llmsLabel: "ComfyUI AI workflows" },
   { path: "/en/comfyui-workflows", llmsLabel: "ComfyUI AI workflows (English)" },
-  { path: "/projects-resources", llmsLabel: "Projects & Resources" },
-  { path: "/en/projects-resources", llmsLabel: "Projects & Resources (English)" },
+  { path: "/projects-resources", indexable: false },
+  { path: "/en/projects-resources", indexable: false },
   {
     path: "/online-tools/seo-geo-audit",
     lastModified: "2026-07-26T00:00:00.000Z",

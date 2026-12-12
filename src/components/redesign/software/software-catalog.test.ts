@@ -106,6 +106,17 @@ describe("AI tools candidate catalog", () => {
     expect(card).not.toContain("product.description");
   });
 
+  it("gives only the leading model cover high load priority", () => {
+    const catalog = readCandidate("components/redesign/software/EnheRedesignSoftwareCatalog.tsx");
+    const card = readCandidate("components/redesign/software/EnheRedesignSoftwareCard.tsx");
+
+    expect(catalog).toContain("prioritizeFirstImage={isModelCatalog}");
+    expect(catalog).toContain("prioritizeImage={isModelCatalog && listing.featuredProducts.length === 0 && index === 0}");
+    expect(catalog).toContain("prioritizeImage={prioritizeFirstImage && index === 0}");
+    expect(card).toContain('loading={prioritizeImage ? "eager" : undefined}');
+    expect(card).toContain('fetchPriority={prioritizeImage ? "high" : undefined}');
+  });
+
   it("defines all seven categories with the documented keyboard traversal and shared visibility event", () => {
     const selector = readCandidate(
       "components/redesign/software/EnheRedesignSoftwareCategorySelector.tsx",

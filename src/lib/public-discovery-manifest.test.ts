@@ -78,10 +78,13 @@ describe("public discovery manifest", () => {
     expect(renderedSignals).not.toMatch(/build-your-own-x|ai-topics|product-demos/);
   });
 
-  it("describes the ComfyUI workflow catalog and the empty project directory", () => {
+  it("recommends the ComfyUI workflow catalog and omits the empty project directories", () => {
     expect(publicDiscoveryRoutes.find((route) => route.path === "/comfyui-workflows")?.llmsLabel).toBeTruthy();
     expect(publicDiscoveryRoutes.find((route) => route.path === "/en/comfyui-workflows")?.llmsLabel).toBeTruthy();
-    expect(publicDiscoveryRoutes.find((route) => route.path === "/projects-resources")?.llmsLabel).toBeTruthy();
+    for (const path of ["/projects-resources", "/en/projects-resources"]) {
+      expect(publicDiscoveryRoutes.find((route) => route.path === path)?.indexable).toBe(false);
+    }
+    expect(renderLlmsImportantPages()).not.toContain("/projects-resources");
     expect(renderLlmsImportantPages()).toContain("https://www.enhe-tech.com.cn/comfyui-workflows");
     expect(renderLlmsImportantPages()).toContain("https://www.enhe-tech.com.cn/en/comfyui-workflows");
   });

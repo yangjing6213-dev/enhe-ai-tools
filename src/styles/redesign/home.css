@@ -25,6 +25,10 @@
   text-align: center;
 }
 
+.redesign-home .redesign-home-mobile-artwork {
+  display: none;
+}
+
 .redesign-home .redesign-home-mobile-label {
   display: none;
   align-items: center;

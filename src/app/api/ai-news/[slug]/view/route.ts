@@ -7,9 +7,10 @@ export async function POST(_request: Request, { params }: { params: Promise<{ sl
   const slugMatch = await resolvePublicNewsArticleSlug(slug);
   if (!slugMatch) return NextResponse.json({ ok: false }, { status: 404 });
 
-  await prisma.newsArticle.updateMany({
-    where: { id: slugMatch.id, status: "published" },
-    data: { viewCount: { increment: 1 } }
-  });
+  // A view changes only the counter: updated_at is also the public editorial date.
+  const updatedCount = await prisma.$executeRaw`
+    UPDATE news_articles SET view_count = view_count + 1
+    WHERE id = ${slugMatch.id} AND status = 'published'`;
+  if (!updatedCount) return NextResponse.json({ ok: false }, { status: 404 });
   return NextResponse.json({ ok: true });
 }
