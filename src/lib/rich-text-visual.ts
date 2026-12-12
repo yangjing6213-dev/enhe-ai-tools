@@ -36,7 +36,7 @@ export function richTextToEditableHtml(content: string, options: VisualOptions =
     if (block.type === "paragraph") return `<p>${text(block.text)}</p>`;
     if (block.type === "heading") return `<h${block.level}>${text(block.text)}</h${block.level}>`;
     if (block.type === "quote") return `<blockquote>${text(block.text)}</blockquote>`;
-    if (block.type === "code") return `<pre><code>${escape(block.text)}</code></pre>`;
+    if (block.type === "code") return `<pre${block.info ? ` data-code-info="${escape(block.info)}"` : ""}><code>${escape(block.text)}</code></pre>`;
     if (block.type === "media") return `<p>${attachment(block.id)}</p>`;
     if (block.type === "table") return `<table><tbody>${block.rows.map((row, index) => `<tr>${row.map(cell => `<${index ? "td" : "th"}>${text(cell)}</${index ? "td" : "th"}>`).join("")}</tr>`).join("")}</tbody></table>`;
     const src = escape(options.resolveMediaSrc?.(block.src) ?? block.src);
@@ -69,8 +69,37 @@ function formatRun({ text, marks }: Run) {
   return result;
 }
 
+function isEditableBlock(node: ChildNode) {
+  return node.nodeType === 1 && /^(?:P|DIV|H[1-6]|BLOCKQUOTE|PRE|TABLE|FIGURE|UL|OL)$/u.test((node as HTMLElement).tagName);
+}
+
+export function readEditableCodeText(root: ParentNode): string {
+  const lines: string[] = [];
+  let inline = "";
+
+  for (const node of root.childNodes) {
+    if (node.nodeType === 3) {
+      inline += node.nodeValue ?? "";
+    } else if (node.nodeType === 1) {
+      const element = node as HTMLElement;
+      if (isEditableBlock(node)) {
+        if (inline) lines.push(inline);
+        inline = "";
+        lines.push(readEditableCodeText(element));
+      } else if (element.tagName === "BR") {
+        // A final BR is the browser's extra caret stop on an empty line.
+        if (node.nextSibling) inline += "\n";
+      } else {
+        inline += readEditableCodeText(element);
+      }
+    }
+  }
+
+  if (inline) lines.push(inline);
+  return lines.join("\n").replace(/\u00a0/gu, " ");
+}
+
 export function editableHtmlToRichText(root: HTMLElement, options: Pick<VisualOptions, "headingStyle"> = {}): string {
-  const isBlock = (node: ChildNode) => node.nodeType === 1 && /^(?:P|DIV|H[1-6]|BLOCKQUOTE|PRE|TABLE|FIGURE|UL|OL)$/u.test((node as HTMLElement).tagName);
   const urlMedia = (element: HTMLElement) => {
     const label = (element.dataset.richUrlLabel ?? "").replace(/[\r\n[\]]/gu, " ");
     return `!${element.dataset.richUrlKind === "video" ? "video" : ""}[${label}](${element.dataset.richUrlSource})`;
@@ -114,8 +143,8 @@ export function editableHtmlToRichText(root: HTMLElement, options: Pick<VisualOp
     const tag = element.tagName.toLowerCase();
     if (element.dataset.richUrlSource) return urlMedia(element);
     if (element.childNodes.length === 1 && element.firstChild?.nodeName === "BR") return "";
-    if ((tag === "p" || tag === "div") && Array.from(element.childNodes).some(isBlock)) return serialize(element.childNodes);
-    if (tag === "pre") return `\`\`\`\n${(element.innerText ?? element.textContent ?? "").replace(/\u00a0/gu, " ").replace(/\n$/u, "")}\n\`\`\``;
+    if ((tag === "p" || tag === "div") && Array.from(element.childNodes).some(isEditableBlock)) return serialize(element.childNodes);
+    if (tag === "pre") return `\`\`\`${element.dataset.codeInfo ?? ""}\n${readEditableCodeText(element)}\n\`\`\``;
     if (tag === "table") {
       const rows = Array.from(element.querySelectorAll("tr")).map(row => Array.from(row.querySelectorAll("th,td")).map(cell => inline(cell.childNodes).replace(/\n/gu, " ")));
       if (!rows.length) return "";
@@ -133,7 +162,7 @@ export function editableHtmlToRichText(root: HTMLElement, options: Pick<VisualOp
     let pending: ChildNode[] = [];
     const flush = () => { if (pending.length) { blocks.push(inline(pending)); pending = []; } };
     for (const node of nodes) {
-      if (isBlock(node)) {
+      if (isEditableBlock(node)) {
         flush();
         const element = node as HTMLElement;
         if (element.tagName === "UL" || element.tagName === "OL") {

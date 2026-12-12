@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { richTextToEditableHtml } from "./rich-text-visual";
-import { parseRichTextInline } from "./rich-text-document";
+import { parseRichTextBlocks, parseRichTextInline } from "./rich-text-document";
 
 describe("visual rich text compatibility", () => {
   it("shows combined legacy formatting as styled content instead of raw markers", () => {
@@ -56,5 +56,23 @@ describe("visual rich text compatibility", () => {
 
   it("keeps the original local media URL in the saved source attribute", () => {
     expect(richTextToEditableHtml("![Picture](/uploads/picture.webp)")).toContain('data-rich-url-source="/uploads/picture.webp"');
+  });
+});
+
+describe("code block spacing", () => {
+  it("restores paragraph spacing in a historical prompt shown in the editor and on the published page", () => {
+    const stored = "**提示词模板：**\n\n```\n第一段，保留内容。\n\n\n\n\n第二段，保留内容。\n\n\n\n负面提示词：\n```";
+    const expected = "第一段，保留内容。\n\n第二段，保留内容。\n\n负面提示词：";
+    expect(parseRichTextBlocks(stored, false).at(-1)).toEqual({ type: "code", text: expected });
+    expect(richTextToEditableHtml(stored)).toContain("<pre><code>" + expected + "</code></pre>");
+  });
+
+  it("does not change deliberate whitespace in code or a fenced block with a language", () => {
+    const program = "def example():\n\n\n\n    return 'keep tabs and spaces'  \n\n";
+    const withHeading = "**提示词模板：**\n\n```\n" + program + "\n```";
+    expect(parseRichTextBlocks(withHeading, false).at(-1)).toEqual({ type: "code", text: program });
+    const fencedText = "第一段，保留内容。\n\n\n\n第二段，保留内容。";
+    expect(richTextToEditableHtml("提示词模板：\n\n```text\n" + fencedText + "\n```")).toContain('<pre data-code-info="text"><code>' + fencedText + "</code></pre>");
+    expect(richTextToEditableHtml("```\n" + fencedText + "\n```")).toContain("<pre><code>" + fencedText + "</code></pre>");
   });
 });

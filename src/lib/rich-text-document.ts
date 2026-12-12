@@ -47,7 +47,7 @@ export type RichTextBlock =
   | { type: "paragraph"; text: string }
   | { type: "heading"; level: 2 | 3; text: string }
   | { type: "quote"; text: string }
-  | { type: "code"; text: string }
+  | { type: "code"; text: string; info?: string }
   | { type: "table"; rows: string[][] }
   | { type: "media"; id: string }
   | { type: "url-media"; kind: "image" | "video"; src: string; originalSrc: string; label: string };
@@ -79,6 +79,16 @@ export function parseRichTextBlocks(content: string, allowUrlMedia: boolean, hea
   const paragraph: string[] = [];
   const code: string[] = [];
   let inCode = false;
+  let codeInfo = "";
+  let legacyPromptFence = false;
+  const flushCode = () => {
+    let text = code.join("\n");
+    // Repair the extra paragraph breaks stored by older visual editors in prompt templates.
+    const isPromptProse = legacyPromptFence && code.every(line => !line || /^\S.*[。！？；，：]/u.test(line));
+    if (isPromptProse) text = text.replace(/(?<=\S)\n{4,5}(?=\S)/gu, "\n\n");
+    blocks.push({ type: "code", text, ...(codeInfo ? { info: codeInfo } : {}) });
+    code.length = 0;
+  };
   const flushParagraph = () => {
     const text = paragraph.join("\n").trim();
     if (text) blocks.push({ type: "paragraph", text });
@@ -90,11 +100,14 @@ export function parseRichTextBlocks(content: string, allowUrlMedia: boolean, hea
     const line = lines[index];
     if (/^```/.test(line.trim())) {
       if (inCode) {
-        blocks.push({ type: "code", text: code.join("\n") });
-        code.length = 0;
+        flushCode();
         inCode = false;
       } else {
         flushParagraph();
+        codeInfo = line.trim().slice(3).trim();
+        const previous = blocks.at(-1);
+        const heading = previous?.type === "heading" || previous?.type === "paragraph" ? previous.text.split("\n").at(-1) : "";
+        legacyPromptFence = !codeInfo && /^(?:提示词模板|提示词)[：:]?$/u.test(heading?.replace(/\*\*/gu, "").trim() ?? "");
         inCode = true;
       }
       continue;
@@ -131,7 +144,7 @@ export function parseRichTextBlocks(content: string, allowUrlMedia: boolean, hea
     else if (quote) { flushParagraph(); blocks.push({ type: "quote", text: quote[1] }); }
     else paragraph.push(line);
   }
-  if (inCode) blocks.push({ type: "code", text: code.join("\n") });
+  if (inCode) flushCode();
   flushParagraph();
   return blocks;
 }

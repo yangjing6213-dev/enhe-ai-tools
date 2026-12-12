@@ -331,3 +331,55 @@ test("partial selections retain their surrounding text when inserting inline cod
   await expect(preview.locator("pre code")).toHaveCSS("-webkit-text-fill-color", "rgb(255, 255, 255)");
   await expect(preview.locator("p").last()).toHaveText("后文");
 });
+
+test("formatting paragraphs as code keeps one intentional blank line through publication", async ({ page }) => {
+  await page.goto("/admin/software/local-visual-tool", { waitUntil: "networkidle" });
+  const surface = page.locator(".rich-text-editor__surface");
+  const field = page.locator('textarea[name="content"]');
+  const source = "第一段提示词。\n\n第二段提示词。\n第三行。";
+  await field.evaluate((node, value) => {
+    (node as HTMLTextAreaElement).value = value;
+    node.dispatchEvent(new Event("input", { bubbles: true }));
+  }, source);
+  await surface.selectText();
+  await page.getByRole("button", { name: "代码块", exact: true }).click();
+  const saved = "```\n" + source + "\n```";
+  await expect(field).toHaveValue(saved);
+  expect(await surface.locator("pre code").textContent()).toBe(source);
+  expect(await field.evaluate(node => new FormData((node as HTMLTextAreaElement).form!).get("content"))).toBe(saved);
+
+  const script = `import React from 'react'; import {renderToStaticMarkup} from 'react-dom/server'; import {RichTextContent} from './src/components/rich-text-content.tsx'; globalThis.React=React; process.stdout.write(renderToStaticMarkup(React.createElement(RichTextContent,{content:${JSON.stringify(saved)}})));`;
+  const markup = execFileSync(process.execPath, ["--import", "tsx", "--input-type=module", "-e", script], { encoding: "utf8" });
+  await page.evaluate(html => {
+    const preview = document.createElement("section");
+    preview.id = "saved-code-block-preview";
+    preview.innerHTML = html;
+    document.body.append(preview);
+  }, markup);
+  expect(await page.locator("#saved-code-block-preview pre code").textContent()).toBe(source);
+});
+
+test("pasting in a forum code block preserves literal text and line breaks", async ({ page }) => {
+  await page.goto("/admin/forum/local-visual-forum-post/edit", { waitUntil: "networkidle" });
+  const surface = page.locator(".rich-text-editor__surface");
+  const field = page.locator('textarea[name="content"]');
+  const pasted = "\tconst html = '<tag>';\n\n\n  **literal**  ";
+  await surface.fill("Example:");
+  await surface.selectText();
+  await page.getByRole("button", { name: "代码块", exact: true }).click();
+  await surface.evaluate((node, value) => {
+    (node as HTMLElement).focus();
+    const code = node.querySelector("pre code")!;
+    const range = document.createRange();
+    range.selectNodeContents(code);
+    range.collapse(false);
+    window.getSelection()!.removeAllRanges();
+    window.getSelection()!.addRange(range);
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text/plain", "\n" + value);
+    node.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData }));
+  }, pasted);
+  await expect(field).toHaveValue("```\nExample:\n" + pasted + "\n```");
+  await expect(surface.locator("pre")).toHaveCount(1);
+  await expect(surface.locator("pre strong")).toHaveCount(0);
+});

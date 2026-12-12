@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
 import { normalizeMediaSrc } from "@/lib/media";
-import { editableHtmlToRichText, richTextToEditableHtml } from "@/lib/rich-text-visual";
+import { editableHtmlToRichText, readEditableCodeText, richTextToEditableHtml } from "@/lib/rich-text-visual";
 
 type EditorAttachment = { id: string; kind: string; originalName: string };
 type InsertedMedia = { id: string; kind: string; name: string };
@@ -177,6 +177,21 @@ export function RichTextEditor({ name, locale, id, ariaLabel, defaultValue, valu
     insertHtml(withEditableMediaTail(richTextToEditableHtml(text, optionsRef.current)), range);
   }
 
+  function insertPastedText(text: string) {
+    if (!text) return;
+    rememberSelection();
+    const selection = restoreSelection();
+    if (!selection) return;
+    const ancestor = selection.getRangeAt(0).commonAncestorContainer;
+    const element = ancestor.nodeType === 1 ? ancestor as HTMLElement : ancestor.parentElement;
+    if (element?.closest("pre")) {
+      document.execCommand("insertText", false, text.replace(/\r\n?/gu, "\n"));
+      publishValue();
+    } else {
+      insertRichText(text);
+    }
+  }
+
   function applyCommand(command: string, argument?: string) {
     if (!restoreSelection()) return;
     document.execCommand("styleWithCSS", false, "true");
@@ -196,11 +211,12 @@ export function RichTextEditor({ name, locale, id, ariaLabel, defaultValue, valu
     const selection = restoreSelection();
     if (!selection) return;
     const code = document.createElement("code");
-    code.textContent = selection.toString() || (english ? "code" : "代码");
+    const range = selection.getRangeAt(0);
+    const text = block ? readEditableCodeText(range.cloneContents()) : selection.toString();
+    code.textContent = text || (english ? "code" : "代码");
     if (block) {
       const surface = surfaceRef.current;
       if (!surface) return;
-      const range = selection.getRangeAt(0);
       const beforeRange = document.createRange();
       beforeRange.selectNodeContents(surface);
       beforeRange.setEnd(range.startContainer, range.startOffset);
@@ -381,9 +397,9 @@ export function RichTextEditor({ name, locale, id, ariaLabel, defaultValue, valu
         onMouseUp={rememberSelection}
         onFocus={rememberSelection}
         onClick={(event) => { if ((event.target as HTMLElement).closest("a")) event.preventDefault(); }}
-        onPaste={(event) => { event.preventDefault(); insertRichText(event.clipboardData.getData("text/plain")); }}
+        onPaste={(event) => { event.preventDefault(); insertPastedText(event.clipboardData.getData("text/plain")); }}
         onDragOver={(event) => event.preventDefault()}
-        onDrop={(event) => { event.preventDefault(); const text = event.dataTransfer.getData("text/plain"); if (text) insertRichText(text); }}
+        onDrop={(event) => { event.preventDefault(); insertPastedText(event.dataTransfer.getData("text/plain")); }}
       />
       <div className="rich-text-editor__toolbar flex flex-wrap items-center gap-2" role="toolbar" aria-label={english ? "Text formatting" : "文字格式工具"}>
         <button type="button" className={actionButtonClass} aria-pressed={boldActive} onMouseDown={keepSelection} onClick={() => applyCommand("bold")}>{english ? "Bold" : "加粗"}</button>
