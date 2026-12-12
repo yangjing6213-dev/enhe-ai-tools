@@ -83,7 +83,7 @@ function isProseLine(line: string) {
   return /^[A-Za-z].*[.!?]$/u.test(sentence.trimEnd()) && (sentence.match(/\b[A-Za-z]{2,}\b/gu)?.length ?? 0) >= 7;
 }
 
-function restoreLegacyCodeSpacing(lines: string[], afterPromptHeading: boolean) {
+function restoreLegacyCodeSpacing(lines: string[], heading: string) {
   const text = lines.join("\n");
   const longGap = /(?<=\S)([ \t]*)\n(?:[ \t]*\n){3,}(?=[ \t]*\S)/gu;
   const gaps = [...text.matchAll(longGap)];
@@ -94,14 +94,15 @@ function restoreLegacyCodeSpacing(lines: string[], afterPromptHeading: boolean) 
   const startsWithProse = isProseLine(firstLine);
   const proseCount = visibleLines.filter(isProseLine).length;
   const isProse = startsWithProse && proseCount >= 2 && proseCount * 2 >= visibleLines.length;
-  const isKnownPrompt = afterPromptHeading && visibleLines.every(line => /^\S.*[。！？；，：]/u.test(line));
+  const isKnownPrompt = /^(?:提示词模板|提示词)[：:]?$/u.test(heading) && visibleLines.every(line => /^\S.*[。！？；，：]/u.test(line));
   if (isKnownPrompt || isProse) return text.replace(longGap, "$1\n\n");
 
   // Historical prompt templates and Windows launchers show repeated saves with exactly five line breaks.
   const startsWithTitle = /^《[^》]+》$/u.test(firstLine.trimEnd());
   const isBatchLauncher = /^@echo off\s*$/iu.test(firstLine);
   const repeatedGaps = gaps.filter(gap => gap[0].split("\n").length === 6).length;
-  if (repeatedGaps >= (isBatchLauncher ? 10 : 4) && (startsWithProse || startsWithTitle || isBatchLauncher)) {
+  const isPromptTemplate = /提示词|\bprompts?\b/iu.test(heading) && proseCount >= 4 && repeatedGaps * 2 >= visibleLines.length;
+  if (repeatedGaps >= (isBatchLauncher ? 10 : 4) && (startsWithProse || startsWithTitle || isBatchLauncher || isPromptTemplate)) {
     return text.replace(longGap, (gap, trailingSpaces: string) => gap.split("\n").length === 6 ? trailingSpaces + "\n\n" : gap);
   }
   return text;
@@ -113,9 +114,9 @@ export function parseRichTextBlocks(content: string, allowUrlMedia: boolean, hea
   const code: string[] = [];
   let inCode = false;
   let codeInfo = "";
-  let legacyPromptFence = false;
+  let previousCodeHeading = "";
   const flushCode = () => {
-    const text = codeInfo ? code.join("\n") : restoreLegacyCodeSpacing(code, legacyPromptFence);
+    const text = codeInfo ? code.join("\n") : restoreLegacyCodeSpacing(code, previousCodeHeading);
     blocks.push({ type: "code", text, ...(codeInfo ? { info: codeInfo } : {}) });
     code.length = 0;
   };
@@ -137,7 +138,7 @@ export function parseRichTextBlocks(content: string, allowUrlMedia: boolean, hea
         codeInfo = line.trim().slice(3).trim();
         const previous = blocks.at(-1);
         const heading = previous?.type === "heading" || previous?.type === "paragraph" ? previous.text.split("\n").at(-1) : "";
-        legacyPromptFence = !codeInfo && /^(?:提示词模板|提示词)[：:]?$/u.test(heading?.replace(/\*\*/gu, "").trim() ?? "");
+        previousCodeHeading = heading?.replace(/\*\*/gu, "").trim() ?? "";
         inCode = true;
       }
       continue;

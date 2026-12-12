@@ -77,6 +77,17 @@ describe("code block spacing", () => {
     expect(richTextToEditableHtml(stored)).toContain("<pre><code>@echo off\n\nsetlocal");
   });
 
+  it("compacts repeated editor gaps in prompt templates that start with a short title", () => {
+    const lines = [
+      "Storyboard outline", "Scene 1", "Keep the lighting consistent throughout the entire opening sequence.",
+      "Scene 2", "Explain how the subjects should move through the frame.",
+      "Scene 3", "Include a single clear instruction for every new shot.",
+      "Scene 4", "Use one reference image to keep the character consistent.",
+    ];
+    const stored = "完整提示词（英文）\n\n```\n" + lines.join("\n".repeat(5)) + "\n```";
+    expect(parseRichTextBlocks(stored, false).at(-1)).toEqual({ type: "code", text: lines.join("\n\n") });
+  });
+
   it("keeps deliberately spaced groups in unlabelled program code", () => {
     const program = Array.from({ length: 11 }, (_, index) => "def example_" + index + "():\n    pass").join("\n".repeat(5));
     const stored = "```\n" + program + "\n```";
