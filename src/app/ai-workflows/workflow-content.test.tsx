@@ -32,6 +32,14 @@ describe("workflow structured description", () => {
     expect(html).toContain("&lt;script&gt;");
   });
 
+  it("keeps template headings inside code blocks separate from workflow sections", () => {
+    const content = ["## Project overview", "```md", "## Installation", "", "Keep this template text.", "```", "", "## How to use", "Run the workflow."].join("\n");
+    const html = renderToStaticMarkup(<AiWorkflowContent content={content} />);
+    expect(html).toContain("<pre><code>## Installation\n\nKeep this template text.</code></pre>");
+    expect(html).toContain(">How to use</h3>");
+    expect(html.match(/<h3\b/g)).toHaveLength(2);
+  });
+
   it("keeps an existing unstructured workflow description readable", () => {
     const html = renderToStaticMarkup(<AiWorkflowContent content="原有项目介绍。\n使用前请查看原仓库。" />);
     expect(html).toContain("原有项目介绍。");

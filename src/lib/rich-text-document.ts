@@ -74,6 +74,39 @@ function parseUrlMedia(line: string): Extract<RichTextBlock, { type: "url-media"
   return media ? { type: "url-media", ...media } : null;
 }
 
+function isProseLine(line: string) {
+  if (/^\s|[{}<>=\x60]/u.test(line)) return false;
+  const sentence = line.replace(/^(?:\d+(?:[–-]\d+)?秒[：:]|(?:\d+[.)、]|[-*])\s*)\s*/u, "");
+  if (/^\p{Script=Han}/u.test(sentence)) {
+    return (sentence.match(/\p{Script=Han}/gu)?.length ?? 0) >= 12 && /[。！？；，]/u.test(sentence);
+  }
+  return /^[A-Za-z].*[.!?]$/u.test(sentence.trimEnd()) && (sentence.match(/\b[A-Za-z]{2,}\b/gu)?.length ?? 0) >= 7;
+}
+
+function restoreLegacyCodeSpacing(lines: string[], afterPromptHeading: boolean) {
+  const text = lines.join("\n");
+  const longGap = /(?<=\S)([ \t]*)\n(?:[ \t]*\n){3,}(?=[ \t]*\S)/gu;
+  const gaps = [...text.matchAll(longGap)];
+  if (!gaps.length) return text;
+
+  const visibleLines = lines.filter(line => line.trim());
+  const firstLine = visibleLines[0] ?? "";
+  const startsWithProse = isProseLine(firstLine);
+  const proseCount = visibleLines.filter(isProseLine).length;
+  const isProse = startsWithProse && proseCount >= 2 && proseCount * 2 >= visibleLines.length;
+  const isKnownPrompt = afterPromptHeading && visibleLines.every(line => /^\S.*[。！？；，：]/u.test(line));
+  if (isKnownPrompt || isProse) return text.replace(longGap, "$1\n\n");
+
+  // Historical prompt templates and Windows launchers show repeated saves with exactly five line breaks.
+  const startsWithTitle = /^《[^》]+》$/u.test(firstLine.trimEnd());
+  const isBatchLauncher = /^@echo off\s*$/iu.test(firstLine);
+  const repeatedGaps = gaps.filter(gap => gap[0].split("\n").length === 6).length;
+  if (repeatedGaps >= (isBatchLauncher ? 10 : 4) && (startsWithProse || startsWithTitle || isBatchLauncher)) {
+    return text.replace(longGap, (gap, trailingSpaces: string) => gap.split("\n").length === 6 ? trailingSpaces + "\n\n" : gap);
+  }
+  return text;
+}
+
 export function parseRichTextBlocks(content: string, allowUrlMedia: boolean, headingStyle: "forum" | "news" = "forum"): RichTextBlock[] {
   const blocks: RichTextBlock[] = [];
   const paragraph: string[] = [];
@@ -82,10 +115,7 @@ export function parseRichTextBlocks(content: string, allowUrlMedia: boolean, hea
   let codeInfo = "";
   let legacyPromptFence = false;
   const flushCode = () => {
-    let text = code.join("\n");
-    // Repair the extra paragraph breaks stored by older visual editors in prompt templates.
-    const isPromptProse = legacyPromptFence && code.every(line => !line || /^\S.*[。！？；，：]/u.test(line));
-    if (isPromptProse) text = text.replace(/(?<=\S)\n{4,5}(?=\S)/gu, "\n\n");
+    const text = codeInfo ? code.join("\n") : restoreLegacyCodeSpacing(code, legacyPromptFence);
     blocks.push({ type: "code", text, ...(codeInfo ? { info: codeInfo } : {}) });
     code.length = 0;
   };

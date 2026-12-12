@@ -9,12 +9,18 @@ export function AiWorkflowContent({ content, toolId }: { content: string; toolId
   const sections: { heading?: string; body: string }[] = [];
   let heading: string | undefined;
   let start = 0;
+  let inCode = false;
 
-  for (const match of content.matchAll(/^## ([^\r\n]+)\r?$/gm)) {
-    if (!sectionHeadings.has(match[1]!)) continue;
+  for (const match of content.matchAll(/^[^\S\r\n]*```[^\r\n]*|^## ([^\r\n]+)\r?$/gm)) {
+    const sectionHeading = match[1];
+    if (sectionHeading === undefined) {
+      inCode = !inCode;
+      continue;
+    }
+    if (inCode || !sectionHeadings.has(sectionHeading)) continue;
     const body = content.slice(start, match.index).trim();
     if (heading || body) sections.push({ heading, body });
-    heading = match[1];
+    heading = sectionHeading;
     start = match.index + match[0].length;
   }
   const body = content.slice(start).trim();

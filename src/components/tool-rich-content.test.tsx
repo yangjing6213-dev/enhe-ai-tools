@@ -6,6 +6,12 @@ import { ToolRichContent } from "./tool-rich-content";
 Object.assign(globalThis, { React });
 
 describe("product detailed introduction rich content", () => {
+  it("restores a long blank gap containing spaces in an English product example", () => {
+    const lines = ["1. Write a brief overview of the problem and explain why it matters.", "2. Outline two ways to address it using only the available sources."];
+    const content = ["Example", "```", lines.join("\n \n\t\n\n\n\n"), "```"].join("\r\n");
+    const html = renderToStaticMarkup(<ToolRichContent content={content} />);
+    expect(html).toContain("<pre><code>" + lines.join("\n\n") + "</code></pre>");
+  });
   it("routes private COS images and videos through the current published product context", () => {
     const image = "https://bucket.cos.region.myqcloud.com/files/product.webp";
     const video = "https://bucket.cos.region.myqcloud.com/files/demo.mp4";

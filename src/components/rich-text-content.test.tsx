@@ -6,6 +6,12 @@ import { RichTextContent } from "./rich-text-content";
 Object.assign(globalThis, { React });
 
 describe("RichTextContent", () => {
+  it("restores historical topic paragraphs with several excess gaps and no prompt heading", () => {
+    const lines = ["请根据参考画面构思一个安静的海边小镇，保持同样的光线。", "镜头逐渐移到房屋外侧，记录海浪轻轻拍打礁石的声音。", "最后留出几秒展示天空与海面交接的颜色，画面保持稳定。"];
+    const content = ["画面参考", "```", lines.join("\n\n\n\n\n"), "```"].join("\n");
+    const html = renderToStaticMarkup(<RichTextContent content={content} />);
+    expect(html).toContain("<pre><code>" + lines.join("\n\n") + "</code></pre>");
+  });
   it("applies combined formatting recursively in saved content", () => {
     const html = renderToStaticMarkup(<RichTextContent content="[[size=24]][[bg=#dbeafe]]**[ENHE](https://example.test/docs)**[[/bg]][[/size]]" />);
     expect(html).toContain('font-size:24px');

@@ -239,8 +239,13 @@ function extractImplicitLocalizedBlocks(value: string | null | undefined) {
   const lines = source.split("\n");
   if (lines.length < 2) return null;
 
+  let inCode = false;
   const englishStart = lines.findIndex((line, index) => {
-    if (index === 0 || hasCjk(line) || countLatinWords(line) < 3) return false;
+    if (line.trim().startsWith("```")) {
+      inCode = !inCode;
+      return false;
+    }
+    if (inCode || index === 0 || hasCjk(line) || countLatinWords(line) < 3) return false;
 
     const chineseSection = lines.slice(0, index).join(" ");
     const englishSection = lines.slice(index).join(" ");

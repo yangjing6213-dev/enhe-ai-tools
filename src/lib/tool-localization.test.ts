@@ -5,6 +5,7 @@ import {
   buildLocalizedToolOfferName,
   buildLocalizedToolSummary,
   buildLocalizedToolTutorialItems,
+  resolveLocalizedInlineCopy,
   resolveLocalizedToolIdentity,
   resolveLocalizedToolTagName,
   shouldIndexEnglishToolPage,
@@ -17,6 +18,15 @@ const copyCleanerContent =
   "\u9002\u5408\u6574\u7406\u6587\u6863\u3001\u94fe\u63a5\u3001\u6807\u9898\u4e0e\u793e\u4ea4\u5a92\u4f53\u5185\u5bb9\uff0c\u8ba9\u9875\u9762\u5185\u5bb9\u66f4\u6574\u6d01\u3002";
 
 describe("tool localization helpers", () => {
+  it("keeps an English example inside the Chinese code block before a separate English description", () => {
+    const block = ["```", "Describe the visible subject and explain why this scene looks natural and realistic.", "```"].join("\n");
+    const zh = "画面生成示例。\n\n" + block;
+    const en = "Create a consistent scene with a realistic subject and soft natural lighting.";
+    const text = zh + "\n\n" + en;
+    const asText = (value?: string | null) => value ?? "";
+    expect(resolveLocalizedInlineCopy(text, "zh", asText)).toBe(zh);
+    expect(resolveLocalizedInlineCopy(text, "en", asText)).toBe(en);
+  });
   it("uses the approved bilingual names for the 14 tools and 6 skill packs", () => {
     const names = [
       ["searchscope-seo-geo", "SearchScope｜网站问题检查与修复建议", "SearchScope | Website Review & Recommendations"],

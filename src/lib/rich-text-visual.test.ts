@@ -67,6 +67,22 @@ describe("code block spacing", () => {
     expect(richTextToEditableHtml(stored)).toContain("<pre><code>" + expected + "</code></pre>");
   });
 
+  it("compacts repeated historical launcher gaps while retaining command indentation", () => {
+    const sections = [
+      "@echo off", "setlocal", "set CONFIG=settings.json", "pushd \"%~dp0\"", "if exist \"%CONFIG%\" (",
+      "  echo Loaded", "  rem Keep indentation and trailing spaces  ", ")", "popd", "endlocal", "exit /b 0",
+    ];
+    const stored = "三步安装\n\n```\n" + sections.join("\n".repeat(5)) + "\n```";
+    expect(parseRichTextBlocks(stored, false).at(-1)).toEqual({ type: "code", text: sections.join("\n\n") });
+    expect(richTextToEditableHtml(stored)).toContain("<pre><code>@echo off\n\nsetlocal");
+  });
+
+  it("keeps deliberately spaced groups in unlabelled program code", () => {
+    const program = Array.from({ length: 11 }, (_, index) => "def example_" + index + "():\n    pass").join("\n".repeat(5));
+    const stored = "```\n" + program + "\n```";
+    expect(parseRichTextBlocks(stored, false).at(-1)).toEqual({ type: "code", text: program });
+  });
+
   it("does not change deliberate whitespace in code or a fenced block with a language", () => {
     const program = "def example():\n\n\n\n    return 'keep tabs and spaces'  \n\n";
     const withHeading = "**提示词模板：**\n\n```\n" + program + "\n```";
