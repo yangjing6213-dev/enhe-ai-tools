@@ -403,8 +403,8 @@ export async function AiNewsDetailPageShell({
               </section>
             ) : null}
 
-            {relatedTools.length && !embeddedSections.relatedTools ? (
-              <section>
+            {relatedTools.length > 0 ? (
+              <section data-ai-news-related-products>
                 <SectionTitle title={t.aiNews.relatedTools} />
                 <div className="ai-news-related-tools-grid grid gap-4">
                   {relatedTools.map((tool) => (

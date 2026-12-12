@@ -683,16 +683,6 @@
   min-width: 0;
 }
 
-.tool-detail-product-layout.has-creator .tool-detail-facts-grid {
-  display: grid;
-  grid-auto-rows: 1fr;
-}
-
-.product-refund-policy-slot {
-  display: none;
-  visibility: hidden;
-}
-
 .tool-detail-purchase-content {
   min-width: 0;
 }
@@ -1044,17 +1034,90 @@
   color: #b42318;
 }
 
-@media (min-width: 1280px) {
-  .product-refund-policy-slot {
-    display: block;
+.tool-detail-mobile-purchase-bar {
+  display: none;
+}
+
+@media (width < 768px) {
+  .enhe-redesign-production:has(.tool-detail-mobile-purchase-bar) {
+    --tool-purchase-bar-height: 64px;
+    padding-bottom: calc(var(--tool-purchase-bar-height) + env(safe-area-inset-bottom, 0px));
   }
 
+  .tool-detail-mobile-purchase-bar {
+    position: fixed;
+    z-index: 30;
+    inset-inline: 0;
+    bottom: 0;
+    display: block;
+    padding: 9px max(16px, env(safe-area-inset-right, 0px))
+      calc(9px + env(safe-area-inset-bottom, 0px))
+      max(16px, env(safe-area-inset-left, 0px));
+    border-top: 1px solid var(--enhe-border);
+    background: var(--enhe-surface);
+    box-shadow: 0 -8px 24px rgba(9, 25, 49, 0.12);
+  }
+
+  .tool-detail-mobile-purchase-inner {
+    display: flex;
+    min-height: 45px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .tool-detail-mobile-purchase-summary {
+    overflow: hidden;
+    color: var(--enhe-text);
+    font-size: 14px;
+    font-weight: 750;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tool-detail-mobile-purchase-action {
+    min-height: 44px;
+    flex: 0 0 auto;
+  }
+
+  .enhe-redesign-production:has(.tool-detail-mobile-purchase-bar) .site-floating-actions {
+    bottom: calc(72px + var(--tool-purchase-bar-height) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .enhe-redesign-production:has(.tool-detail-mobile-purchase-bar) .customer-support-widget {
+    bottom: calc(16px + var(--tool-purchase-bar-height) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .enhe-redesign-production:has(.customer-support-widget[data-support-open="true"])
+    .tool-detail-mobile-purchase-bar,
+  .enhe-redesign-production:has(.redesign-mobile-drawer:not([aria-hidden="true"]))
+    .tool-detail-mobile-purchase-bar {
+    display: none;
+  }
+}
+
+@media (min-width: 1280px) {
   .tool-detail-product-layout.has-creator {
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    grid-template-areas:
+      "facts creator"
+      "purchase purchase";
   }
 
-  .creator-profile-card {
-    align-self: start;
+  .tool-detail-product-layout.has-creator .tool-detail-product-main {
+    display: contents;
+  }
+
+  .tool-detail-product-layout.has-creator .tool-detail-facts-grid {
+    grid-area: facts;
+  }
+
+  .tool-detail-product-layout.has-creator > .creator-profile-card {
+    grid-area: creator;
+  }
+
+  .tool-detail-product-layout.has-creator .tool-detail-purchase-content {
+    grid-area: purchase;
   }
 
   .creator-profile-content {

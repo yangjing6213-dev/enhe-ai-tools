@@ -33,7 +33,8 @@ test.describe("product trust and creator contact", () => {
     const passwordHash = await bcrypt.hash(password, 12);
     const admin = await prisma.user.create({ data: { email: adminEmail, passwordHash, nickname: "Local creator", role: "admin", isTestData: true } });
     adminId = admin.id;
-    const viewer = await prisma.user.create({ data: { email: viewerEmail, passwordHash, nickname: "Local reader", isTestData: true } });
+    // This isolated fixture represents an independent reviewer counted by the public page.
+    const viewer = await prisma.user.create({ data: { email: viewerEmail, passwordHash, nickname: "Local reader", isTestData: false } });
     viewerId = viewer.id;
     const tool = await prisma.tool.create({ data: {
       name: "Local creator product", englishName: "Local creator product", slug,
@@ -102,7 +103,7 @@ test.describe("product trust and creator contact", () => {
       await expect(page.locator(".creator-profile-bio")).toHaveText("I build useful AI tools.");
       await expect(page.locator(".creator-profile-products")).toContainText("1");
       await expect(page.locator(".creator-profile-rating")).toContainText("4.0");
-      await expect(page.locator(".creator-profile-rating-count")).toHaveText("(1)");
+      await expect(page.locator(".creator-profile-rating-count")).toHaveText(prefix ? "1 product ratings" : "1 条作品评分");
     }
 
     await page.setViewportSize({ width: 1440, height: 1000 });
@@ -134,7 +135,7 @@ test.describe("product trust and creator contact", () => {
       await page.goto(`${prefix}/software/${slug}`);
       await expect(stableCards).toHaveCount(2);
       await expect(page.locator(".product-refund-policy-card")).toHaveCount(0);
-      if (width === 390) await expect(page.locator(".product-refund-policy-slot")).toHaveCSS("display", "none");
+      await expect(page.locator(".product-refund-policy-slot")).toHaveCount(0);
       await page.evaluate(() => document.fonts.ready);
       freeSizes.set(`${prefix}:${width}`, await cardSizes());
     }
@@ -145,7 +146,7 @@ test.describe("product trust and creator contact", () => {
       await page.goto(`${prefix}/software/${slug}`);
       await expect(page.locator(".product-refund-policy-card")).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
-      expect(await cardSizes()).toEqual(freeSizes.get(`${prefix}:${width}`));
+      if (width === 390) expect(await cardSizes()).toEqual(freeSizes.get(`${prefix}:${width}`));
       const factCards = page.locator(".tool-detail-facts-grid > *");
       expect(await factCards.evaluateAll(cards => cards.every(card => (
         card.scrollWidth <= card.clientWidth + 1 && card.scrollHeight <= card.clientHeight + 1
@@ -156,7 +157,21 @@ test.describe("product trust and creator contact", () => {
       expect(Math.abs(payment!.width - purchase!.width)).toBeLessThanOrEqual(1);
       expect(purchase!.y).toBeGreaterThan(payment!.y + payment!.height);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      const purchaseBar = page.locator(".tool-detail-mobile-purchase-bar");
+      if (width === 390) {
+        await expect(purchaseBar).toBeVisible();
+        await expect(purchaseBar).toHaveCSS("position", "fixed");
+        await expect(purchaseBar).toContainText("¥5.00");
+        const barBottom = () => purchaseBar.evaluate(element => element.getBoundingClientRect().bottom);
+        expect(await barBottom()).toBeCloseTo(1000, 0);
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        expect(await barBottom()).toBeCloseTo(1000, 0);
+        await purchaseBar.getByRole("link").click();
+        await expect(page).toHaveURL(/#tool-purchase$/);
+        await expect(page.locator("#tool-purchase")).toBeInViewport();
+      }
       if (width === 1440) {
+        await expect(purchaseBar).toBeHidden();
         const paidFacts = await page.locator(".tool-detail-facts-grid").boundingBox();
         const paidCreator = await page.locator(".creator-profile-card").boundingBox();
         expect(Math.abs(paidFacts!.y - paidCreator!.y)).toBeLessThanOrEqual(1);

@@ -690,6 +690,19 @@ export async function ToolDetailPageShell({
         : servicePrice > 0
           ? td.buyDownload.replace("{price}", Number(servicePrice).toFixed(2))
           : freeDownloadButtonLabel;
+  const showMobilePurchaseBar = !accountServiceCheckoutPaused && (
+    shouldShowPurchaseForm || memberOnly || hasDownloadPurchase || isFreeSkillCourse ||
+    (isDownloadProduct && (hasDownloadLink || hasHowToDelivery || Boolean(workflowLinkOnly && workflowRepository)))
+  );
+  const mobilePurchaseAction = memberDownloadBlocked
+    ? forceLocale === "en" ? "View membership access" : "查看会员获取方式"
+    : shouldShowPurchaseForm
+      ? forceLocale === "en" ? "View purchase options" : "查看购买方案"
+      : forceLocale === "en" ? "View access options" : "查看获取方式";
+  const mobilePurchaseSummary = memberOnly ? membershipDownloadLabel
+    : shouldShowPurchaseForm && servicePrice > 0 && localizedPriceSpecs.length <= 1
+      ? `¥${servicePrice.toFixed(2)}`
+      : localizedTool.primaryName;
   const checkoutButtonLabel = forceLocale === "en" ? "Click to purchase" : "点击购买";
   const workflowDetailsTitle = forceLocale === "en" ? "Project details" : "项目详情";
   const introTitle = getToolOverviewHeading(tool.type, forceLocale);
@@ -1062,9 +1075,7 @@ export async function ToolDetailPageShell({
                           </p>
                         </div>
                       ) : null}
-                      {refundPolicyCard ?? (creatorProfile ? (
-                        <div className="product-refund-policy-slot" aria-hidden="true" />
-                      ) : null)}
+                      {refundPolicyCard}
                       {visibleUsageMetric ? (
                         <Info
                           label={td.usageCount}
@@ -1418,6 +1429,23 @@ export async function ToolDetailPageShell({
             </div>
           </div>
         </section>
+
+        {showMobilePurchaseBar ? (
+          <aside className="tool-detail-mobile-purchase-bar" aria-label={forceLocale === "en" ? "Product purchase and access" : "商品购买与获取"}>
+            <div className="tool-detail-mobile-purchase-inner">
+              <span className="tool-detail-mobile-purchase-summary">{mobilePurchaseSummary}</span>
+              <ButtonLink
+                className="tool-detail-mobile-purchase-action"
+                href="#tool-purchase"
+                data-analytics-event={shouldShowPurchaseForm ? "product_purchase_cta_click" : undefined}
+                data-analytics-entity-type="tool"
+                data-analytics-entity-id={tool.id}
+              >
+                {mobilePurchaseAction}
+              </ButtonLink>
+            </div>
+          </aside>
+        ) : null}
 
         <nav className="tool-detail-mobile-toc" aria-label="Product detail sections">
           {detailNavItems.map((item) => (

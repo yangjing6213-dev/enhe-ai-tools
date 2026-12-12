@@ -123,6 +123,27 @@ describe.each(["zh", "en"] as const)("%s product purchase login return", (locale
     expect(elements(access).some((element) => element.props.href === "#tool-purchase")).toBe(true);
   });
 
+  it("links the mobile purchase bar to the existing purchase panel", async () => {
+    mocks.findTool.mockResolvedValue(toolFixture("software"));
+    const page = await ToolDetailPageShell({ slug: "purchase-fixture", forceLocale: locale, expectedType: "software" });
+    const bar = elements(page).find((element) => element.props.className === "tool-detail-mobile-purchase-bar");
+
+    expect(bar).toBeDefined();
+    expect(renderToStaticMarkup(bar)).toContain("¥29.00");
+    expect(elements(bar).some((element) => element.props.href === "#tool-purchase")).toBe(true);
+  });
+
+  it("shows membership access in the mobile bar without a standalone offer", async () => {
+    mocks.findTool.mockResolvedValue({ ...toolFixture("software"), isMemberOnly: true });
+    const page = await ToolDetailPageShell({ slug: "purchase-fixture", forceLocale: locale, expectedType: "software" });
+    const bar = elements(page).find((element) => element.props.className === "tool-detail-mobile-purchase-bar");
+
+    expect(bar).toBeDefined();
+    expect(renderToStaticMarkup(bar)).toContain(locale === "en" ? "Members-only download" : "会员专享下载");
+    expect(renderToStaticMarkup(bar)).not.toContain("¥29.00");
+    expect(elements(bar).some((element) => element.props.href === "#tool-purchase")).toBe(true);
+  });
+
   it.each(products)("returns guests to the same $type purchase panel after login", async ({ type, path, panelId }) => {
     mocks.findTool.mockResolvedValue(toolFixture(type));
     const page = await ToolDetailPageShell({ slug: "purchase-fixture", forceLocale: locale, expectedType: type });
@@ -171,6 +192,7 @@ describe.each(["zh", "en"] as const)("%s product purchase login return", (locale
     const html = renderToStaticMarkup(page);
     expect(html).toContain(locale === "en" ? "New orders are paused" : "暂停接受新订单");
     expect(html).not.toContain('id="service-purchase"');
+    expect(html).not.toContain('class="tool-detail-mobile-purchase-bar"');
     expect(html).not.toContain('"price":"195.00"');
     expect(html).not.toContain("不封号");
   });
