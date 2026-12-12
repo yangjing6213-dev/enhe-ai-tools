@@ -66,9 +66,8 @@ test("public header replaces the search link, opens recommendations, and submits
       }
       const layout = await header.evaluate((el) => {
         const box = (selector: string) => el.querySelector(selector)!.getBoundingClientRect().toJSON();
-        const mobile = window.innerWidth < 768;
         return {
-          logo: box(mobile ? ".redesign-brand-mark--mobile-white" : ".redesign-brand-mark"),
+          logo: box(".redesign-brand-mark"),
           search: box(".redesign-header-search"),
           nav: box(".redesign-desktop-nav"),
           scrollWidth: document.documentElement.scrollWidth,

@@ -266,9 +266,14 @@ test("homepage polish stays readable, responsive, and interactive without extern
 
     const footer = page.locator(".redesign-footer");
     await expect(footer).toHaveCSS("background-color", "rgb(13, 58, 109)");
-    await expect(page.locator(".redesign-brand-mark--dark")).toHaveAttribute("src", /enhe-standard-black-preview\.gif/);
-    await expect(page.locator(".redesign-brand-mark--mobile-white")).toHaveAttribute("src", /enhe-standard-white-plain-1024\.gif/);
-    await expect(footer.locator(".footer-brand-logo")).toHaveAttribute("src", /enhe-white-en-preview\.gif/);
+    const headerLogo = page.locator(".redesign-brand-mark");
+    const footerLogo = footer.locator(".footer-brand-logo");
+    const logoSource = width < 768 ? /enhe-standard-white-plain-1024\.webp$/ : /enhe-standard-black-preview\.gif$/;
+    const footerSource = width < 768 ? /enhe-white-en-preview\.webp$/ : /enhe-white-en-preview\.gif$/;
+    await expect(headerLogo).toHaveAttribute("src", /enhe-standard-black-preview\.gif/);
+    await expect.poll(() => headerLogo.evaluate((image) => (image as HTMLImageElement).currentSrc)).toMatch(logoSource);
+    await footerLogo.scrollIntoViewIfNeeded();
+    await expect.poll(() => footerLogo.evaluate((image) => (image as HTMLImageElement).currentSrc)).toMatch(footerSource);
     const footerAlignment = await footer.evaluate((element) => {
       const heading = element.querySelector<HTMLElement>(".redesign-home-brand-value-inner h2");
       const logo = element.querySelector<HTMLElement>(".footer-brand-logo");

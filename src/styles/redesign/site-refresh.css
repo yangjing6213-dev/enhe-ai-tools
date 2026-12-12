@@ -1200,6 +1200,10 @@ body .redesign-footer nav {
   transform: translateX(-20%);
 }
 
+.redesign-footer .footer-brand > picture {
+  display: contents;
+}
+
 @media (width < 1280px) {
   .redesign-footer .footer-brand-logo {
     transform: none;
