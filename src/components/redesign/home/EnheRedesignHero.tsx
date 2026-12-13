@@ -1,12 +1,16 @@
 import { HOME_COPY } from "@/lib/redesign/home/home-copy";
 import type { RedesignLocale } from "@/components/redesign/types";
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
+import cityTexture from "../../../../public/redesign/home/blue-energy-city.webp";
 import MaskedHeading from "@/components/MaskedHeading";
 import StarBorder from "@/components/StarBorder";
 import { ArrowRight } from "lucide-react";
 
 const mobileHeroMedia = "(max-width: 767px)";
 const mobileHeroSrcSet = "/images/home/mobile-hero-background-540.webp 540w, /images/home/mobile-hero-background-1086.webp 1086w";
+const desktopHeroSrc = typeof cityTexture === "string" ? cityTexture : cityTexture.src;
+// Match MaskedHeading's responsive image exactly so both lines reuse one desktop-only preload.
+const { props: desktopHero } = getImageProps({ src: desktopHeroSrc, alt: "", fill: true, sizes: "100vw" });
 
 export function EnheRedesignHero({ locale }: { locale: RedesignLocale }) {
   const copy = HOME_COPY[locale];
@@ -27,6 +31,7 @@ export function EnheRedesignHero({ locale }: { locale: RedesignLocale }) {
   return (
     <section className="redesign-home redesign-home-hero" data-locale={locale} aria-labelledby={`redesign-home-title-${locale}`}>
       <link rel="preload" as="image" type="image/webp" media={mobileHeroMedia} imageSrcSet={mobileHeroSrcSet} imageSizes="100vw" fetchPriority="high" />
+      <link rel="preload" as="image" media="(min-width: 768px)" href={desktopHero.src} imageSrcSet={desktopHero.srcSet} imageSizes={desktopHero.sizes} fetchPriority="high" />
       <div className="redesign-home-hero-inner">
         <picture className="redesign-home-mobile-artwork">
           <source type="image/webp" media={mobileHeroMedia} srcSet={mobileHeroSrcSet} sizes="100vw" />
@@ -47,7 +52,7 @@ export function EnheRedesignHero({ locale }: { locale: RedesignLocale }) {
               className="redesign-home-animated-line"
               style={{ fontFamily: '"Microsoft YaHei", Arial, sans-serif' }}
               text={line}
-              src="/redesign/home/blue-energy-city.webp"
+              src={desktopHeroSrc}
               initialFallback={false}
               fillScale={1.25}
               parallax={26}
