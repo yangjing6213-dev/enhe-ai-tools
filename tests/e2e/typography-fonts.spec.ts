@@ -28,6 +28,36 @@ async function loadedFont(page: Page, family: string, text: string) {
   }, { family, text });
 }
 
+test("OPPO Sans uses lossless Brotli in production and preserves identity and range requests", async ({ request }) => {
+  const compressed = await request.get(oppoFontPath, { headers: { "Accept-Encoding": "gzip, deflate, br, zstd" } });
+  expect(compressed.status()).toBe(200);
+  expect(compressed.headers()["vary"]).toMatch(/accept-encoding/i);
+  expect(compressed.headers()["vary"]).toMatch(/\brange\b/i);
+  if (process.env.PLAYWRIGHT_USE_PRODUCTION_SERVER === "1") {
+    expect(compressed.headers()["content-encoding"]).toBe("br");
+    expect(Number(compressed.headers()["content-length"])).toBeLessThan(16_335_965);
+  }
+  expect(compressed.headers()["content-type"]).toContain("font/ttf");
+  expect(compressed.headers()["cache-control"]).toContain("immutable");
+  expect(compressed.headers()["access-control-allow-origin"]).toBe("*");
+  expect(createHash("sha256").update(await compressed.body()).digest("hex")).toBe(oppoFontHash);
+
+  for (const encoding of ["identity", "br;q=0, identity"]) {
+    const plain = await request.head(oppoFontPath, { headers: { "Accept-Encoding": encoding } });
+    expect(plain.status()).toBe(200);
+    expect(plain.headers()["vary"]).toMatch(/accept-encoding/i);
+    expect(plain.headers()["content-encoding"]).toBeUndefined();
+    expect(plain.headers()["content-length"]).toBe("22775460");
+  }
+  const range = await request.get(oppoFontPath, {
+    headers: { "Accept-Encoding": "br", Range: "bytes=0-15" },
+  });
+  expect(range.status()).toBe(206);
+  expect(range.headers()["content-encoding"]).toBeUndefined();
+  expect(range.headers()["content-range"]).toBe("bytes 0-15/22775460");
+  expect(await range.body()).toEqual(readFileSync(path.join(process.cwd(), "public", oppoFontPath)).subarray(0, 16));
+});
+
 test("the original OPPO font and full embedding license are served with stable asset integrity", async ({ request }) => {
   test.setTimeout(90_000);
   const response = await request.get(oppoFontPath);
