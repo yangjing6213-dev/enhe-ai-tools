@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the real runner permission step against restrictive Linux COPY modes.
+"""Exercise the real runner COPY and permission steps with restrictive Linux modes.
 
 Requires a local node:24-alpine image and Docker; never pulls or uses the network.
 The small synthetic image contains no application data or production mounts.
@@ -30,11 +30,11 @@ def main():
     parser.add_argument("--dockerfile", type=pathlib.Path,
                         default=ROOT / "deploy/enhe-ai-tools/Dockerfile")
     source = parser.parse_args().dockerfile.read_text(encoding="utf-8")
-    runner = source.split("FROM node:24-alpine AS runner", 1)[1]
-    # Execute the actual final RUN instruction, rather than reimplement its fix.
-    steps = re.findall(r"^RUN (?:[^\n]*\\\n)*[^\n]*", runner, re.MULTILINE)
-    permission_step = steps[-1]
-    assert "app-entrypoint.sh" in permission_step and "chown" in permission_step
+    builder, runner = source.split("FROM node:24-alpine AS runner", 1)
+    # Supply synthetic Next.js output, then run the real staging and runner
+    # instructions. Skip only the build itself and the networked APK install.
+    after_build = builder.split(" npm run build", 1)[1]
+    runner = runner[runner.index("COPY --from=production-deps"):]
     assert re.search(r"^USER node$", runner, re.MULTILINE), "runtime must remain non-root"
     base = "node:24-alpine"
     docker("image", "inspect", base)  # Fail before build when the local base is absent.
@@ -48,7 +48,7 @@ def main():
             ".next/static/chunks/site.js", ".next/server/app/page.js",
             "src/lib/runtime.ts", "scripts/maintenance.mjs",
             "prisma/schema.prisma", "node_modules/example/index.js",
-            "package.json", "package-lock.json", "tsconfig.json", "app-entrypoint.sh",
+            "package.json", "package-lock.json", "tsconfig.json", "app-entrypoint.sh", "server.js",
         ]
         for name in readable:
             path = app / name
@@ -57,13 +57,13 @@ def main():
         for role in ["worker", "scheduler"]:
             (app / f"deploy/enhe-ai-tools/scripts/seo-audit-{role}.mjs").write_text(
                 f"console.log('{role} program readable');\n", encoding="utf-8")
-        (app / "app-entrypoint.sh").write_text(
+        (app / "deploy/enhe-ai-tools/scripts/app-entrypoint.sh").write_text(
             (ROOT / "deploy/enhe-ai-tools/scripts/app-entrypoint.sh").read_text(encoding="utf-8"),
             encoding="utf-8", newline="\n")
         tool = app / "node_modules/.bin/fixture-tool"
         tool.parent.mkdir(parents=True)
         tool.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8", newline="\n")
-        writable = [".next/cache", "runtime", "logs", "public/uploads",
+        writable = [".next", ".next/cache", ".next/server/app", "runtime", "logs", "public/uploads",
                     "private-uploads", "private-uploads/forum-media"]
         # .next retains its pre-existing writable ISR cache contract; all source,
         # dependencies and public assets must remain owned by root and unwritable.
@@ -100,13 +100,15 @@ COPY fixture-app /app
 RUN find /app -type d -exec chmod 700 {{}} + \\
     && find /app -type f -exec chmod 600 {{}} + \\
     && chmod 700 /app/node_modules/.bin/fixture-tool
+FROM restrictive AS production-deps
+FROM restrictive AS builder
+RUN mkdir -p .next/standalone/.next \\
+    && mv .next/server .next/standalone/.next/ \\
+    && mv server.js .next/standalone/{after_build}
 FROM {base}
 WORKDIR /app
 LABEL {LABEL}={RUN_ID}
-COPY --from=restrictive /app /app
-{permission_step}
-USER node
-CMD ["./app-entrypoint.sh"]
+{runner}
 """
         (context / "Dockerfile").write_text(dockerfile, encoding="utf-8")
         try:

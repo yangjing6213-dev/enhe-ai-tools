@@ -16,8 +16,9 @@ describe("production release workflow", () => {
     const runtime = dockerfile.slice(dockerfile.indexOf("FROM node:24-alpine AS runner"));
     expect(dockerfile).toContain("FROM deps AS production-deps");
     expect(dockerfile).toContain("RUN npm prune --omit=dev --ignore-scripts");
-    expect(runtime).toContain("COPY --from=production-deps /app/node_modules ./node_modules");
-    expect(runtime).not.toContain("COPY --from=deps /app/node_modules");
+    expect(runtime).toContain("COPY --from=production-deps --chmod=u=rwX,go=rX /app/node_modules ./node_modules");
+    expect(runtime).not.toContain("COPY --from=deps ");
+    expect(runtime).not.toMatch(/\b(?:chmod|chown)\s+-R\s+\S+\s+\/app\/?(?=\s|$)/);
     expect(manifest.dependencies.prisma).toBeTruthy();
     expect(manifest.dependencies.tsx).toBeTruthy();
     expect(manifest.devDependencies.prisma).toBeUndefined();

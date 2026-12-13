@@ -62,6 +62,39 @@ fi
 . "$LOCK_HELPER"
 acquire_enhe_operation_lock
 
+disk_snapshot() {
+  if ! disk_report="$(LC_ALL=C df -Pk /)" || \
+     ! free_kib="$(printf '%s\n' "$disk_report" | awk 'NR == 2 && NF == 6 && $6 == "/" && $4 ~ /^[0-9]+$/ && length($4) <= 18 {print $4}')" || \
+     [ -z "$free_kib" ]; then
+    free_kib=unknown
+    disk_level=unknown
+    priority=err
+  elif [ "$free_kib" -lt $((15 * 1024 * 1024)) ]; then
+    disk_level=emergency
+    priority=crit
+  elif [ "$free_kib" -lt $((30 * 1024 * 1024)) ]; then
+    disk_level=pause
+    priority=err
+  elif [ "$free_kib" -lt $((45 * 1024 * 1024)) ]; then
+    disk_level=warning
+    priority=warning
+  else
+    disk_level=ok
+    priority=info
+  fi
+  message="phase=$1 level=$disk_level root_available_KiB=$free_kib release=$RELEASE_REF"
+  echo "$message" >&2
+  if command -v logger >/dev/null 2>&1; then
+    logger -p "user.$priority" -t enhe-disk-guard "$message" || :
+  fi
+  [ "$disk_level" = ok ] || [ "$disk_level" = warning ]
+}
+
+if ! disk_snapshot pre-build; then
+  echo "New build paused. Verify at least 30 GiB free on / before retrying." >&2
+  exit 1
+fi
+
 compose() {
   docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "$@"
 }
@@ -109,7 +142,7 @@ container_is_healthy() {
   [ "$status" = "healthy" ]
 }
 
-trap show_recovery_commands EXIT
+trap 'release_status=$?; show_recovery_commands; disk_snapshot "exit-$release_status" || :' EXIT
 trap 'exit 1' HUP INT TERM
 
 cd "$APP_DIR"
@@ -178,6 +211,7 @@ if docker container inspect enhe-ai-tools-app >/dev/null 2>&1; then
 fi
 
 compose build app
+disk_snapshot post-build || :
 built_release_ref="$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "enhe-ai-tools:$RELEASE_REF")"
 if [ "$built_release_ref" != "$RELEASE_REF" ]; then
   echo "Built image release label does not match RELEASE_REF." >&2
