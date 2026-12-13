@@ -206,7 +206,7 @@ test.describe("product trust and creator contact", () => {
           await page.setViewportSize({ width: mobileWidth, height: 844 });
           await checkKeyboardClearance(page);
         }
-        await spacer.evaluate(element => element.remove());
+        await spacer.evaluate(element => element.parentNode!.removeChild(element));
         await page.setViewportSize({ width, height: 1000 });
         await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
         expect(await barBottom()).toBeCloseTo(1000, 0);

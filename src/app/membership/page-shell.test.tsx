@@ -47,7 +47,7 @@ describe("membership plan navigation", () => {
       const html = renderToStaticMarkup(await MembershipPageShell({ locale, plan: id, product: "product-1" }));
       expect(html).toContain(`data-en="/en${suffix.replace("&", "&amp;")}"`);
       expect(html).toContain(`data-zh="${suffix.replace("&", "&amp;")}"`);
-      const selected = html.match(/<article[^>]*aria-current="true"[^>]*>.*?<\/article>/gs) ?? [];
+      const selected = html.match(/<article[^>]*aria-current="true"[^>]*>[\s\S]*?<\/article>/g) ?? [];
       expect(selected).toHaveLength(1);
       expect(selected[0]).toContain(`id="${id}"`);
       expect(selected[0]).toMatch(/<article[^>]*tabindex="-1"/i);
