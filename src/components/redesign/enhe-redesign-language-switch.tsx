@@ -13,7 +13,7 @@ function AuthLanguageToggle(props: ComponentProps<typeof LanguageToggle>) {
   const zh = membershipReturnPath(destinations[0], "zh");
   const en = membershipReturnPath(destinations[0], "en");
   if (!zh || !en) return <LanguageToggle {...props} />;
-  return <LanguageToggle {...props} hrefs={{
+  return <LanguageToggle {...props} explicitLocale hrefs={{
     zh: `${props.hrefs.zh}?returnTo=${encodeURIComponent(zh)}`,
     en: `${props.hrefs.en}?returnTo=${encodeURIComponent(en)}`,
   }} />;
@@ -39,5 +39,6 @@ export function EnheRedesignLanguageSwitch({
   }, [localeHrefs]);
 
   const Toggle = currentHrefs.zh === "/login" || currentHrefs.zh === "/register" ? AuthLanguageToggle : LanguageToggle;
-  return <Toggle compact locale={currentLocale} hrefs={currentHrefs} label={ariaLabel} className="redesign-language-switch" />;
+  const membership = /^\/membership(?:[?#]|$)/.test(currentHrefs.zh);
+  return <Toggle compact explicitLocale={membership} locale={currentLocale} hrefs={currentHrefs} label={ariaLabel} className="redesign-language-switch" />;
 }

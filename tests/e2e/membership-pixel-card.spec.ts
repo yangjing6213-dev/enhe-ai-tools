@@ -1,5 +1,37 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+test("membership and login language links override a stale preference before hydration", async ({ browser, baseURL }) => {
+  // Next normalizes IPv4 loopback to localhost on middleware redirects.
+  const origin = new URL(baseURL!);
+  origin.hostname = "localhost";
+  const context = await browser.newContext({
+    baseURL: origin.href, javaScriptEnabled: false, viewport: { width: 390, height: 844 },
+  });
+  try {
+    const page = await context.newPage();
+    // Only the server-rendered links and their redirects are under test.
+    await page.route("**/*", route => route.request().isNavigationRequest() ? route.continue() : route.abort());
+    const plan = "enhe-member-super-v1";
+    const path = `/membership?plan=${plan}#${plan}`;
+    for (const login of [false, true]) {
+      const destination = (prefix: string) => login
+        ? `${prefix}/login?returnTo=${encodeURIComponent(prefix + path)}`
+        : prefix + path;
+      await context.addCookies([{ name: "enhe_locale", value: "en", url: origin.href }]);
+      await page.goto(destination("/en"), { waitUntil: "domcontentloaded" });
+      for (const lang of ["zh", "en"]) {
+        const href = await page.locator(`.redesign-header .redesign-language-link[lang="${lang}"]`).first().getAttribute("href");
+        expect(href).toBeTruthy();
+        await page.goto(href!, { waitUntil: "domcontentloaded" });
+        expect(page.url()).toBe(new URL(destination(lang === "en" ? "/en" : ""), origin).href);
+        expect((await context.cookies()).find(cookie => cookie.name === "enhe_locale")?.value).toBe(lang);
+      }
+    }
+  } finally {
+    await context.close();
+  }
+});
+
 test("membership language links preserve the chosen plan on mobile and desktop", async ({ page }) => {
   const plan = "enhe-member-super-v1";
   const path = `/membership?plan=${plan}#${plan}`;
