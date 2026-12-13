@@ -2,6 +2,38 @@ import { expect, test, type Page } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
+async function checkKeyboardClearance(page: Page) {
+  const requirements = page.locator('a[href="#tool-requirements"]');
+  const purchase = page.locator('a[href="#tool-purchase"]').first();
+  const bar = page.locator(".tool-detail-mobile-purchase-bar");
+  await expect.poll(() => bar.evaluate(element => {
+    const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom);
+    return padding - element.getBoundingClientRect().height;
+  })).toBeGreaterThanOrEqual(8);
+  for (const [start, target, key] of [
+    [purchase, requirements, "Tab"],
+    [requirements, purchase, "Shift+Tab"],
+  ] as const) {
+    await start.evaluate(element => element.focus({ preventScroll: true }));
+    // Place the next target behind the dock but inside the viewport before tabbing.
+    await target.evaluate(element => window.scrollBy({
+      top: element.getBoundingClientRect().bottom - innerHeight + 4,
+      behavior: "instant",
+    }));
+    const dock = await bar.boundingBox();
+    const box = await target.boundingBox();
+    expect(box!.y + box!.height / 2).toBeGreaterThan(dock!.y);
+    await page.keyboard.press(key);
+    await expect(target).toBeFocused();
+    await expect.poll(() => target.evaluate(element => {
+      const rect = element.getBoundingClientRect();
+      const dock = document.querySelector(".tool-detail-mobile-purchase-bar")!.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      return rect.bottom < dock.top && element.contains(hit);
+    })).toBe(true);
+  }
+}
+
 function localDatabaseEnabled() {
   if (process.env.ENHE_E2E_ALLOW_DATABASE_MUTATION !== "1") return false;
   try {
@@ -164,6 +196,18 @@ test.describe("product trust and creator contact", () => {
         await expect(purchaseBar).toContainText("¥5.00");
         const barBottom = () => purchaseBar.evaluate(element => element.getBoundingClientRect().bottom);
         expect(await barBottom()).toBeCloseTo(1000, 0);
+        // Position the imageless fixture deterministically and simulate a 34px safe area at 320px.
+        const spacer = await page.addStyleTag({ content: `
+          html { scroll-behavior: auto; }
+          .tool-detail-summary { margin-top: 100vh; }
+          @media (width: 320px) { .tool-detail-mobile-purchase-bar { padding-bottom: 43px; } }
+        ` });
+        for (const mobileWidth of [320, 390, 767]) {
+          await page.setViewportSize({ width: mobileWidth, height: 844 });
+          await checkKeyboardClearance(page);
+        }
+        await spacer.evaluate(element => element.remove());
+        await page.setViewportSize({ width, height: 1000 });
         await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
         expect(await barBottom()).toBeCloseTo(1000, 0);
         await purchaseBar.getByRole("link").click();

@@ -74,6 +74,14 @@ describe("admin visual fixture server binding", () => {
     expect(webServer?.env?.HOSTNAME).toBe("127.0.0.1");
   });
 
+  it("rejects mixing a standalone smoke run and a database-writing browser run before either starts", async () => {
+    vi.stubEnv("PLAYWRIGHT_USE_PRODUCTION_SERVER", "1");
+    vi.stubEnv("ENHE_E2E_ALLOW_DATABASE_MUTATION", "1");
+    vi.stubEnv("DATABASE_URL", "postgresql://127.0.0.1/enhe_test");
+    vi.stubEnv("PLAYWRIGHT_BASE_URL", undefined);
+    await expect(import("../../playwright.config")).rejects.toThrow("standalone");
+  });
+
   it.each(["https://www.enhe-tech.com.cn", "https://example.com"])(
     "rejects non-loopback Playwright targets before running browser checks (%s)",
     async (target) => {
@@ -175,12 +183,23 @@ describe("admin visual fixture server binding", () => {
       DATABASE_URL: "postgresql://fixture:fixture@127.0.0.1:5432/enhe_test",
       DIRECT_URL: "postgresql://fixture:fixture@127.0.0.1:5432/enhe_test",
       SEO_AUDIT_TEST_DATABASE_URL: "",
+      ADMIN_EMAIL_NOTIFICATIONS_ENABLED: "false",
+      ZPAY_MODE: "disabled",
+      SMTP_HOST: "",
+      INDEXNOW_KEY: "",
+      BAIDU_PUSH_TOKEN: "",
+      TENCENT_COS_SECRET_ID: "",
+      TENCENT_COS_SECRET_KEY: "",
+      COS_SECRET_ID: "",
+      COS_SECRET_KEY: "",
     });
     expect(config.testIgnore).not.toContain("**/public-navigation-search.spec.ts");
     expect(config.testIgnore).not.toContain("**/seo-audit-commercial.spec.ts");
     expect(config.testIgnore).not.toContain("**/commercial-flow.spec.ts");
     expect(config.testIgnore).toEqual(
       expect.arrayContaining([
+        "**/ai-news-card-layout.spec.ts",
+        "**/ai-news-content-card-contrast.spec.ts",
         "**/ai-news-topics-index.spec.ts",
         "**/auth-shell-dbfree.spec.ts",
         "**/byox-route-navigation.spec.ts",
@@ -204,6 +223,8 @@ describe("admin visual fixture server binding", () => {
     expect(config.testIgnore).toContain("**/seo-audit-commercial.spec.ts");
     expect(config.testIgnore).toContain("**/commercial-flow.spec.ts");
     expect(config.testIgnore).not.toContain("**/ai-news-topics-index.spec.ts");
+    expect(config.testIgnore).not.toContain("**/ai-news-card-layout.spec.ts");
+    expect(config.testIgnore).not.toContain("**/ai-news-content-card-contrast.spec.ts");
     expect(config.testIgnore).not.toContain("**/auth-shell-dbfree.spec.ts");
     expect(config.testIgnore).not.toContain("**/byox-route-navigation.spec.ts");
     expect(config.testIgnore).not.toContain("**/public-final-contrast.spec.ts");
@@ -212,6 +233,8 @@ describe("admin visual fixture server binding", () => {
   it.each([
     "postgresql://fixture:fixture@127.0.0.1:5432/enhe",
     "postgresql://fixture:fixture@127.0.0.1:5432/enhe_production_test",
+    "postgresql://127.0.0.1/enhe_test?host=remote.invalid",
+    "postgresql://127.0.0.1/enhe_test%2Fother",
   ])("rejects a local database without a safe test/e2e name (%s)", async (databaseUrl) => {
     vi.stubEnv("ENHE_ADMIN_VISUAL_FIXTURE", "0");
     vi.stubEnv("DATABASE_URL", databaseUrl);

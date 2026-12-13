@@ -1,9 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
+import { useSearchParams } from "next/navigation";
 import { LanguageToggle } from "@/components/language-toggle";
 import { newsListingNavigationEvent } from "@/lib/ai-news-listing";
+import { membershipReturnPath } from "@/lib/membership-navigation";
 import type { RedesignLanguageHrefs, RedesignLocale } from "./types";
+
+function AuthLanguageToggle(props: ComponentProps<typeof LanguageToggle>) {
+  const destinations = useSearchParams()?.getAll("returnTo");
+  if (destinations?.length !== 1) return <LanguageToggle {...props} />;
+  const zh = membershipReturnPath(destinations[0], "zh");
+  const en = membershipReturnPath(destinations[0], "en");
+  if (!zh || !en) return <LanguageToggle {...props} />;
+  return <LanguageToggle {...props} hrefs={{
+    zh: `${props.hrefs.zh}?returnTo=${encodeURIComponent(zh)}`,
+    en: `${props.hrefs.en}?returnTo=${encodeURIComponent(en)}`,
+  }} />;
+}
 
 export function EnheRedesignLanguageSwitch({
   localeHrefs,
@@ -24,5 +38,6 @@ export function EnheRedesignLanguageSwitch({
     return () => window.removeEventListener(newsListingNavigationEvent, updateHrefs);
   }, [localeHrefs]);
 
-  return <LanguageToggle compact locale={currentLocale} hrefs={currentHrefs} label={ariaLabel} className="redesign-language-switch" />;
+  const Toggle = currentHrefs.zh === "/login" || currentHrefs.zh === "/register" ? AuthLanguageToggle : LanguageToggle;
+  return <Toggle compact locale={currentLocale} hrefs={currentHrefs} label={ariaLabel} className="redesign-language-switch" />;
 }

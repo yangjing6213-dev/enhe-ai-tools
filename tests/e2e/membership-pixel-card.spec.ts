@@ -1,5 +1,20 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+test("membership language links preserve the chosen plan on mobile and desktop", async ({ page }) => {
+  const plan = "enhe-member-super-v1";
+  const path = `/membership?plan=${plan}#${plan}`;
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(path);
+    for (const locale of ["en", "zh"]) {
+      await page.locator(`.redesign-header .redesign-language-link[lang="${locale}"]:visible`).click();
+      await expect(page).toHaveURL((locale === "en" ? "/en" : "") + path);
+      await expect(page.locator(`article#${plan}[aria-current="true"]`)).toBeInViewport();
+      await expect(page.locator("dialog[open]")).toHaveCount(0);
+    }
+  }
+});
+
 function hasDrawnPixels(canvas: Locator) {
   return canvas.evaluate((element: HTMLCanvasElement) => {
     const context = element.getContext("2d");

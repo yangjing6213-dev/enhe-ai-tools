@@ -1,10 +1,23 @@
 "use client";
 
-import { useId, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { ArrowRight } from "lucide-react";
 import { createMembershipOrderAction } from "@/app/membership/actions";
 import { Button } from "@/components/ui/button";
 import { FormSubmitButton } from "@/components/form-submit-button";
+
+// A server-action redirect can drop the fragment. Only the server-selected card may restore it.
+export function MembershipPlanFocus({ planId }: { planId: string }) {
+  useEffect(() => {
+    const card = document.getElementById(planId);
+    if (!card?.matches('article.enhe-membership-plan[aria-current="true"]')) return;
+    const hash = `#${planId}`;
+    if (window.location.hash !== hash) window.history.replaceState(window.history.state, "", hash);
+    card.focus({ preventScroll: true });
+    card.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [planId]);
+  return null;
+}
 
 export function MembershipCheckoutButton({ planId, title, amount, locale, csrfToken }: {
   planId: string;

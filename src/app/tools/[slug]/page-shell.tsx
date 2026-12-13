@@ -32,6 +32,7 @@ import { userHasVip } from "@/lib/membership";
 import { getMemberDownloadDecision } from "@/lib/membership-plans";
 import { AiWorkflowInstallPanel } from "@/app/ai-workflows/workflow-interactions";
 import { InstallPromptButton } from "./install-prompt-button";
+import { MobilePurchaseBar } from "./mobile-purchase-bar";
 import { AiWorkflowCoverImage } from "@/app/ai-workflows/workflow-cover-image";
 import { AiWorkflowContent } from "@/app/ai-workflows/workflow-content";
 import { getCurrentUser } from "@/lib/auth";
@@ -1431,7 +1432,7 @@ export async function ToolDetailPageShell({
         </section>
 
         {showMobilePurchaseBar ? (
-          <aside className="tool-detail-mobile-purchase-bar" aria-label={forceLocale === "en" ? "Product purchase and access" : "商品购买与获取"}>
+          <MobilePurchaseBar className="tool-detail-mobile-purchase-bar" aria-label={forceLocale === "en" ? "Product purchase and access" : "商品购买与获取"}>
             <div className="tool-detail-mobile-purchase-inner">
               <span className="tool-detail-mobile-purchase-summary">{mobilePurchaseSummary}</span>
               <ButtonLink
@@ -1444,7 +1445,7 @@ export async function ToolDetailPageShell({
                 {mobilePurchaseAction}
               </ButtonLink>
             </div>
-          </aside>
+          </MobilePurchaseBar>
         ) : null}
 
         <nav className="tool-detail-mobile-toc" aria-label="Product detail sections">

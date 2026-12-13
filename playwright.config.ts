@@ -48,6 +48,8 @@ const databaseFreeTestIgnore = isDatabaseFree
 const configuredDatabaseTestIgnore = isDatabaseFree
   ? []
   : [
+      "**/ai-news-card-layout.spec.ts",
+      "**/ai-news-content-card-contrast.spec.ts",
       "**/ai-news-topics-index.spec.ts",
       "**/auth-shell-dbfree.spec.ts",
       "**/byox-route-navigation.spec.ts",
@@ -73,6 +75,9 @@ if (
 }
 
 if (databaseUrl) {
+  if (useProductionServer) {
+    throw new Error("The standalone smoke server cannot run with a test database.");
+  }
   let database: URL;
   let databaseName = "";
   try {
@@ -84,6 +89,8 @@ if (databaseUrl) {
   if (
     !["postgres:", "postgresql:"].includes(database.protocol) ||
     !["localhost", "127.0.0.1", "::1", "[::1]"].includes(database.hostname) ||
+    !/^[a-z0-9_-]+$/i.test(databaseName) ||
+    database.searchParams.has("host") ||
     !/(?:^|[_-])(test|e2e)(?:[_-]|$)/i.test(databaseName) ||
     /(?:^|[_-])(prod|production|live)(?:[_-]|$)/i.test(databaseName)
   ) {
@@ -137,6 +144,19 @@ export default defineConfig({
       DATABASE_URL: databaseUrl ?? "",
       DIRECT_URL: databaseUrl ?? "",
       SEO_AUDIT_TEST_DATABASE_URL: "",
+      ...(databaseUrl
+        ? {
+            ADMIN_EMAIL_NOTIFICATIONS_ENABLED: "false",
+            ZPAY_MODE: "disabled",
+            SMTP_HOST: "",
+            INDEXNOW_KEY: "",
+            BAIDU_PUSH_TOKEN: "",
+            TENCENT_COS_SECRET_ID: "",
+            TENCENT_COS_SECRET_KEY: "",
+            COS_SECRET_ID: "",
+            COS_SECRET_KEY: "",
+          }
+        : {}),
       ...(useAdminVisualFixture
         ? {
             ENHE_ADMIN_VISUAL_FIXTURE_HOST: fixtureHost,

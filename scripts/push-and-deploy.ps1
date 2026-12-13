@@ -92,7 +92,9 @@ function Assert-LocalTestDatabaseUrl {
   if (
     $uri.Scheme -notin @("postgres", "postgresql") -or
     $uri.Host -notin @("localhost", "127.0.0.1") -or
-    [string]::IsNullOrWhiteSpace($databaseName)
+    $databaseName -notmatch '^[A-Za-z0-9_-]+$' -or
+    $uri.Query -notin @("", "?schema=public") -or
+    $uri.Fragment
   ) {
     throw "SEO_AUDIT_TEST_DATABASE_URL must target an explicit local PostgreSQL database."
   }
@@ -101,6 +103,9 @@ function Assert-LocalTestDatabaseUrl {
   }
   if ($databaseName -notmatch '(?:^|[_-])(test|e2e)(?:[_-]|$)') {
     throw "SEO_AUDIT_TEST_DATABASE_URL must use a dedicated local test database whose name contains a test or e2e marker."
+  }
+  if ($AllowDatabaseMutatingVitest -and ($uri.Host -ne "127.0.0.1" -or $uri.AbsolutePath -cne "/enhe_membership_test")) {
+    throw "Membership commerce Vitest checks require the dedicated database 127.0.0.1/enhe_membership_test."
   }
 }
 
@@ -165,6 +170,13 @@ if ($databaseMutationRequested) {
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 Set-Location $repoRoot
+
+# Unsetting an environment variable alone still lets Next, Vitest and Prisma load dotenv files.
+foreach ($file in @(".env", ".env.local", ".env.development", ".env.development.local", ".env.production", ".env.production.local", ".env.test", ".env.test.local", "prisma/.env")) {
+  if (Test-Path -LiteralPath $file -PathType Leaf) {
+    throw "Use a clean checkout without local dotenv files for release checks."
+  }
+}
 
 if ($pushRequested) {
   Assert-CanonicalOrigin
@@ -237,50 +249,85 @@ $previousPublicSiteUrl = $env:NEXT_PUBLIC_SITE_URL
 $previousZpayMode = $env:ZPAY_MODE
 $previousMonitoringSales = $env:SEO_AUDIT_MONITORING_SALES_ENABLED
 $previousAllowDatabaseMutations = $env:ENHE_E2E_ALLOW_DATABASE_MUTATION
+$previousAdminEmail = $env:ADMIN_EMAIL_NOTIFICATIONS_ENABLED
+$integrationKeys = @(
+  "ENHE_MEMBERSHIP_TEST_DATABASE_URL", "ENHE_SECURITY_TEST_DATABASE_URL",
+  "ENHE_FORUM_TEST_DATABASE_URL", "CARD_LIKES_TEST_DATABASE_URL", "AI_NEWS_COUNTERS_TEST_DATABASE_URL"
+)
+$previousIntegrationUrls = @{}
+foreach ($key in $integrationKeys) {
+  $previousIntegrationUrls[$key] = [Environment]::GetEnvironmentVariable($key)
+}
 try {
+  foreach ($key in $integrationKeys) {
+    [Environment]::SetEnvironmentVariable($key, $null)
+  }
   $env:SEO_AUDIT_TEST_DATABASE_URL = $null
   $env:DATABASE_URL = $null
   $env:DIRECT_URL = $null
   $env:NEXT_TELEMETRY_DISABLED = "1"
+  $env:ENHE_ADMIN_VISUAL_FIXTURE = $null
+  $env:ENHE_E2E_ALLOW_DATABASE_MUTATION = $null
+  $env:ADMIN_EMAIL_NOTIFICATIONS_ENABLED = "false"
   Invoke-Native -FilePath npm -Arguments @("run", "prisma:client")
   if ($AllowDatabaseMutatingVitest) {
+    foreach ($key in $integrationKeys) {
+      [Environment]::SetEnvironmentVariable($key, $TestDatabaseUrl)
+    }
     $env:SEO_AUDIT_TEST_DATABASE_URL = $TestDatabaseUrl
     $env:DATABASE_URL = $TestDatabaseUrl
   }
   Invoke-Native -FilePath npm -Arguments @("test", "--", "--maxWorkers=2")
+  foreach ($key in $integrationKeys) {
+    [Environment]::SetEnvironmentVariable($key, $null)
+  }
   $env:SEO_AUDIT_TEST_DATABASE_URL = $null
   $env:DATABASE_URL = $null
   $env:DIRECT_URL = $null
   Invoke-Native -FilePath npm -Arguments @("run", "typecheck")
   Invoke-Native -FilePath npm -Arguments @("run", "lint")
-  Invoke-Native -FilePath npm -Arguments @("run", "build")
-  $env:DATABASE_URL = $null
-  $env:DIRECT_URL = $null
-
   $localBaseUrl = "http://127.0.0.1:$E2ePort"
-  $env:PLAYWRIGHT_USE_PRODUCTION_SERVER = "1"
   $env:PLAYWRIGHT_BASE_URL = $localBaseUrl
   $env:PORT = "$E2ePort"
   $env:HOSTNAME = "127.0.0.1"
-  $env:AUTH_SECRET = "enhe-release-e2e-secret-2026-07-31"
-  $env:APP_URL = $localBaseUrl
-  $env:NEXT_PUBLIC_APP_URL = $localBaseUrl
-  $env:NEXT_PUBLIC_SITE_URL = $localBaseUrl
+  $env:AUTH_SECRET = [Guid]::NewGuid().ToString("N")
   $env:ZPAY_MODE = "disabled"
   $env:SEO_AUDIT_MONITORING_SALES_ENABLED = "false"
   if ($AllowDatabaseMutatingE2E) {
+    # The development server and standalone build share .next. Finish the isolated
+    # run first so the public smoke check always exercises a fresh production build.
+    $env:PLAYWRIGHT_USE_PRODUCTION_SERVER = "0"
+    $env:APP_URL = $localBaseUrl
+    $env:NEXT_PUBLIC_APP_URL = $localBaseUrl
+    $env:NEXT_PUBLIC_SITE_URL = $localBaseUrl
     $env:SEO_AUDIT_TEST_DATABASE_URL = $TestDatabaseUrl
     $env:DATABASE_URL = $TestDatabaseUrl
+    $env:DIRECT_URL = $TestDatabaseUrl
     $env:ENHE_E2E_ALLOW_DATABASE_MUTATION = "1"
-  } else {
+    Invoke-Native -FilePath npm -Arguments @(
+      "run", "test:e2e", "--", "--workers=1", "--timeout=100000", "--output=test-results/database",
+      "commercial-flow.spec.ts", "order-payment-expiry.spec.ts", "public-navigation-search.spec.ts",
+      "seo-audit-commercial.spec.ts", "product-sharing-experience.spec.ts", "product-trust-creator.spec.ts"
+    )
     $env:SEO_AUDIT_TEST_DATABASE_URL = $null
     $env:DATABASE_URL = $null
     $env:DIRECT_URL = $null
     $env:ENHE_E2E_ALLOW_DATABASE_MUTATION = $null
+    $env:APP_URL = $previousAppUrl
+    $env:NEXT_PUBLIC_APP_URL = $previousPublicAppUrl
+    $env:NEXT_PUBLIC_SITE_URL = $previousPublicSiteUrl
   }
-  $env:ENHE_ADMIN_VISUAL_FIXTURE = $null
+  Invoke-Native -FilePath npm -Arguments @("run", "build")
+  $env:PLAYWRIGHT_USE_PRODUCTION_SERVER = "1"
+  $env:APP_URL = $localBaseUrl
+  $env:NEXT_PUBLIC_APP_URL = $localBaseUrl
+  $env:NEXT_PUBLIC_SITE_URL = $localBaseUrl
   Invoke-Native -FilePath npm -Arguments @("run", "test:e2e")
 } finally {
+  foreach ($key in $integrationKeys) {
+    [Environment]::SetEnvironmentVariable($key, $previousIntegrationUrls[$key])
+  }
+  $env:ADMIN_EMAIL_NOTIFICATIONS_ENABLED = $previousAdminEmail
   $env:PLAYWRIGHT_USE_PRODUCTION_SERVER = $previousPlaywrightProduction
   $env:PLAYWRIGHT_BASE_URL = $previousPlaywrightBaseUrl
   $env:PORT = $previousPort

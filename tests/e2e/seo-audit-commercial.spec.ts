@@ -170,7 +170,7 @@ async function login(page: Page) {
   await page.goto("/login");
   await page.locator('input[name="email"]').fill(userEmail);
   await page.locator('input[name="password"]').fill(password);
-  await page.locator('button[type="submit"]').click();
+  await page.locator('main form:has(#login-email) button[type="submit"]').click();
   await expect(page).toHaveURL(/\/user(?:[/?#]|$)/, { timeout: 15_000 });
 }
 
@@ -218,12 +218,12 @@ test("creates a professional SEO audit order and reaches disabled payment", asyn
   ).toBeVisible();
   await expect(
     page.getByRole("heading", {
-      name: "支付订单创建失败",
+      name: "暂时无法生成支付二维码",
       exact: true,
     }),
   ).toBeVisible();
-  await expect(page.getByText("ZPAY_PAYMENT_DISABLED", { exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "打开收银台" })).toHaveCount(0);
+  await expect(page.getByText("ZPAY_PAYMENT_DISABLED", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /打开.*收银台/ })).toHaveCount(0);
 
   const order = await prisma.order.findUniqueOrThrow({
     where: { id: orderId },

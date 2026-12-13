@@ -1,0 +1,68 @@
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { membershipPlans } from "@/lib/membership-plans";
+import { resolveSafeReturnPath } from "@/lib/safe-return-path";
+import { MembershipPageShell } from "./page-shell";
+
+const mocks = vi.hoisted(() => ({ user: vi.fn(), offers: vi.fn(), order: vi.fn() }));
+vi.mock("@/lib/auth", () => ({ getCurrentUser: mocks.user }));
+vi.mock("@/lib/csrf", () => ({ getOrCreateCsrfToken: async () => "test-csrf" }));
+vi.mock("@/lib/membership", () => ({ getActiveMembership: async () => null }));
+vi.mock("@/app/membership/actions", () => ({ createMembershipOrderAction: mocks.order }));
+vi.mock("@/lib/db", () => ({
+  prisma: {
+    vipPlan: { findMany: mocks.offers },
+    tool: { findMany: async () => [
+      { id: "product-1", name: "示例", englishName: "Sample", slug: "sample", type: "software", downloadFileId: "test" },
+      { id: "ineligible", name: "无文件", slug: "empty", type: "software", downloadFileId: null },
+    ] },
+  },
+}));
+vi.mock("@/components/public-site-chrome", () => ({
+  PublicSiteChrome: ({ languageHrefs, children }: React.PropsWithChildren<{ languageHrefs: Record<string, string> }>) =>
+    <div data-en={languageHrefs.en} data-zh={languageHrefs.zh}>{children}</div>,
+}));
+
+beforeEach(() => {
+  vi.stubGlobal("React", React);
+  vi.stubEnv("DATABASE_URL", "postgresql://localhost/membership_test");
+  mocks.user.mockResolvedValue(null);
+  mocks.offers.mockResolvedValue(membershipPlans.map(plan => ({
+    id: plan.id, durationDays: plan.days, price: { equals: (value: number) => value === plan.amount },
+  })));
+});
+afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+
+describe("membership plan navigation", () => {
+  it.each(["zh", "en"] as const)("returns from sign-in to each exact %s plan and its eligible product", async locale => {
+    const prefix = locale === "en" ? "/en" : "";
+    const guest = renderToStaticMarkup(await MembershipPageShell({ locale, product: "product-1" }));
+    mocks.user.mockResolvedValue({ id: "test-user" });
+    for (const { id, amount } of membershipPlans) {
+      const suffix = `/membership?plan=${id}&product=product-1#${id}`;
+      const path = prefix + suffix;
+      expect(guest).toContain(`href="${prefix}/login?returnTo=${encodeURIComponent(path)}"`);
+      expect(resolveSafeReturnPath(path, "/user")).toBe(path);
+      const html = renderToStaticMarkup(await MembershipPageShell({ locale, plan: id, product: "product-1" }));
+      expect(html).toContain(`data-en="/en${suffix.replace("&", "&amp;")}"`);
+      expect(html).toContain(`data-zh="${suffix.replace("&", "&amp;")}"`);
+      const selected = html.match(/<article[^>]*aria-current="true"[^>]*>.*?<\/article>/gs) ?? [];
+      expect(selected).toHaveLength(1);
+      expect(selected[0]).toContain(`id="${id}"`);
+      expect(selected[0]).toMatch(/<article[^>]*tabindex="-1"/i);
+      expect(selected[0]).toContain(locale === "en" ? "Selected" : "已选");
+      expect(selected[0]).toContain(`¥${amount}`);
+      expect(selected[0]).toContain(`name="planId" value="${id}"`);
+      expect(selected[0]).not.toMatch(/<dialog[^>]*\bopen\b/);
+    }
+    expect(mocks.order).not.toHaveBeenCalled();
+  });
+
+  it("does not propagate arbitrary plans, missing deliveries or untrusted URLs", async () => {
+    const html = renderToStaticMarkup(await MembershipPageShell({ locale: "zh", product: "ineligible", plan: "//elsewhere.invalid" }));
+    expect(html).not.toMatch(/ineligible|elsewhere|aria-current="true"|<article[^>]*tabindex="-1"/i);
+    expect(html).toContain('data-en="/en/membership"');
+    expect(html).toContain('data-zh="/membership"');
+  });
+});

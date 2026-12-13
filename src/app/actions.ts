@@ -55,6 +55,7 @@ import { buildCanonicalToolPath } from "@/lib/public-slugs";
 import { buildLocalePath } from "@/lib/seo";
 import { resolveToolOrderPriceSpec } from "@/lib/tool-price-specs";
 import { resolveSafeReturnPath } from "@/lib/safe-return-path";
+import { membershipReturnPath } from "@/lib/membership-navigation";
 import { hasReachedCreatorMessageLimit, normalizeCreatorMessage } from "@/lib/creator-contact";
 import { isValidAvatarFile, MAX_AVATAR_FILE_BYTES } from "@/lib/avatar-file";
 import { getDefaultAvatar } from "@/lib/default-avatar";
@@ -166,7 +167,9 @@ function resolvePostLoginDestination(
     normalizedReturnTo === "/admin" ||
     normalizedReturnTo.startsWith("/admin/");
 
-  if (role === "admin") return isAdminReturnPath ? normalizedReturnTo : "/admin";
+  if (role === "admin") {
+    return isAdminReturnPath ? normalizedReturnTo : membershipReturnPath(normalizedReturnTo) ?? "/admin";
+  }
   return isAdminReturnPath ? defaultReturnTo : normalizedReturnTo;
 }
 

@@ -59,6 +59,7 @@
   background: transparent !important;
 }
 .enhe-membership-plan {
+  scroll-margin-block-start: 6rem;
   width: 100%;
   min-width: 0;
   align-self: stretch;
@@ -66,6 +67,18 @@
   flex-direction: column;
   padding: clamp(16px, 2vw, 22px);
   color: #152134;
+}
+.enhe-membership-plan-grid > .pixel-card:has(.enhe-membership-plan[aria-current="true"]) {
+  outline: 2px solid #0462c2;
+  outline-offset: 2px;
+}
+.enhe-membership-selection {
+  display: inline-block;
+  margin-inline-start: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  vertical-align: middle;
+  color: #0462c2;
 }
 .enhe-membership-plan h2 {
   min-height: 1.85em;

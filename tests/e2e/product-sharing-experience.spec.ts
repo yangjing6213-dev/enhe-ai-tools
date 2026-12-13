@@ -65,7 +65,7 @@ test.describe("product sharing and AI Skill trust", () => {
     const software = await prisma.tool.create({ data: {
       name: "Local sharing software", englishName: "Local sharing software", slug: softwareSlug,
       type: "software", status: "published", shortDescription: "Local sharing layout fixture.",
-      content: "This fixture verifies changelog, sharing, usage steps and the homepage QR code.",
+      content: "This fixture verifies changelog, sharing, usage steps and the product QR code.",
       deliveryMode: "how_to", usageSteps: [{ title: "Open your AI agent", description: "Use the local instructions to get started." }],
       installPrompt: "Local fixture only. Do not execute.",
       changelogs: { create: { version: "V1.0", title: "Initial release", content: "Local browser validation release.", releaseDate: new Date("2026-10-26T00:00:00Z") } },
@@ -155,10 +155,10 @@ test.describe("product sharing and AI Skill trust", () => {
       const english = Boolean(prefix);
       const path = `${prefix}/software/${softwareSlug}`;
       await page.goto(path);
-      const share = page.getByRole("region", { name: english ? "Share this product" : "分享此产品", exact: true });
-      const button = share.getByRole("button", { name: english ? "Copy product link" : "复制产品链接", exact: true });
+      const share = page.getByRole("region", { name: english ? "Share This Page" : "分享此页面", exact: true });
+      const button = share.getByRole("button", { name: english ? "Copy Link" : "复制链接", exact: true });
       const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
-      expect(canonical).toBe(`https://www.enhe-tech.com.cn${path}`);
+      expect(canonical).toBe(new URL(path, process.env.APP_URL ?? "https://www.enhe-tech.com.cn").href);
       await expect(share).toBeVisible();
       await expect(share).not.toContainText("enhe-tech.com.cn");
       await expect(share.locator("input")).toHaveCount(0);
@@ -170,21 +170,38 @@ test.describe("product sharing and AI Skill trust", () => {
       expect(await button.evaluate(node => getComputedStyle(node).color)).toBe("rgb(255, 255, 255)");
       for (const width of [390, 1280]) {
         await page.setViewportSize({ width, height: 900 });
-        const changelogBox = await page.locator("#tool-changelog").boundingBox();
-        const shareBox = await share.boundingBox();
-        const usageBox = await page.locator("#tool-how-to").boundingBox();
-        expect(shareBox!.y).toBeGreaterThanOrEqual(changelogBox!.y + changelogBox!.height);
-        expect(usageBox!.y).toBeGreaterThanOrEqual(shareBox!.y + shareBox!.height);
         const footer = page.locator("footer");
-        const qr = footer.getByRole("img", { name: english ? "Scan to visit the homepage" : "扫码进入网站首页", exact: true });
-        const sloganBox = await footer.locator('[id^="redesign-home-brand-value-title-"]').boundingBox();
-        const qrBox = await qr.boundingBox();
-        const legalBox = await footer.locator(".footer-bottom").boundingBox();
-        expect(qrBox!.y).toBeGreaterThan(sloganBox!.y + sloganBox!.height);
-        expect(legalBox!.y).toBeGreaterThan(qrBox!.y + qrBox!.height);
+        const qr = share.locator('svg[role="img"]');
+        const logo = footer.getByRole("img", { name: english ? "ENHE brand" : "ENHE 品牌标志", exact: true });
+        await expect(logo).toBeVisible();
+        await expect(qr).toBeVisible();
+        // Sample a single frame so scroll anchoring after a resize cannot mix viewport offsets.
+        const boxes = await share.evaluate(region => {
+          const bounds = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().toJSON();
+          return {
+            changelog: bounds("#tool-changelog"),
+            share: region.getBoundingClientRect().toJSON(),
+            usage: bounds("#tool-how-to"),
+            qr: region.querySelector('svg[role="img"]')!.getBoundingClientRect().toJSON(),
+            logo: bounds("footer .footer-brand-logo"),
+            slogan: bounds('footer [id^="redesign-home-brand-value-title-"]'),
+            legal: bounds("footer .footer-bottom"),
+          };
+        });
+        if (width >= 1024) {
+          expect(boxes.share.left).toBeGreaterThanOrEqual(boxes.changelog.right);
+          expect(boxes.share.top).toBeCloseTo(boxes.changelog.top, 0);
+        } else {
+          expect(boxes.share.top).toBeGreaterThanOrEqual(boxes.changelog.bottom);
+        }
+        expect(boxes.usage.top).toBeGreaterThanOrEqual(Math.max(boxes.changelog.bottom, boxes.share.bottom));
+        expect(boxes.qr.top).toBeGreaterThanOrEqual(boxes.share.top);
+        expect(boxes.qr.bottom).toBeLessThanOrEqual(boxes.share.bottom);
+        expect(boxes.legal.top).toBeGreaterThanOrEqual(boxes.slogan.bottom);
+        expect(boxes.legal.top).toBeGreaterThanOrEqual(boxes.logo.bottom);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         await share.screenshot({ path: testInfo.outputPath(`share-${english ? "en" : "zh"}-${width}.png`) });
-        await qr.locator("..").screenshot({ path: testInfo.outputPath(`footer-qr-${english ? "en" : "zh"}-${width}.png`) });
+        await footer.screenshot({ path: testInfo.outputPath(`footer-${english ? "en" : "zh"}-${width}.png`) });
       }
     }
   });

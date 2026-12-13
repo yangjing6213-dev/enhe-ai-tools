@@ -220,11 +220,16 @@ test.beforeEach(async ({ context }) => {
   });
 });
 
+async function submitLogin(page: Page) {
+  const form = page.locator('main form:has(#login-email)');
+  await form.locator("#login-email").fill(userEmail);
+  await form.locator("#login-password").fill(password);
+  await form.locator('button[type="submit"]').click();
+}
+
 async function login(page: Page) {
   await page.goto("/login");
-  await page.locator('input[name="email"]').fill(userEmail);
-  await page.locator('input[name="password"]').fill(password);
-  await page.locator('button[type="submit"]').click();
+  await submitLogin(page);
   await expect(page).toHaveURL(/\/user(?:[/?#]|$)/, { timeout: 15_000 });
 }
 
@@ -252,13 +257,16 @@ test("a pending paid software order reaches disabled ZPAY", async ({
 
   expect(payResponse?.ok()).toBe(true);
   await expect(page).toHaveURL(/\/orders\/[A-Za-z0-9_-]+\/pay$/);
-  await expect(
-    page.getByText("ZPAY_PAYMENT_DISABLED", { exact: true }),
-  ).toBeVisible();
-
-  expect(order.orderType).toBe("software_download");
-  expect(order.orderStatus).toBe("pending_payment");
-  expect(order.amount.toString()).toBe("1");
+  await expect(page.getByRole("heading", { name: "暂时无法生成支付二维码", exact: true })).toBeVisible();
+  await expect(page.getByText("ZPAY_PAYMENT_DISABLED", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /打开.*收银台/ })).toHaveCount(0);
+  const current = await prisma.order.findUniqueOrThrow({
+    where: { id: order.id }, include: { paymentTransaction: true, toolPurchase: true },
+  });
+  expect(current).toMatchObject({
+    orderType: "software_download", orderStatus: "pending_payment", paymentTransaction: null, toolPurchase: null,
+  });
+  expect(current.amount.toString()).toBe("1");
 });
 
 test("paid software stays locked until a purchase is activated", async ({
@@ -299,4 +307,64 @@ test("paid software stays locked until a purchase is activated", async ({
     new RegExp(`/uploads/e2e-download-${suffix}\\.txt$`),
   );
 });
+
+for (const prefix of ["", "/en"]) {
+  test(`${prefix || "zh"} sign-in restores each membership plan and product without creating an order`, async ({ page, context }) => {
+    test.setTimeout(150_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.route("**/api/analytics", route => route.fulfill({ status: 204 }));
+    async function expectLoginDestination(languagePrefix: string, destination: string) {
+      await page.waitForURL(url =>
+        url.pathname === `${languagePrefix}/login` && url.searchParams.get("returnTo") === destination,
+      { timeout: 30_000 });
+      await expect(page.locator('main form input[name="returnTo"]')).toHaveValue(destination);
+    }
+    const memberTool = await prisma.tool.create({ data: {
+      name: "E2E member resource", englishName: "E2E member resource", slug: `e2e-member-${suffix}`,
+      type: "software", status: "published", isMemberOnly: true, shortDescription: "Local test",
+      content: "Local test resource", deliveryMode: "how_to", installPrompt: "Read", usageSteps: ["Read"],
+    } });
+    try {
+      for (const tier of ["advanced", "super", "ultimate"]) {
+        await context.clearCookies();
+        const plan = `enhe-member-${tier}-v1`;
+        const returnTo = `${prefix}/membership?plan=${plan}&product=${memberTool.id}#${plan}`;
+        await page.goto(`${prefix}/membership?product=${memberTool.id}`);
+        await page.locator(`article#${plan} a.enhe-membership-plan-action`).click();
+        await expectLoginDestination(prefix, returnTo);
+        if (tier === "super") {
+          for (const lang of prefix ? ["zh", "en"] : ["en", "zh"]) {
+            await page.locator(`.redesign-header .redesign-language-link[lang="${lang}"]:visible`).click();
+            const languagePrefix = lang === "en" ? "/en" : "";
+            await expectLoginDestination(languagePrefix, languagePrefix + returnTo.slice(prefix.length));
+          }
+        }
+        // Let the authenticated header finish its request before deleting the test session.
+        const [unreadStatus] = await Promise.all([
+          page.waitForResponse(response =>
+            new URL(response.url()).pathname === "/api/user/notifications/unread-status",
+          { timeout: 30_000 }),
+          submitLogin(page),
+        ]);
+        await expect(page).toHaveURL(returnTo, { timeout: 30_000 });
+        expect(unreadStatus.status()).toBe(200);
+        const selected = page.locator('article.enhe-membership-plan[aria-current="true"]');
+        await expect(selected).toHaveAttribute("id", plan);
+        await expect(selected).toBeFocused();
+        await expect(selected).toBeInViewport();
+        await expect(selected.locator("button.enhe-membership-plan-action")).toBeEnabled();
+        await expect(page.locator("dialog[open]")).toHaveCount(0);
+        await expect(page.getByRole("link", { name: prefix ? "Back to the product" : "返回原商品" }))
+          .toHaveAttribute("href", `${prefix}/software/${memberTool.slug}`);
+        await selected.locator("button.enhe-membership-plan-action").click();
+        await expect(selected.locator('dialog[open] input[name="planId"]')).toHaveValue(plan);
+        await page.keyboard.press("Escape");
+        await expect(page.locator("dialog[open]")).toHaveCount(0);
+        expect(await prisma.order.count({ where: { userId, orderType: "vip" } })).toBe(0);
+      }
+    } finally {
+      await prisma.tool.delete({ where: { id: memberTool.id } });
+    }
+  });
+}
 });

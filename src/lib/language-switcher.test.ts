@@ -14,6 +14,8 @@ describe("buildLanguageSwitcherHref", () => {
     expect(buildLanguageSwitcherHref("/", "en")).toBe("/en");
     expect(buildLanguageSwitcherHref("/en", "zh")).toBe("/");
     expect(buildLanguageSwitcherHref("/software", "en")).toBe("/en/software");
+    expect(buildLanguageSwitcherHref("/membership", "en")).toBe("/en/membership");
+    expect(buildLanguageSwitcherHref("/en/membership", "zh")).toBe("/membership");
     expect(buildLanguageSwitcherHref("/en/software", "zh")).toBe("/software");
     expect(buildLanguageSwitcherHref("/software/demo-tool", "en")).toBe("/en/software/demo-tool");
     expect(buildLanguageSwitcherHref("/skill-learning/demo-course", "en")).toBe("/en/skill-learning/demo-course");

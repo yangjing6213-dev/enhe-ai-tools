@@ -206,6 +206,7 @@ const localizedPublicRoutePatterns = [
   /^\/login$/,
   /^\/register$/,
   /^\/user$/,
+  /^\/membership$/,
   /^\/about$/,
   /^\/build-your-own-x$/,
   /^\/ai-topics$/,

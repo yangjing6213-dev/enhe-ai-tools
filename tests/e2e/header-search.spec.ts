@@ -15,7 +15,7 @@ test("public header replaces the search link, opens recommendations, and submits
       await expect(header.locator(".redesign-language-switch:visible")).toHaveCSS("border-width", "0px");
       if (width >= 900) await expect(header.locator(".redesign-login-link:visible")).toHaveCSS("border-width", "0px");
       await expect(header.locator(".redesign-language-switch:visible")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-      await expect(header.locator('.squish-switch:visible')).toHaveAttribute("aria-checked", english ? "true" : "false");
+      await expect(header.locator('.redesign-language-link[aria-current="page"]:visible')).toHaveAttribute("lang", locale);
       const footer = page.locator(".redesign-footer");
       await expect(footer).toHaveCSS("background-color", "rgb(13, 58, 109)");
       await expect(footer.locator("h3").first()).toHaveCSS("color", "rgb(255, 255, 255)");

@@ -36,7 +36,7 @@ for (const route of routes) {
 
     const toggle = page.locator(".redesign-header .enhe-language-toggle:visible");
     const otherLocalePath = route.locale === "en" ? "/comfyui-workflows" : "/en/comfyui-workflows";
-    await toggle.getByRole("switch").click();
+    await toggle.locator('a:not([aria-current="page"])').click();
     await expect(page).toHaveURL((url) => url.pathname === otherLocalePath);
     await expect(page.locator('[data-catalog-kind="comfyui_workflow"]')).toBeVisible();
     expect((await context.cookies()).find((cookie) => cookie.name === "enhe_locale")?.value).toBe(route.locale === "en" ? "zh" : "en");

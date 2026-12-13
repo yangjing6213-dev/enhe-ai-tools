@@ -2,13 +2,15 @@ import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Container, SectionTitle } from "@/components/ui";
-import { MembershipCheckoutButton } from "@/components/membership/membership-checkout-button";
+import { PublicSiteChrome } from "@/components/public-site-chrome";
+import { MembershipCheckoutButton, MembershipPlanFocus } from "@/components/membership/membership-checkout-button";
 import { MembershipCrown } from "@/components/membership/membership-marks";
 import PixelCard from "@/components/membership/pixel-card";
 import { getCurrentUser } from "@/lib/auth";
 import { getOrCreateCsrfToken } from "@/lib/csrf";
 import { prisma } from "@/lib/db";
 import { getActiveMembership } from "@/lib/membership";
+import { buildMembershipPath } from "@/lib/membership-navigation";
 import { getMembershipPlan, membershipPlans, memberDownloadProductTypes, type MembershipTier } from "@/lib/membership-plans";
 import { buildCanonicalToolPath } from "@/lib/public-slugs";
 import { isAiWorkflowPurchaseReady } from "@/lib/ai-workflows/rules";
@@ -41,7 +43,9 @@ export function membershipMetadata(locale: Locale) {
   });
 }
 
-export async function MembershipPageShell({ locale, status, product }: { locale: Locale; status?: string; product?: string }) {
+export async function MembershipPageShell({ locale, status, product, plan: requestedPlan }: {
+  locale: Locale; status?: string; product?: string; plan?: string;
+}) {
   const en = locale === "en";
   const databaseReady = Boolean(process.env.DATABASE_URL?.trim());
   const user = databaseReady ? await getCurrentUser() : null;
@@ -84,16 +88,14 @@ export async function MembershipPageShell({ locale, status, product }: { locale:
   });
   const sourceResource = eligibleResources.find(({ id }) => id === product);
   const activePlan = getMembershipPlan(membership?.planId);
-  const membershipPath = buildLocalePath("/membership", locale);
-  const loginReturnPath = sourceResource ? `${membershipPath}?product=${encodeURIComponent(sourceResource.id)}#member-resources` : membershipPath;
-  const loginPath = `${buildLocalePath("/login", locale)}?returnTo=${encodeURIComponent(loginReturnPath)}`;
+  const selectedPlan = getMembershipPlan(requestedPlan);
   const statusMessage = status === "already-active"
     ? (en ? "The Ultimate plan is already active on your account." : "你的账号已开通至尊会员。")
     : status === "unavailable"
       ? (en ? "This plan is temporarily unavailable. Please refresh and try again." : "该套餐暂不可购买，请刷新后重试。")
       : null;
 
-  return (
+  const content = (
     <main className="enhe-membership-page">
       <Container>
         <SectionTitle as="h1" title={en ? "Choose your membership" : "选择会员套餐"} />
@@ -115,6 +117,9 @@ export async function MembershipPageShell({ locale, status, product }: { locale:
             const duration = plan.days ? (en ? `${plan.days} days` : `${plan.days} 天`) : (en ? "Lifetime" : "永久");
             const available = offers.some(offer => offer.id === plan.id && offer.durationDays === plan.days && offer.price.equals(plan.amount));
             const alreadyActive = plan.days === 0 && membership?.planId === plan.id;
+            const selected = selectedPlan?.id === plan.id;
+            const returnTo = buildMembershipPath(locale, plan, sourceResource?.id);
+            const loginPath = `${buildLocalePath("/login", locale)}?returnTo=${encodeURIComponent(returnTo)}`;
             return (
               <PixelCard
                 key={plan.id}
@@ -136,9 +141,10 @@ export async function MembershipPageShell({ locale, status, product }: { locale:
                 intro
                 theme="light"
               >
-                <article className="enhe-membership-plan">
+                <article id={plan.id} className="enhe-membership-plan" aria-current={selected ? "true" : undefined} tabIndex={selected ? -1 : undefined}>
+                  {selected ? <MembershipPlanFocus planId={plan.id} /> : null}
                   <MembershipCrown tier={plan.tier} label="" size={76} />
-                  <h2>{title}</h2>
+                  <h2>{title}{selected ? <span className="enhe-membership-selection">{en ? "Selected" : "已选"}</span> : null}</h2>
                   <p className="enhe-membership-price"><strong>¥{plan.amount}</strong><span>/ {duration}</span></p>
                   <ul className="enhe-membership-benefits">
                     {[en ? "Unlimited downloads of member resources" : "会员专享资源不限次下载", ...benefits[locale][plan.tier]].map(benefit => (
@@ -199,5 +205,17 @@ export async function MembershipPageShell({ locale, status, product }: { locale:
         </div>
       </Container>
     </main>
+  );
+  return (
+    <PublicSiteChrome
+      forceLocale={locale}
+      showFooterMascot={false}
+      languageHrefs={{
+        zh: buildMembershipPath("zh", selectedPlan, sourceResource?.id),
+        en: buildMembershipPath("en", selectedPlan, sourceResource?.id),
+      }}
+    >
+      {content}
+    </PublicSiteChrome>
   );
 }

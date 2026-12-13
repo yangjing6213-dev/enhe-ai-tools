@@ -51,7 +51,7 @@ test.beforeAll(async () => {
     }),
     prisma.toolCategory.create({
       data: {
-        name: `审计软件分类 ${suffix}`,
+        name: `审计视频分类 ${suffix}`,
         type: "software",
         status: "active",
         sortOrder: -200,
@@ -266,21 +266,29 @@ async function expectSearchResult(
   await page.goto(`${path}?q=${encodeURIComponent(query)}`);
   const result = page.locator(".public-search-result").filter({ hasText: title });
   await expect(result).toHaveCount(1);
-  await expect(result).toContainText(type);
+  await expect(result.locator(".public-search-result-type")).toHaveText(type);
+  await expect(result.locator(".public-search-result-copy strong")).toHaveText(title);
   await expect(result.locator("a")).toHaveCount(0);
-  await expect(result).toHaveAttribute("href", /\/(software|ai-news|ai-trends|skill-learning|about)/);
+  const prefix = path === "/en/search" ? "/en" : "";
+  await expect(result).toHaveAttribute("href", new RegExp(`^${prefix}/(software|ai-news|ai-trends|skill-learning|about)(/|$)`));
 }
 
 test("shows the admin navigation only to administrators and preserves server authorization", async ({
   page,
 }) => {
+  const menu = page.locator("header .redesign-account-menu");
+  const adminEntry = menu.getByRole("menuitem", { name: "后台管理", exact: true });
   await page.goto("/");
   await expect(page.getByRole("link", { name: "后台管理" })).toHaveCount(0);
+  await expect(page.locator('a[href="/admin"]')).toHaveCount(0);
 
   await login(page, userEmail);
   await expect(page).toHaveURL(/\/user/, { timeout: 15_000 });
   await page.goto("/");
+  await menu.locator("summary").click();
+  await expect(menu.getByRole("menuitem", { name: "用户中心", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "后台管理" })).toHaveCount(0);
+  await expect(page.locator('a[href="/admin"]')).toHaveCount(0);
   await page.goto("/admin");
   await expect(page).toHaveURL("/");
 
@@ -288,13 +296,17 @@ test("shows the admin navigation only to administrators and preserves server aut
   await login(page, adminEmail);
   await expect(page).toHaveURL(/\/admin/, { timeout: 15_000 });
   await page.goto("/");
-  await expect(page.getByRole("link", { name: "后台管理" })).toBeVisible();
+  await menu.locator("summary").click();
+  await expect(adminEntry).toBeVisible();
+  await expect(adminEntry).toHaveAttribute("href", "/admin");
+  await adminEntry.click();
+  await expect(page).toHaveURL("/admin");
 });
 
 test("returns published public results across all Chinese search channels", async ({
   page,
 }) => {
-  await expectSearchResult(page, "/search", toolToken, "AI工具", `公开AI工具 ${toolToken}`);
+  await expectSearchResult(page, "/search", toolToken, "软件应用", `公开AI工具 ${toolToken}`);
   await expectSearchResult(page, "/search", newsToken, "AI资讯", `公开AI资讯 ${newsToken}`);
   await expectSearchResult(page, "/search", trendToken, "AI趋势", `Published AI Trend ${trendToken}`);
   await expectSearchResult(page, "/search", tutorialToken, "AI教程", `公开AI教程 ${tutorialToken}`);
@@ -318,7 +330,7 @@ test("returns genuine English source content without crossing into draft records
     page,
     "/en/search",
     toolToken,
-    "AI Tool",
+    "Software",
     `Published AI Tool ${toolToken}`,
   );
   await expectSearchResult(
@@ -350,11 +362,14 @@ test("returns genuine English source content without crossing into draft records
 test("uses formal category relations and canonical list hrefs", async ({
   page,
 }) => {
-  await page.goto(`/software?category=${softwareCategoryId}`);
+  // The software catalog maps database categories to public filter keys.
+  await page.goto("/software?category=video");
   const toolLink = page.getByRole("link", { name: new RegExp(`公开AI工具 ${toolToken}`) }).first();
   await expect(toolLink).toBeVisible();
   await expect(page.getByText(`草稿AI工具 ${draftToken}`)).toHaveCount(0);
   await expect(toolLink).toHaveAttribute("href", `/software/audit-tool-${suffix}`);
+  await page.goto("/software?category=efficiency");
+  await expect(toolLink).toHaveCount(0);
 
   await page.goto(`/skill-learning?category=${tutorialCategoryId}`);
   const tutorialLink = page

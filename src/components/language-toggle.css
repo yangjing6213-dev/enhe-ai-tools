@@ -14,20 +14,22 @@
 .enhe-language-toggle .redesign-language-link.redesign-language-link {
   display: inline-flex;
   align-items: center;
-  min-height: 38px;
+  min-height: 44px;
   min-width: 0;
   padding: 0;
   font-size: 11px;
   color: #fff !important;
   -webkit-text-fill-color: #fff !important;
   position: absolute;
-  top: 3px;
+  top: 0;
   z-index: 2;
-  width: 30px;
+  width: 50%;
+  border-radius: 0 !important;
   justify-content: center;
   background: transparent !important;
 }
 .enhe-language-toggle .redesign-language-separator { display: none; }
+.enhe-language-indicator { display: inline-flex; pointer-events: none; }
 .enhe-language-toggle .squish-switch.squish-switch {
   width: var(--ss-w);
   height: 44px;
@@ -39,7 +41,7 @@
   transform: none !important;
 }
 .enhe-language-toggle .squish-switch::after { inset: 0; }
-.enhe-language-toggle .squish-switch:focus-visible { outline: 2px solid var(--enhe-action, #0063ce); outline-offset: 2px; border-radius: 19px; }
+.enhe-language-toggle .redesign-language-link:focus-visible { outline: 2px solid var(--enhe-action, #0063ce); outline-offset: 2px; }
 .enhe-language-toggle .squish-switch__track {
   overflow: hidden;
   box-shadow: none;
@@ -62,8 +64,8 @@
   .enhe-language-toggle [data-on] .squish-switch__thumb { transform: translateX(calc(var(--ss-w) - var(--ss-inset) - var(--ss-thumb))) !important; }
 }
 
-.enhe-language-toggle .redesign-language-link[lang="zh"] { left: 4px; }
-.enhe-language-toggle .redesign-language-link[lang="en"] { right: 4px; }
+.enhe-language-toggle .redesign-language-link[lang="zh"] { left: 0; }
+.enhe-language-toggle .redesign-language-link[lang="en"] { right: 0; }
 
 .enhe-language-toggle .redesign-language-link[aria-current="page"] { color: #0462c2 !important; -webkit-text-fill-color: #0462c2 !important; }
 
@@ -71,11 +73,6 @@
   width: 68px;
 }
 .enhe-language-toggle.is-compact .redesign-language-link.redesign-language-link {
-  top: 6px;
-  min-height: 32px;
-  width: 28px;
   font-size: 11px;
   line-height: 1;
 }
-.enhe-language-toggle.is-compact .redesign-language-link[lang="zh"] { left: 2px; }
-.enhe-language-toggle.is-compact .redesign-language-link[lang="en"] { right: 2px; }

@@ -10,7 +10,9 @@ for (const width of [320, 768, 1366, 1920]) {
       await expect(breadcrumb).toHaveCount(0);
       await expect(page.locator(".site-back-nav")).toHaveCount(0);
       const toggle = page.locator('.redesign-header .enhe-language-toggle:visible');
-      await expect(toggle.getByRole("switch")).toHaveAttribute("aria-checked", path === "/en" ? "true" : "false");
+      await expect(toggle.getByRole("switch")).toHaveCount(0);
+      await expect(toggle.getByRole("link")).toHaveCount(2);
+      await expect(toggle.locator('[aria-current="page"]')).toHaveAttribute("lang", path === "/en" ? "en" : "zh");
       if (width >= 768 && width < 900) {
         await expect(page.locator('.redesign-header .redesign-desktop-nav')).toBeHidden();
         const menu = page.locator('.redesign-header .redesign-menu-trigger:visible');
@@ -29,7 +31,14 @@ for (const width of [320, 768, 1366, 1920]) {
         const text = (await link.boundingBox())!;
         expect(text.x).toBeGreaterThanOrEqual(track.x);
         expect(text.x + text.width).toBeLessThanOrEqual(track.x + track.width);
-        expect(text.y + text.height).toBeLessThanOrEqual(track.y + track.height);
+        expect(text.y + text.height / 2).toBeCloseTo(track.y + track.height / 2, 0);
+        expect(text.width).toBeGreaterThanOrEqual(32);
+        expect(text.height).toBeGreaterThanOrEqual(44);
+        expect(await link.evaluate(node => {
+          const { left, top, right, bottom } = node.getBoundingClientRect();
+          return [left + 2, right - 2].every(x => [top + 2, bottom - 2].every(y =>
+            node.contains(document.elementFromPoint(x, y))));
+        })).toBe(true);
         const expectedColor = await link.getAttribute("aria-current") === "page"
           ? "rgb(4, 98, 194)"
           : "rgb(255, 255, 255)";
@@ -48,14 +57,19 @@ for (const width of [320, 768, 1366, 1920]) {
 
 test("switch supports mouse and keyboard, remembers language and preserves the current route", async ({ page, context }) => {
   await page.goto("/about");
-  await page.locator('.redesign-header .squish-switch:visible').click();
+  await page.locator('.redesign-header .redesign-language-link[lang="en"]:visible').click();
   await expect(page).toHaveURL(/\/en\/about$/);
   expect((await context.cookies()).find(c => c.name === "enhe_locale")?.value).toBe("en");
   await page.reload();
-  const toggle = page.locator('.redesign-header .squish-switch:visible');
-  await expect(toggle).toHaveAttribute("aria-checked", "true");
-  await toggle.focus();
-  await page.keyboard.press("Space");
+  const toggle = page.locator('.redesign-header .enhe-language-toggle:visible');
+  await expect(toggle.locator('[aria-current="page"]')).toHaveAttribute("lang", "en");
+  const zh = toggle.locator('a[lang="zh"]');
+  await zh.focus();
+  await page.keyboard.press("Tab");
+  await expect(toggle.locator('a[lang="en"]')).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(zh).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/about$/);
   const breadcrumb = page.getByRole("navigation", { name: "面包屑导航" });
   await expect(breadcrumb).toBeVisible();
@@ -68,9 +82,9 @@ test("touch switch works with reduced motion", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
   const page = await context.newPage();
   await page.goto("/about");
-  await page.locator('.redesign-header .squish-switch:visible').tap();
+  await page.locator('.redesign-header .redesign-language-link[lang="en"]:visible').tap();
   await expect(page).toHaveURL(/\/en\/about$/);
-  await expect(page.locator('.redesign-header .squish-switch:visible')).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator('.redesign-header .redesign-language-link[aria-current="page"]:visible')).toHaveAttribute("lang", "en");
   await context.close();
 });
 

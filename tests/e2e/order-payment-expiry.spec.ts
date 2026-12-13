@@ -13,7 +13,10 @@ const orderIds: string[] = [];
 test.beforeAll(async () => {
   if (!enabled) return;
   const url = new URL(process.env.DATABASE_URL!);
-  if (!["127.0.0.1", "localhost"].includes(url.hostname) || !url.pathname.includes("test") || process.env.ZPAY_MODE !== "disabled") {
+  const name = decodeURIComponent(url.pathname.slice(1));
+  if (!["127.0.0.1", "localhost"].includes(url.hostname) ||
+    !/(?:^|[_-])(test|e2e)(?:[_-]|$)/i.test(name) || /(?:^|[_-])(prod|production|live)(?:[_-]|$)/i.test(name) ||
+    process.env.ENHE_E2E_ALLOW_DATABASE_MUTATION !== "1" || process.env.ZPAY_MODE !== "disabled") {
     throw new Error("Expiry browser checks require local test data and disabled real payments.");
   }
   const user = await prisma.user.create({ data: { email: `expiry-${randomUUID()}@example.test`, passwordHash: "test-only", isTestData: true } });

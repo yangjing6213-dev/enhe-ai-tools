@@ -179,6 +179,12 @@ describe("production release workflow", () => {
     expect(wrapper).toContain(
       "$databaseName -match '(?:^|[_-])(prod|production|live)(?:[_-]|$)'",
     );
+    expect(wrapper).toContain('$uri.AbsolutePath -cne "/enhe_membership_test"');
+    for (const key of ["ENHE_MEMBERSHIP", "ENHE_SECURITY", "ENHE_FORUM", "CARD_LIKES", "AI_NEWS_COUNTERS"]) {
+      expect(wrapper).toContain(`"${key}_TEST_DATABASE_URL"`);
+    }
+    expect(wrapper).toContain("SetEnvironmentVariable($key, $TestDatabaseUrl)");
+    expect(wrapper).toContain("SetEnvironmentVariable($key, $previousIntegrationUrls[$key])");
     const commercialFlow = read("tests/e2e/commercial-flow.spec.ts");
     expect(commercialFlow).toContain(
       "!/(?:^|[_-])(prod|production|live)(?:[_-]|$)/i.test(databaseName)",
@@ -188,6 +194,27 @@ describe("production release workflow", () => {
     );
     expect(runbook).toContain("`-AllowDatabaseMutatingE2E`");
     expect(runbook).toContain("SSH port-forward");
+  });
+
+  it("runs the isolated commercial tests separately and always follows with a database-free standalone check", () => {
+    const wrapper = read("scripts/push-and-deploy.ps1");
+    const gated = wrapper.slice(wrapper.indexOf("if ($AllowDatabaseMutatingE2E) {"));
+    const db = gated.indexOf('"commercial-flow.spec.ts"');
+    const build = gated.indexOf('Invoke-Native -FilePath npm -Arguments @("run", "build")');
+    const standalone = gated.indexOf('$env:PLAYWRIGHT_USE_PRODUCTION_SERVER = "1"');
+    const publicRun = gated.indexOf('Invoke-Native -FilePath npm -Arguments @("run", "test:e2e")');
+    expect(db).toBeGreaterThan(0);
+    expect(gated.slice(0, db)).toContain('$env:PLAYWRIGHT_USE_PRODUCTION_SERVER = "0"');
+    expect(gated.slice(0, db)).toContain('$env:DIRECT_URL = $TestDatabaseUrl');
+    expect(gated.slice(db, build)).toContain('"order-payment-expiry.spec.ts"');
+    expect(gated.slice(db, build)).toContain('"public-navigation-search.spec.ts"');
+    expect(gated.slice(db, build)).toContain('"seo-audit-commercial.spec.ts"');
+    for (const key of ["DATABASE_URL", "DIRECT_URL", "SEO_AUDIT_TEST_DATABASE_URL", "ENHE_E2E_ALLOW_DATABASE_MUTATION"]) {
+      expect(gated.slice(db, build)).toContain(`$env:${key} = $null`);
+    }
+    expect(build).toBeGreaterThan(db);
+    expect(standalone).toBeGreaterThan(build);
+    expect(publicRun).toBeGreaterThan(standalone);
   });
 
   it("requires explicit opt-in before enabling database-mutating commercial E2E", () => {

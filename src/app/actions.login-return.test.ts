@@ -102,6 +102,16 @@ describe("admin login return path", () => {
     await expect(loginAction(loginForm("/en/user"))).rejects.toThrow("NEXT_REDIRECT:/admin");
   });
 
+  it.each(["user", "admin"])("keeps a selected membership plan for a signed-in %s", async role => {
+    mocks.findUser.mockResolvedValueOnce({ id: "test-user", role, status: "active", passwordHash: "hash" });
+    const path = "/en/membership?plan=enhe-member-super-v1&product=test-product#enhe-member-super-v1";
+    await expect(loginAction(loginForm(path))).rejects.toThrow(`NEXT_REDIRECT:${path}`);
+  });
+
+  it("does not change the admin fallback for unrecognised plans", async () => {
+    await expect(loginAction(loginForm("/membership?plan=other"))).rejects.toThrow("NEXT_REDIRECT:/admin");
+  });
+
   it("rejects old local passwords on Google-managed accounts", async () => {
     mocks.findUser.mockResolvedValueOnce({ id: "google-user", status: "active", googleSubject: "verified-subject", passwordHash: "old-local-hash" });
     await expect(loginAction(loginForm("/en/user"))).rejects.toThrow("google-login-required");

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { useSearchParams } from "next/navigation";
 import { describe, expect, it, vi } from "vitest";
 import { SiteFooter } from "@/components/site-footer";
 import { PRODUCTION_FILING } from "@/lib/production-filing";
@@ -21,6 +22,7 @@ vi.mock("@/lib/settings", async (importOriginal) => {
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ prefetch: vi.fn() }),
+  useSearchParams: vi.fn(),
 }));
 
 const sourceRoot = join(process.cwd(), "src");
@@ -96,6 +98,25 @@ describe("ENHE Phase 2C.1.2 production copy compliance", () => {
       );
     },
   );
+
+  it.each(["login", "register"])("keeps only a validated local membership return on %s language links", route => {
+    const render = (returnTo: string) => {
+      vi.mocked(useSearchParams).mockReturnValue(new URLSearchParams({ returnTo }) as ReturnType<typeof useSearchParams>);
+      return renderToStaticMarkup(<EnheRedesignLanguageSwitch
+        currentLocale="zh" ariaLabel="中文 / EN"
+        localeHrefs={{ zh: `/${route}`, en: `/en/${route}` }}
+      />);
+    };
+    const id = "enhe-member-super-v1";
+    const path = `/membership?plan=${id}&product=product-1#${id}`;
+    const html = render(`/en/membership?plan=${id}&product=product-1&price=0#bad`);
+    expect(html).toContain(`href="/${route}?returnTo=${encodeURIComponent(path)}"`);
+    expect(html).toContain(`href="/en/${route}?returnTo=${encodeURIComponent("/en" + path)}"`);
+    for (const value of [`//example.invalid${path}`, `/admin?plan=${id}`, "/membership?plan=fake", `/membership?plan=${id}&plan=fake`]) {
+      expect(render(value)).not.toContain("returnTo=");
+    }
+    expect(render(`/membership?plan=${id}&product=//outside.invalid`)).not.toContain("outside.invalid");
+  });
 
   it("omits the filing element entirely when no filing data exists", () => {
     const withoutFiling = renderToStaticMarkup(React.createElement(EnheRedesignFooter, { locale: "en" }));
