@@ -75,8 +75,10 @@ describe("ENHE redesign public shell candidate", () => {
     expect(languageSwitch).toContain("useState(localeHrefs)");
     expect(languageSwitch).toContain("hrefs={currentHrefs}");
     const toggle = readCandidate("components/language-toggle.tsx");
-    expect(toggle).toContain("href={hrefs.zh}");
-    expect(toggle).toContain("href={hrefs.en}");
+    expect(toggle).toContain("const href = hrefs[next]");
+    expect(toggle).toContain("if (!explicitLocale) return href");
+    expect(toggle).toContain('href={link("zh")}');
+    expect(toggle).toContain('href={link("en")}');
     expect(languageSwitch).toContain("CustomEvent<RedesignLanguageHrefs>");
     expect(toggle).toContain("中文");
     expect(toggle).toContain("EN");

@@ -110,8 +110,8 @@ describe("ENHE Phase 2C.1.2 production copy compliance", () => {
     const id = "enhe-member-super-v1";
     const path = `/membership?plan=${id}&product=product-1#${id}`;
     const html = render(`/en/membership?plan=${id}&product=product-1&price=0#bad`);
-    expect(html).toContain(`href="/${route}?returnTo=${encodeURIComponent(path)}"`);
-    expect(html).toContain(`href="/en/${route}?returnTo=${encodeURIComponent("/en" + path)}"`);
+    expect(html).toContain(`href="/${route}?returnTo=${encodeURIComponent(path)}&amp;locale=zh"`);
+    expect(html).toContain(`href="/en/${route}?returnTo=${encodeURIComponent("/en" + path)}&amp;locale=en"`);
     for (const value of [`//example.invalid${path}`, `/admin?plan=${id}`, "/membership?plan=fake", `/membership?plan=${id}&plan=fake`]) {
       expect(render(value)).not.toContain("returnTo=");
     }
