@@ -654,6 +654,23 @@
   box-shadow: var(--enhe-shadow-panel);
 }
 
+.redesign-mobile-drawer[popover] {
+  display: none;
+  left: auto;
+  margin: 0;
+  height: auto;
+}
+
+@media (width < 900px) {
+  .redesign-mobile-drawer:popover-open {
+    display: block;
+  }
+
+  .redesign-mobile-drawer::backdrop {
+    background: rgba(7, 21, 18, 0.36);
+  }
+}
+
 @media (width < 768px) {
   .redesign-mobile-drawer {
     top: calc(68px + env(safe-area-inset-top, 0px));

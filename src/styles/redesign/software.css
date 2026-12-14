@@ -1099,7 +1099,7 @@
 
   .enhe-redesign-production:has(.customer-support-widget[data-support-open="true"])
     .tool-detail-mobile-purchase-bar,
-  .enhe-redesign-production:has(.redesign-mobile-drawer:not([aria-hidden="true"]))
+  .enhe-redesign-production:has(.redesign-mobile-drawer:not([aria-hidden="true"]):is(:not([popover]), :popover-open))
     .tool-detail-mobile-purchase-bar {
     display: none;
   }

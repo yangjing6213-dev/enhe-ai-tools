@@ -36,7 +36,30 @@ export function SiteEntryNotice({ locale, config }: { locale: Locale; config: Si
     } catch {
       // Treat blocked storage as a fresh visit instead of preventing the page from rendering.
     }
-    setVisible(!e2eDismissed.current && !dismissedInThisSession);
+    if (e2eDismissed.current || dismissedInThisSession) {
+      setVisible(false);
+      return;
+    }
+
+    // A visitor can already be using the native menu before React mounts.
+    // Don't let showModal() dismiss it or interrupt the handoff to support.
+    const menuOpen = () => document.querySelector(
+      '.redesign-menu-trigger[aria-expanded="true"], .site-floating-mobile-menu-toggle[aria-expanded="true"], ' +
+      '.customer-support-widget[data-support-open="true"], :is(.redesign-mobile-drawer:popover-open, .site-floating-mobile-menu:popover-open)'
+    );
+    if (!menuOpen()) {
+      setVisible(true);
+      return;
+    }
+    const observer = new MutationObserver(() => {
+      if (menuOpen()) return;
+      observer.disconnect();
+      setVisible(true);
+    });
+    observer.observe(document.body, {
+      subtree: true, attributeFilter: ["aria-expanded", "data-support-open", "popover"]
+    });
+    return () => observer.disconnect();
   }, [config.enabled, config.version, isHomePath]);
 
   useEffect(() => {

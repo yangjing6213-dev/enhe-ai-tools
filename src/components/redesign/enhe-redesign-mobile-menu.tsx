@@ -47,7 +47,9 @@ export function EnheRedesignMobileMenu({
   pathname?: string;
   locale: RedesignLocale;
 }) {
-  const [open, setOpen] = useState(false);
+  // Until React takes over, the server-rendered button opens a native popover.
+  const [open, setOpen] = useState<boolean>();
+  const nativeMenu = open === undefined;
   const [layerRendered, setLayerRendered] = useState(false);
   const [inputModality, setInputModality] =
     useState<MobileNavInputModality>("pointer");
@@ -61,6 +63,14 @@ export function EnheRedesignMobileMenu({
   const layerNeedsInitializationRef = useRef(false);
   const animationIntentRef = useRef(0);
   const activeAnimationsRef = useRef<Array<{ cancel(): void }>>([]);
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    const expanded = !!panel && "popover" in panel && panel.matches(":popover-open");
+    openRef.current = expanded;
+    setLayerRendered(expanded);
+    setOpen(expanded);
+  }, []);
+
   const motionProfile: MobileNavMotionProfile = prefersReducedMotion
     ? "reduced"
     : inputModality;
@@ -403,7 +413,9 @@ export function EnheRedesignMobileMenu({
         aria-label={triggerLabel}
         aria-expanded={open}
         aria-controls={menuId}
+        popoverTarget={nativeMenu ? menuId : undefined}
         onClick={(event) => {
+          event.preventDefault();
           const modality = getClickModality(event);
           if (open) {
             close(modality);
@@ -414,27 +426,30 @@ export function EnheRedesignMobileMenu({
       >
         <span className="redesign-menu-bars" aria-hidden="true" />
       </button>
-      {layerRendered ? (
+      {nativeMenu || layerRendered ? (
         <>
-          <div
-            ref={overlayRef}
-            className="redesign-menu-overlay"
-            role="presentation"
-            aria-hidden="true"
-            data-motion-duration-ms={motionContract.overlay.durationMs}
-            data-motion-modality={motionProfile}
-            data-motion-phase={motionPhase}
-            onClick={(event) => close(getClickModality(event))}
-          />
+          {!nativeMenu && (
+            <div
+              ref={overlayRef}
+              className="redesign-menu-overlay"
+              role="presentation"
+              aria-hidden="true"
+              data-motion-duration-ms={motionContract.overlay.durationMs}
+              data-motion-modality={motionProfile}
+              data-motion-phase={motionPhase}
+              onClick={(event) => close(getClickModality(event))}
+            />
+          )}
           <aside
             ref={panelRef}
             id={menuId}
             className="redesign-mobile-drawer"
             role="dialog"
             aria-modal="true"
-            aria-hidden={open ? undefined : true}
+            popover={nativeMenu ? "auto" : undefined}
+            aria-hidden={open === false ? true : undefined}
             aria-label={triggerLabel}
-            inert={!open}
+            inert={open === false}
             data-motion-variant="directional-drawer"
             data-motion-duration-ms={motionContract.drawer.durationMs}
             data-motion-modality={motionProfile}
@@ -447,6 +462,8 @@ export function EnheRedesignMobileMenu({
               type="button"
               className="redesign-drawer-close"
               aria-label={closeLabel}
+              popoverTarget={nativeMenu ? menuId : undefined}
+              popoverTargetAction={nativeMenu ? "hide" : undefined}
               onClick={(event) => close(getClickModality(event))}
             >
               <span aria-hidden="true">×</span>
@@ -454,7 +471,7 @@ export function EnheRedesignMobileMenu({
             <nav className="redesign-mobile-nav" aria-label={triggerLabel}>
               {navItems.map((item) =>
                 item.children?.length ? (
-                  <details key={item.href} className="redesign-mobile-nav-dropdown">
+                  <details key={item.href} className="redesign-mobile-nav-dropdown" suppressHydrationWarning>
                     <summary>
                       <span>{item.label}</span>
                     </summary>

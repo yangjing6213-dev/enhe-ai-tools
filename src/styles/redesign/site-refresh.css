@@ -1695,17 +1695,17 @@ body .customer-support-widget .customer-support-launcher,
   .site-floating-actions,
 .enhe-redesign-production:has(.redesign-software-category-layer[data-layer-rendered="true"])
   .site-floating-actions,
-.enhe-redesign-production:has(.redesign-mobile-drawer:not([aria-hidden="true"]))
+.enhe-redesign-production:has(.redesign-mobile-drawer:not([aria-hidden="true"]):is(:not([popover]), :popover-open))
   .site-floating-actions {
   display: none;
 }
 
-.enhe-redesign-production:has(.redesign-mobile-drawer:not([aria-hidden="true"]))
+.enhe-redesign-production:has(.redesign-mobile-drawer:not([aria-hidden="true"]):is(:not([popover]), :popover-open))
   .customer-support-widget {
   z-index: calc(var(--enhe-z-layer) - 2) !important;
 }
 
-.enhe-redesign-production:has(.redesign-mobile-drawer:not([aria-hidden="true"]))
+.enhe-redesign-production:has(.redesign-mobile-drawer:not([aria-hidden="true"]):is(:not([popover]), :popover-open))
   .redesign-header {
   z-index: calc(var(--enhe-z-layer) + 1) !important;
 }
@@ -1738,6 +1738,19 @@ body .customer-support-widget .customer-support-launcher,
     border-radius: 14px;
     background: #fff;
     box-shadow: 0 16px 36px rgba(16, 24, 40, 0.2);
+  }
+
+  /* Native popovers are positioned against the viewport until hydration. */
+  .enhe-redesign-production .site-floating-mobile-menu[popover] {
+    display: none;
+    position: fixed;
+    inset: auto calc(16px + env(safe-area-inset-right, 0px))
+      calc(126px + var(--tool-purchase-bar-height, env(safe-area-inset-bottom, 0px))) auto;
+    margin: 0;
+  }
+
+  .enhe-redesign-production .site-floating-mobile-menu:popover-open {
+    display: grid;
   }
 
   .enhe-redesign-production .site-floating-mobile-menu :is(a, button) {

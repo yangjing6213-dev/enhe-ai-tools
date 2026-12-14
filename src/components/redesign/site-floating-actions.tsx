@@ -1,7 +1,7 @@
 "use client";
 
 import { Bell, Menu, MessageCircle, ShoppingCart, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { Locale } from "@/lib/dictionaries";
 import { getDictionary } from "@/lib/dictionaries";
@@ -45,7 +45,9 @@ export function SiteFloatingActions({
 }) {
   const [hasUnread, setHasUnread] = useState(false);
   const [openPanel, setOpenPanel] = useState<OpenPanel>(null);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>();
+  const nativeMenu = mobileMenuOpen === undefined;
+  const mobileMenuRef = useRef<HTMLElement>(null);
   const [data, setData] = useState<QuickAccessData | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -56,6 +58,12 @@ export function SiteFloatingActions({
   const userHref = isEnglish ? "/en/user" : "/user";
   const loginHref = isEnglish ? "/en/login" : "/login";
   const dictionary = getDictionary(locale);
+
+  // Preserve the first tap even if it happened before the client bundle arrived.
+  useLayoutEffect(() => {
+    const menu = mobileMenuRef.current;
+    setMobileMenuOpen(!!menu && "popover" in menu && menu.matches(":popover-open"));
+  }, []);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -164,7 +172,9 @@ export function SiteFloatingActions({
   useEffect(() => {
     if (openPanel === null && !mobileMenuOpen) return;
 
-    const closeOnOutsideClick = (event: PointerEvent) => {
+    // Let a tap on the header open its drawer before the entry notice can appear.
+    const outsideEvent = mobileMenuOpen ? "click" : "pointerdown";
+    const closeOnOutsideClick = (event: MouseEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) {
         setOpenPanel(null);
         setMobileMenuOpen(false);
@@ -176,10 +186,10 @@ export function SiteFloatingActions({
         setMobileMenuOpen(false);
       }
     };
-    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener(outsideEvent, closeOnOutsideClick);
     document.addEventListener("keydown", closeOnEscape);
     return () => {
-      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener(outsideEvent, closeOnOutsideClick);
       document.removeEventListener("keydown", closeOnEscape);
     };
   }, [openPanel, mobileMenuOpen]);
@@ -362,8 +372,14 @@ export function SiteFloatingActions({
       </div>
 
       <div className="site-floating-mobile-launcher" data-mobile-only="true">
-        {mobileMenuOpen ? (
-          <nav className="site-floating-mobile-menu" aria-label={isEnglish ? "Quick links" : "快捷入口"}>
+        {nativeMenu || mobileMenuOpen ? (
+          <nav
+            ref={mobileMenuRef}
+            id="site-mobile-quick-links"
+            popover={nativeMenu ? "auto" : undefined}
+            className="site-floating-mobile-menu"
+            aria-label={isEnglish ? "Quick links" : "快捷入口"}
+          >
             <a href={userHref + "#orders"} onClick={closePanel}>
               <ShoppingCart size={17} aria-hidden="true" />
               {isEnglish ? "Orders" : "我的订单"}
@@ -375,21 +391,28 @@ export function SiteFloatingActions({
               </span>
               {isEnglish ? "Messages" : "站内消息"}
             </a>
-            <button
-              type="button"
-              onClick={() => {
-                closePanel();
-                window.dispatchEvent(new CustomEvent("enhe:open-support", {
-                  detail: {
-                    returnFocusTarget: rootRef.current
-                      ?.querySelector<HTMLButtonElement>(".site-floating-mobile-menu-toggle") ?? null,
-                  },
-                }));
-              }}
-            >
-              <MessageCircle size={17} aria-hidden="true" />
-              {isEnglish ? "Customer support" : "联系客服"}
-            </button>
+            {nativeMenu ? (
+              <a href={isEnglish ? "/en/about#faq-contact" : "/about#faq-contact"}>
+                <MessageCircle size={17} aria-hidden="true" />
+                {isEnglish ? "Customer support" : "联系客服"}
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  closePanel();
+                  window.dispatchEvent(new CustomEvent("enhe:open-support", {
+                    detail: {
+                      returnFocusTarget: rootRef.current
+                        ?.querySelector<HTMLButtonElement>(".site-floating-mobile-menu-toggle") ?? null,
+                    },
+                  }));
+                }}
+              >
+                <MessageCircle size={17} aria-hidden="true" />
+                {isEnglish ? "Customer support" : "联系客服"}
+              </button>
+            )}
           </nav>
         ) : null}
         <button
@@ -397,8 +420,12 @@ export function SiteFloatingActions({
           type="button"
           aria-label={isEnglish ? "Open quick links" : "打开快捷入口"}
           aria-expanded={mobileMenuOpen}
+          popoverTarget={nativeMenu ? "site-mobile-quick-links" : undefined}
           aria-haspopup="true"
-          onClick={() => setMobileMenuOpen((current) => !current)}
+          onClick={(event) => {
+            event.preventDefault();
+            setMobileMenuOpen((current) => !current);
+          }}
         >
           {mobileMenuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
           {hasUnread ? <span className="site-floating-action-unread" aria-hidden="true" /> : null}
