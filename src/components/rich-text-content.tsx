@@ -2,18 +2,30 @@ import { Fragment, type ReactNode } from "react";
 import Image from "next/image";
 import type { ForumMediaAttachment } from "@/components/forum/forum-media-display";
 import { ForumVipLink } from "@/components/forum/forum-vip-download";
+import { MemberDownloadBadge } from "@/components/membership/membership-marks";
+import { isLegacyForumDownload } from "@/lib/forum-links";
 import { EmojiText } from "@/components/emoji-text";
 import { resolveRichTextMediaSrc } from "@/lib/rich-text-media";
 import { parseRichTextBlocks, parseRichTextInline, type RichTextInline } from "@/lib/rich-text-document";
 
+function VipDownloadLabel({ locale, children }: { locale: "zh" | "en"; children?: ReactNode }) {
+  return <span className="forum-vip-link-label">
+    {children ?? (locale === "en" ? "Download" : "下载")}<MemberDownloadBadge locale={locale} inline />
+  </span>;
+}
+
+function linkText(parts: RichTextInline[]): string {
+  return parts.map(part => "text" in part ? part.text : "children" in part ? linkText(part.children) : "").join("");
+}
+
 function previewText(text: string, locale: "zh" | "en", insideLink = false) {
   return text.split("\uFFFC").map((part, index) => [
-    index === 0 ? null : insideLink ? "VIP" : <ForumVipLink key={index} locale={locale} />,
+    index === 0 ? null : insideLink ? "VIP" : <ForumVipLink key={index} locale={locale}><VipDownloadLabel locale={locale} /></ForumVipLink>,
     <EmojiText key={`text-${index}`} text={part} />,
   ]);
 }
 
-type InlineProps = { mediaById: Map<string, ForumMediaAttachment>; locale: "zh" | "en"; vipPreview?: boolean };
+type InlineProps = { mediaById: Map<string, ForumMediaAttachment>; locale: "zh" | "en"; vipPreview?: boolean; vipTopic?: boolean };
 
 function InlineText({ text, ...options }: InlineProps & { text: string }) {
   const { locale, vipPreview } = options;
@@ -27,8 +39,18 @@ function InlineText({ text, ...options }: InlineProps & { text: string }) {
     if (part.type === "highlight") return <mark key={index}>{render(part.children, insideLink)}</mark>;
     if (part.type === "size") return <span key={index} style={{ fontSize: `${part.size}px` }}>{render(part.children, insideLink)}</span>;
     if (part.type === "background") return <span key={index} style={{ backgroundColor: part.color, borderRadius: 3, paddingInline: 2 }}>{render(part.children, insideLink)}</span>;
-    if (part.type === "link" && vipPreview && part.forumLink !== "public") return <ForumVipLink key={index} locale={locale}>{render(part.children, true)}</ForumVipLink>;
-    if (part.type === "link") return part.href ? <a key={index} href={part.href} {...(/^https?:\/\//i.test(part.href) ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{render(part.children, insideLink)}</a> : <span key={index}>{render(part.children, insideLink)}</span>;
+    if (part.type === "link") {
+      const label = render(part.children, true);
+      if (vipPreview && part.forumLink !== "public") {
+        return <ForumVipLink key={index} locale={locale}><VipDownloadLabel locale={locale}>{label}</VipDownloadLabel></ForumVipLink>;
+      }
+      if (!part.href) return <span key={index}>{label}</span>;
+      const vipDownload = options.vipTopic && (part.forumLink === "vip" ||
+        (!part.forumLink && isLegacyForumDownload(part.href, linkText(part.children))));
+      return <a key={index} href={part.href} {...(/^https?:\/\//i.test(part.href) ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+        {vipDownload ? <VipDownloadLabel locale={locale}>{label}</VipDownloadLabel> : label}
+      </a>;
+    }
     return null;
   });
   return <>{render(parseRichTextInline(text))}</>;
@@ -48,9 +70,9 @@ function InlineMedia({ id, mediaById, locale, vipPreview }: InlineProps & { id: 
   </span>;
 }
 
-export function RichTextContent({ content, attachments = [], locale = "zh", className, allowUrlMedia = false, mediaToolId, vipPreview }: { content: string; attachments?: ForumMediaAttachment[]; locale?: "zh" | "en"; className?: string; allowUrlMedia?: boolean; mediaToolId?: string; vipPreview?: boolean }) {
+export function RichTextContent({ content, attachments = [], locale = "zh", className, allowUrlMedia = false, mediaToolId, vipPreview, vipTopic }: { content: string; attachments?: ForumMediaAttachment[]; locale?: "zh" | "en"; className?: string; allowUrlMedia?: boolean; mediaToolId?: string; vipPreview?: boolean; vipTopic?: boolean }) {
   const mediaById = new Map(attachments.map((item) => [item.id, item]));
-  const options = { mediaById, locale, vipPreview };
+  const options = { mediaById, locale, vipPreview, vipTopic };
   return <div className={className ?? "rich-text-content"}>
     {parseRichTextBlocks(content, allowUrlMedia).map((block, index) => {
       if (block.type === "heading") return block.level === 2 ? <h2 key={index}><InlineText text={block.text} {...options} /></h2> : <h3 key={index}><InlineText text={block.text} {...options} /></h3>;

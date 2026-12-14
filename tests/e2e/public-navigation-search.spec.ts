@@ -325,7 +325,7 @@ test("VIP topic previews are public but only active members receive download lin
     const notice = page.locator("#forum-vip-download");
     try {
       await page.goto("/en" + path, { waitUntil: "commit" });
-      await page.locator(".forum-detail-content").getByText("下载文件").click();
+      await page.locator(".forum-detail-content a").filter({ hasText: "下载文件" }).getByRole("img", { name: "Members-only download" }).click();
       await expect(notice).toBeVisible({ timeout: 3000 });
       expect(new URL(page.url()).pathname).toBe("/en" + path);
     } finally {
@@ -349,6 +349,8 @@ test("VIP topic previews are public but only active members receive download lin
       await expect(content.getByRole("link", { name: "官网" })).toHaveAttribute("href", "https://example.invalid/docs");
       await expect(content.getByRole("link", { name: "旧链接" })).toHaveAttribute("href", "/ai-models");
       await expect(content.locator("[data-forum-vip-download]")).toHaveCount(2);
+      await expect(content.locator("[data-forum-vip-download] img.forum-vip-link-badge")).toHaveCount(2);
+      await expect(content.locator("a:not([data-forum-vip-download]) img.forum-vip-link-badge")).toHaveCount(0);
       await content.getByText("下载文件").click();
       const dialog = page.locator("#forum-vip-download");
       await expect(dialog).toBeVisible();
@@ -363,6 +365,8 @@ test("VIP topic previews are public but only active members receive download lin
     membershipId = membership.id;
     await page.reload();
     await expect(page.locator(".forum-detail-content").getByRole("link", { name: "下载文件" })).toHaveAttribute("href", target);
+    await expect(page.locator(".forum-detail-content a img.forum-vip-link-badge")).toHaveCount(1);
+    await expect(page.locator(".forum-detail-content").getByRole("img", { name: "会员专享下载" })).toBeVisible();
     await expect(page.locator("[data-forum-vip-download]")).toHaveCount(0);
     await prisma.membership.update({ where: { id: membershipId }, data: { status: "expired" } });
     await page.reload();

@@ -84,6 +84,30 @@ describe("forum public surfaces", () => {
     expect(unlocked).not.toContain("data-forum-vip-download");
   });
 
+  it.each(["zh", "en"] as const)("marks VIP downloads for readers and members without marking ordinary links in %s", locale => {
+    const topic = {
+      ...post, isMemberOnly: true, attachments: [],
+      content: "**[领取](vip:https://files.test/private)** [文档](public:https://docs.test/download)\n\n| 资料 | 下载 |\n|---|---|\n| [网站](public:/forum) | [旧文件](https://pan.quark.cn/s/old) |",
+      replies: [{ ...post.replies[0], children: [{ ...post.replies[0], id: "child", children: [], content: "[点击下载](https://files.test/old)" }] }],
+    };
+    for (const vipPreview of [true, false]) {
+      const html = renderToStaticMarkup(<ForumPostContent locale={locale} post={{ ...topic, vipPreview }} isAuthenticated={!vipPreview} replySubmitted={false} />);
+      const links = html.match(/<a\b[^>]*>[\s\S]*?<\/a>/g) ?? [];
+      const badged = links.filter(link => link.includes("/images/membership/vip-badge.webp"));
+      expect(badged).toHaveLength(3);
+      for (const label of ["领取", "旧文件", "点击下载"]) {
+        const link = badged.find(value => value.includes(label));
+        expect(link).toContain(locale === "zh" ? 'alt="会员专享下载"' : 'alt="Members-only download"');
+        expect(link?.includes("data-forum-vip-download")).toBe(vipPreview);
+      }
+      expect(html).toContain('href="https://docs.test/download"');
+      if (vipPreview) expect(html).not.toContain("files.test");
+      else expect(html).toContain('href="https://files.test/private"');
+    }
+    const free = renderToStaticMarkup(<ForumPostContent locale={locale} post={{ ...post, isMemberOnly: false, vipPreview: false, content: "[下载](/downloads/public.zip)" }} isAuthenticated replySubmitted={false} />);
+    expect(free).not.toContain("vip-badge.webp");
+  });
+
   it("shows localized deletion feedback on the topic list", () => {
     const chinese = renderToStaticMarkup(<ForumIndexContent locale="zh" posts={[]} isAuthenticated isAdmin postDeleted />);
     expect(chinese).toContain("话题已删除，话题及回复不再公开显示。");

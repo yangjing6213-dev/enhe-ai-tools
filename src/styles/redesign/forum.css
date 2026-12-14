@@ -149,6 +149,8 @@
 .forum-vip-note a, .forum-page [data-forum-vip-download] { color: var(--marketing-accent, #0666bf); text-decoration: underline; }
 .forum-page pre [data-forum-vip-download] { color: #fff; }
 .forum-page [data-forum-vip-download] img { cursor: pointer; }
+.forum-vip-link-label { display: inline-block; max-width: 100%; overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: 3px; }
+.forum-vip-link-badge { display: inline-block; width: 44px; height: auto; margin-inline-start: 3px; vertical-align: middle; }
 .forum-topic-card__cover > img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 220ms ease; }
 .forum-topic-card__cover:hover > img { transform: scale(1.025); }
 .forum-topic-cover__art { display: flex; box-sizing: border-box; width: 100%; height: 100%; flex-direction: column; justify-content: flex-end; gap: 8px; overflow: hidden; padding: clamp(18px, 4vw, 32px); background: #102b4e center / cover no-repeat; color: white; }

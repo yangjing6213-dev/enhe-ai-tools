@@ -198,17 +198,17 @@ function ReplyForm({ locale, postId, parentId, label }: { locale: Locale; postId
   );
 }
 
-function ReplyBranch({ locale, postId, replies, isAuthenticated, currentUserId, isAdmin, vipPreview }: { locale: Locale; vipPreview: boolean; postId: string; replies: ForumPostView["replies"]; isAuthenticated: boolean; currentUserId?: string; isAdmin: boolean }) {
+function ReplyBranch({ locale, postId, replies, isAuthenticated, currentUserId, isAdmin, vipTopic, vipPreview }: { locale: Locale; vipPreview: boolean; vipTopic: boolean; postId: string; replies: ForumPostView["replies"]; isAuthenticated: boolean; currentUserId?: string; isAdmin: boolean }) {
   const t = copy(locale);
   return <div className="forum-reply-tree">{replies.map((reply) => (
     <article className={`forum-reply-card${reply.content.trim() ? "" : " forum-reply-deleted"}`} key={reply.id}>
       <div className="forum-author-line"><UserAvatar src={reply.author.avatar} alt={reply.author.displayName} size={34} className="forum-avatar" /><span><EmojiText text={reply.author.displayName} /></span><time dateTime={reply.createdAt.toISOString()}>{dateLabel(reply.createdAt, locale)}</time></div>
-      <div className="forum-reply-content">{reply.content.trim() ? <RichTextContent vipPreview={vipPreview} content={reply.content} attachments={reply.attachments ?? []} locale={locale} /> : t.replyDeleted}</div>
+      <div className="forum-reply-content">{reply.content.trim() ? <RichTextContent vipTopic={vipTopic} vipPreview={vipPreview} content={reply.content} attachments={reply.attachments ?? []} locale={locale} /> : t.replyDeleted}</div>
       {reply.content.trim() ? <>
         <ForumMediaDisplay locale={locale} vipPreview={vipPreview} attachments={uninsertedAttachments(reply.content, reply.attachments ?? [])} />
         <div className="forum-post-meta">{!vipPreview && <ForumLikeButton locale={locale} replyId={reply.id} count={reply._count.likes} isLiked={reply.isLiked} isAuthenticated={isAuthenticated} returnTo={`/forum/${postId}`} />}{isAuthenticated && !vipPreview ? <ReplyForm locale={locale} postId={postId} parentId={reply.id} /> : null}{isAuthenticated && (isAdmin || reply.author.id === currentUserId) ? <HoldDeleteForm action={deleteForumReplyAction} locale={locale} label={t.deleteReply} data-delete-kind="forum-reply"><input type="hidden" name="replyId" value={reply.id} /></HoldDeleteForm> : null}</div>
       </> : null}
-      {reply.children.length ? <ReplyBranch locale={locale} vipPreview={vipPreview} postId={postId} replies={reply.children} isAuthenticated={isAuthenticated} currentUserId={currentUserId} isAdmin={isAdmin} /> : null}
+      {reply.children.length ? <ReplyBranch locale={locale} vipTopic={vipTopic} vipPreview={vipPreview} postId={postId} replies={reply.children} isAuthenticated={isAuthenticated} currentUserId={currentUserId} isAdmin={isAdmin} /> : null}
     </article>
   ))}</div>;
 }
@@ -226,13 +226,13 @@ export function ForumPostContent({ locale, post, isAuthenticated, currentUserId,
         <OriginalPostNote locale={locale} post={post} />
         <h1><EmojiText text={post.title} />{post.isMemberOnly ? <span className="forum-category-tag forum-vip-title-tag">VIP</span> : null}</h1>
         {post.vipPreview && <p className="forum-vip-note">{t.vipAccess} <Link href={pageHref(locale, "/membership")}>{locale === "en" ? "Join VIP" : "开通 VIP"}</Link></p>}
-        <RichTextContent vipPreview={post.vipPreview} className="forum-detail-content rich-text-content" content={post.content} attachments={post.attachments ?? []} locale={locale} />
+        <RichTextContent vipTopic={post.isMemberOnly} vipPreview={post.vipPreview} className="forum-detail-content rich-text-content" content={post.content} attachments={post.attachments ?? []} locale={locale} />
         <ForumMediaDisplay locale={locale} vipPreview={post.vipPreview} attachments={uninsertedAttachments(post.content, post.attachments ?? [])} />
         <div className="forum-post-meta forum-topic-meta">{!post.vipPreview && <ForumPostActions locale={locale} postId={post.id} title={post.title} replyCount={post.replyCount} shareCount={post._count.shares} likeCount={post._count.likes} isLiked={post.isLiked} isBookmarked={post.isBookmarked} isAuthenticated={isAuthenticated} replyHref="#replies" />}{isAuthenticated && isAdmin ? <><ForumDeletePostButton locale={locale} postId={post.id} /><Link className="forum-primary-button forum-topic-edit" href={`/admin/forum/${encodeURIComponent(post.id)}/edit`}>{locale === "en" ? "Edit topic" : "编辑话题"}</Link></> : null}</div>
       </article>
       <section className="forum-replies" id="replies">
         {!post.vipPreview && <div className="forum-section-heading">{isAuthenticated ? <ReplyForm locale={locale} postId={post.id} label={t.comment} /> : <JoinLink locale={locale} />}</div>}
-        {post.replies.length ? <ReplyBranch locale={locale} vipPreview={post.vipPreview} postId={post.id} replies={post.replies} isAuthenticated={isAuthenticated} currentUserId={currentUserId} isAdmin={isAdmin} /> : <p className="forum-empty-state">{locale === "en" ? "No replies yet." : "还没有回复。"}</p>}
+        {post.replies.length ? <ReplyBranch locale={locale} vipTopic={post.isMemberOnly} vipPreview={post.vipPreview} postId={post.id} replies={post.replies} isAuthenticated={isAuthenticated} currentUserId={currentUserId} isAdmin={isAdmin} /> : <p className="forum-empty-state">{locale === "en" ? "No replies yet." : "还没有回复。"}</p>}
       </section>
     </main>
   );
