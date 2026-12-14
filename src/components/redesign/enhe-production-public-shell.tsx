@@ -16,6 +16,21 @@ import { parseSiteAnnouncement, SITE_ANNOUNCEMENT_KEY } from "@/lib/site-announc
 import { REDESIGN_NAV_ITEMS } from "./navigation";
 import type { RedesignAccount, RedesignLanguageHrefs } from "./types";
 
+// Direct visits can paint a long topic before the client bundle is ready.
+// Only intercept gated resources. The membership CTA itself remains a normal link.
+const earlyVipDownloadScript = `document.addEventListener("click",function(e){
+  if(!e.target.closest || !e.target.closest("a[data-forum-vip-download]")) return;
+  var dialog=document.getElementById("forum-vip-download");
+  if(!dialog) return;
+  e.stopPropagation();
+  if(typeof dialog.showModal==="function"){
+    e.preventDefault();
+    if(!dialog.open) dialog.showModal();
+  }else if(!window.confirm(document.getElementById("forum-vip-description").textContent)){
+    e.preventDefault();
+  }
+},true);`;
+
 function toRedesignLocale(locale: Locale) {
   return locale === "en" ? "en" : "zh";
 }
@@ -65,6 +80,13 @@ export async function EnheRedesignPublicHeader({
         suppressHydrationWarning
         dangerouslySetInnerHTML={{ __html: earlyMobileMenuScript }}
       />
+      {/^\/(?:en\/)?forum\/[^/]+\/?$/.test(pathname) && (
+        <script
+          nonce={requestHeaders.get("x-nonce") ?? undefined}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: earlyVipDownloadScript }}
+        />
+      )}
       <EnheRedesignHeader
         locale={redesignLocale}
         homeHref={buildLocalePath("/", locale)}

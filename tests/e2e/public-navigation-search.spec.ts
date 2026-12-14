@@ -270,6 +270,25 @@ test("VIP topic previews are public but only active members receive download lin
     const path = `/forum/${topic.id}`;
     await page.goto("/forum");
     await expect(page.locator(`h2 a[href="${path}"]`)).toHaveText(topic.title);
+    // A direct visit may expose the download link before React has loaded.
+    let release!: () => void;
+    const scripts = new Promise<void>(resolve => { release = resolve; });
+    const chunks = "**/_next/static/**/*.js*";
+    await page.route(chunks, async route => { await scripts; await route.continue(); });
+    const notice = page.locator("#forum-vip-download");
+    try {
+      await page.goto("/en" + path, { waitUntil: "commit" });
+      await page.locator(".forum-detail-content").getByText("下载文件").click();
+      await expect(notice).toBeVisible({ timeout: 3000 });
+      expect(new URL(page.url()).pathname).toBe("/en" + path);
+    } finally {
+      release();
+    }
+    await page.waitForLoadState("load");
+    await page.unroute(chunks);
+    await expect(notice).toBeVisible();
+    await notice.getByRole("button", { name: "Close" }).click();
+    await expect(notice).toBeHidden();
     for (const prefix of ["/en", ""]) {
       if (!prefix) {
         await login(page, userEmail);

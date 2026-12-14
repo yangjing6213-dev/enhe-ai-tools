@@ -220,6 +220,7 @@ export function ForumPostContent({ locale, post, isAuthenticated, currentUserId,
       <Link className="forum-back-link" href={pageHref(locale, "/forum")}><span aria-hidden="true">◀</span> {t.back}</Link>
       {replySubmitted ? <p className="forum-success-notice">{t.replyPublished}</p> : null}
       <ForumTopicViewTracker path={pageHref(locale, `/forum/${encodeURIComponent(post.id)}`)} postId={post.id} />
+      {post.vipPreview && <ForumVipDialog locale={locale} postId={post.id} signedIn={isAuthenticated} />}
       <article className="forum-post-card forum-post-detail">
         <div className="forum-post-header"><div className="forum-author-line"><UserAvatar src={post.author.avatar} alt={post.author.displayName} size={44} className="forum-avatar" /><span><EmojiText text={post.author.displayName} /></span><time dateTime={post.createdAt.toISOString()}>{dateLabel(post.createdAt, locale)}</time></div><span className="forum-category-tag">{getForumCategoryLabel(post.category, locale)}</span></div>
         <OriginalPostNote locale={locale} post={post} />
@@ -229,7 +230,6 @@ export function ForumPostContent({ locale, post, isAuthenticated, currentUserId,
         <ForumMediaDisplay locale={locale} vipPreview={post.vipPreview} attachments={uninsertedAttachments(post.content, post.attachments ?? [])} />
         <div className="forum-post-meta forum-topic-meta">{!post.vipPreview && <ForumPostActions locale={locale} postId={post.id} title={post.title} replyCount={post.replyCount} shareCount={post._count.shares} likeCount={post._count.likes} isLiked={post.isLiked} isBookmarked={post.isBookmarked} isAuthenticated={isAuthenticated} replyHref="#replies" />}{isAuthenticated && isAdmin ? <><ForumDeletePostButton locale={locale} postId={post.id} /><Link className="forum-primary-button forum-topic-edit" href={`/admin/forum/${encodeURIComponent(post.id)}/edit`}>{locale === "en" ? "Edit topic" : "编辑话题"}</Link></> : null}</div>
       </article>
-      {post.vipPreview && <ForumVipDialog locale={locale} postId={post.id} signedIn={isAuthenticated} />}
       <section className="forum-replies" id="replies">
         {!post.vipPreview && <div className="forum-section-heading">{isAuthenticated ? <ReplyForm locale={locale} postId={post.id} label={t.comment} /> : <JoinLink locale={locale} />}</div>}
         {post.replies.length ? <ReplyBranch locale={locale} vipPreview={post.vipPreview} postId={post.id} replies={post.replies} isAuthenticated={isAuthenticated} currentUserId={currentUserId} isAdmin={isAdmin} /> : <p className="forum-empty-state">{locale === "en" ? "No replies yet." : "还没有回复。"}</p>}

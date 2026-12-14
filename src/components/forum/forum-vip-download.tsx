@@ -34,7 +34,7 @@ export function ForumVipDialog({ locale, postId, signedIn }: { locale: Locale; p
   const prefix = en ? "/en" : "";
   const returnTo = encodeURIComponent(`${prefix}/forum/${postId}`);
   return (
-    <dialog className="enhe-membership-dialog" id="forum-vip-download" aria-labelledby="forum-vip-title" aria-describedby="forum-vip-description" data-no-card-glow>
+    <dialog className="enhe-membership-dialog" id="forum-vip-download" aria-labelledby="forum-vip-title" aria-describedby="forum-vip-description" data-no-card-glow suppressHydrationWarning>
       <h2 id="forum-vip-title">{en ? "VIP membership required" : "VIP 专享下载"}</h2>
       <p id="forum-vip-description">{message(locale)}</p>
       <div className="enhe-membership-dialog-actions">
