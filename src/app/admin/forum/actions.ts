@@ -7,6 +7,7 @@ import { requireAdmin } from "@/lib/auth";
 import { createAdminAuditCreateData, getAdminAuditRequestContext, writeAdminAuditLog } from "@/lib/admin-audit";
 import { buildLocalePath } from "@/lib/seo";
 import { forumPostInputSchema } from "@/lib/forum-rules";
+import { hasVipDownloadLink } from "@/lib/forum-links";
 import { assertForumAttachmentSelection, forumAttachmentLifetimeMs, readForumAttachmentIds } from "@/lib/forum-media";
 import { getForumImageMaxCount } from "@/lib/forum-media-limits";
 import { deleteForumMediaStoredFile } from "@/lib/forum-media-storage";
@@ -121,7 +122,8 @@ export async function updateForumPostAction(formData: FormData) {
   }
   const removedAttachments = existingAttachments.filter((attachment) => !attachmentIds.includes(attachment.id));
   const retiredAt = new Date();
-  const isMemberOnly = formData.has("isMemberOnly") ? formData.getAll("isMemberOnly").includes("true") : undefined;
+  const isMemberOnly = hasVipDownloadLink(parsed.data.content) ? true
+    : formData.has("isMemberOnly") ? formData.getAll("isMemberOnly").includes("true") : undefined;
   const auditData = createAdminAuditCreateData({
     adminId: admin.id,
     action: "forum.post.edited",

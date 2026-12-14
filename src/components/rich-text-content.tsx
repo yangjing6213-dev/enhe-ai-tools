@@ -27,7 +27,7 @@ function InlineText({ text, ...options }: InlineProps & { text: string }) {
     if (part.type === "highlight") return <mark key={index}>{render(part.children, insideLink)}</mark>;
     if (part.type === "size") return <span key={index} style={{ fontSize: `${part.size}px` }}>{render(part.children, insideLink)}</span>;
     if (part.type === "background") return <span key={index} style={{ backgroundColor: part.color, borderRadius: 3, paddingInline: 2 }}>{render(part.children, insideLink)}</span>;
-    if (part.type === "link" && vipPreview) return <ForumVipLink key={index} locale={locale}>{render(part.children, true)}</ForumVipLink>;
+    if (part.type === "link" && vipPreview && part.forumLink !== "public") return <ForumVipLink key={index} locale={locale}>{render(part.children, true)}</ForumVipLink>;
     if (part.type === "link") return part.href ? <a key={index} href={part.href} {...(/^https?:\/\//i.test(part.href) ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{render(part.children, insideLink)}</a> : <span key={index}>{render(part.children, insideLink)}</span>;
     return null;
   });

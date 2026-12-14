@@ -256,11 +256,58 @@ async function login(page: Page, email: string) {
   await page.getByRole("button", { name: /登录|Log in/i }).click();
 }
 
+test("VIP topic links can be added, edited and switched back to public", async ({ page }) => {
+  const title = `VIP links ${suffix}`;
+  const address = "https://example.invalid/access?token=private";
+  const surface = page.locator(".rich-text-editor__surface");
+  const dialog = page.getByRole("dialog", { name: "超链接" });
+  const checkbox = dialog.getByRole("checkbox", { name: "VIP 下载链接" });
+  const apply = dialog.getByRole("button", { name: "确定" });
+  const topicVip = page.locator('input[type="checkbox"][name="isMemberOnly"]');
+  const lookup = () => prisma.forumPost.findFirstOrThrow({ where: { title, authorId: adminId } });
+  try {
+    await login(page, adminEmail);
+    await expect(page).toHaveURL(/\/admin/, { timeout: 15_000 });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/forum/new");
+    await page.locator('input[name="title"]').fill(title);
+    await surface.fill("领取资源");
+    await surface.selectText();
+    await page.getByRole("button", { name: "超链接", exact: true }).click();
+    await expect(checkbox).not.toBeChecked();
+    await dialog.getByLabel("链接地址").fill(address);
+    await checkbox.check();
+    await apply.click();
+    await expect(topicVip).toBeChecked();
+    await expect(surface.locator('a[data-forum-link="vip"]')).toHaveText("领取资源");
+    await page.getByRole("button", { name: "发布话题", exact: true }).click();
+    await expect(page).toHaveURL(/submitted=1/);
+    const saved = await lookup();
+    expect(saved).toMatchObject({ isMemberOnly: true, content: `[领取资源](vip:${address})` });
+    await page.goto(`/admin/forum/${saved.id}/edit`);
+    await surface.locator("a").click();
+    await expect(checkbox).toBeChecked();
+    await expect(dialog.getByLabel("链接地址")).toHaveValue(address);
+    await checkbox.uncheck();
+    await dialog.getByLabel("链接地址").fill("https://example.invalid/download");
+    await apply.click();
+    await expect(topicVip).toBeChecked();
+    await page.getByRole("button", { name: "保存修改", exact: true }).click();
+    await expect(page).toHaveURL(/saved=1/);
+    expect(await lookup()).toMatchObject({ isMemberOnly: true, content: "[领取资源](public:https://example.invalid/download)" });
+    await page.reload();
+    await surface.locator("a").click();
+    await expect(checkbox).not.toBeChecked();
+  } finally {
+    await prisma.forumPost.deleteMany({ where: { title, authorId: adminId } });
+  }
+});
+
 test("VIP topic previews are public but only active members receive download links", async ({ page }) => {
   const target = `https://example.invalid/private-${suffix}.zip`;
   const topic = await prisma.forumPost.create({
     data: {
-      title: `VIP 阅读测试 ${suffix}`, content: `公开说明 [下载文件](${target})\n\n${target}`,
+      title: `VIP 阅读测试 ${suffix}`, content: `公开说明 [下载文件](vip:${target})\n\n${target}\n\n[官网](public:https://example.invalid/docs) [旧链接](/ai-models)`,
       authorId: adminId, category: "workflow", status: "approved", isMemberOnly: true,
     },
   });
@@ -299,6 +346,8 @@ test("VIP topic previews are public but only active members receive download lin
       expect(await response!.text()).not.toContain("private-" + suffix);
       const content = page.locator(".forum-detail-content");
       await expect(content).toContainText("公开说明");
+      await expect(content.getByRole("link", { name: "官网" })).toHaveAttribute("href", "https://example.invalid/docs");
+      await expect(content.getByRole("link", { name: "旧链接" })).toHaveAttribute("href", "/ai-models");
       await expect(content.locator("[data-forum-vip-download]")).toHaveCount(2);
       await content.getByText("下载文件").click();
       const dialog = page.locator("#forum-vip-download");
@@ -313,7 +362,7 @@ test("VIP topic previews are public but only active members receive download lin
     });
     membershipId = membership.id;
     await page.reload();
-    await expect(page.locator(".forum-detail-content a")).toHaveAttribute("href", target);
+    await expect(page.locator(".forum-detail-content").getByRole("link", { name: "下载文件" })).toHaveAttribute("href", target);
     await expect(page.locator("[data-forum-vip-download]")).toHaveCount(0);
     await prisma.membership.update({ where: { id: membershipId }, data: { status: "expired" } });
     await page.reload();

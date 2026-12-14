@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
 import { normalizeMediaSrc } from "@/lib/media";
+import { safeRichTextHref } from "@/lib/rich-text-document";
 import { editableHtmlToRichText, readEditableCodeText, richTextToEditableHtml } from "@/lib/rich-text-visual";
 
 type EditorAttachment = { id: string; kind: string; originalName: string };
@@ -27,6 +28,8 @@ type RichTextEditorProps = {
   className?: string;
   emojiPicker?: boolean;
   newsMedia?: boolean;
+  forumLinks?: boolean;
+  forumVipTopic?: boolean;
   initialAttachments?: EditorAttachment[];
   headingStyle?: "forum" | "news";
 };
@@ -74,10 +77,16 @@ export function wrapTextSelection(value: string, start: number, end: number, pre
   };
 }
 
-export function RichTextEditor({ name, locale, id, ariaLabel, defaultValue, value, onChange, required, minLength, maxLength, rows = 10, placeholder, className, emojiPicker = false, newsMedia = false, initialAttachments = [], headingStyle = "forum" }: RichTextEditorProps) {
+export function RichTextEditor({ name, locale, id, ariaLabel, defaultValue, value, onChange, required, minLength, maxLength, rows = 10, placeholder, className, emojiPicker = false, newsMedia = false, forumLinks = false, forumVipTopic = false, initialAttachments = [], headingStyle = "forum" }: RichTextEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const selectionRef = useRef<Range | null>(null);
+  const linkDialog = useRef<HTMLDialogElement>(null);
+  const linkText = useRef<HTMLInputElement>(null);
+  const linkUrl = useRef<HTMLInputElement>(null);
+  const linkVip = useRef<HTMLInputElement>(null);
+  const linkTarget = useRef<{ range: Range; anchor: HTMLAnchorElement | null } | null>(null);
+  const [linkNotice, setLinkNotice] = useState("");
   const selectedFontSizeRef = useRef<string | null>(null);
   const initialValue = useRef(value ?? defaultValue ?? "");
   const lastValue = useRef(initialValue.current);
@@ -104,8 +113,8 @@ export function RichTextEditor({ name, locale, id, ariaLabel, defaultValue, valu
     return normalizeMediaSrc(source) ?? source;
   }
 
-  const optionsRef = useRef({ resolveMediaSrc: resolvePreview, attachments: attachmentsRef.current, headingStyle });
-  optionsRef.current = { resolveMediaSrc: resolvePreview, attachments: attachmentsRef.current, headingStyle };
+  const optionsRef = useRef({ resolveMediaSrc: resolvePreview, attachments: attachmentsRef.current, headingStyle, forumLinks, forumVipTopic });
+  optionsRef.current = { resolveMediaSrc: resolvePreview, attachments: attachmentsRef.current, headingStyle, forumLinks, forumVipTopic };
   // Keep the prop object stable: React must not replace the live editable DOM on keystrokes.
   const initialMarkup = useRef<{ __html: string } | null>(null);
   if (initialMarkup.current === null) initialMarkup.current = { __html: withEditableMediaTail(richTextToEditableHtml(initialValue.current, optionsRef.current)) };
@@ -144,7 +153,14 @@ export function RichTextEditor({ name, locale, id, ariaLabel, defaultValue, valu
       element.removeAttribute("size");
       element.style.fontSize = `${selectedFontSizeRef.current}px`;
     });
-    const next = editableHtmlToRichText(surface, { headingStyle });
+    const vipField = forumLinks ? field.form?.querySelector<HTMLInputElement>('input[type="checkbox"][name="isMemberOnly"]') : null;
+    if (vipField && surface.querySelector('a[data-forum-link="vip"]')) {
+      if (!vipField.checked) {
+        vipField.checked = true;
+        setLinkNotice(english ? "VIP downloads enabled. Change or remove all VIP links before disabling." : "已勾选话题的 VIP 专享下载。如需取消，请先将所有 VIP 下载链接改为普通链接或移除。");
+      }
+    } else if (forumLinks) setLinkNotice("");
+    const next = editableHtmlToRichText(surface, { headingStyle, forumLinks, forumVipTopic: vipField?.checked });
     field.value = next;
     if (next !== lastValue.current) {
       lastValue.current = next;
@@ -258,13 +274,16 @@ export function RichTextEditor({ name, locale, id, ariaLabel, defaultValue, valu
     rememberSelection();
   }
 
-  const latestHandlers = useRef({ rememberSelection, replaceStoredValue, insertRichText, required, minLength, maxLength, english });
-  latestHandlers.current = { rememberSelection, replaceStoredValue, insertRichText, required, minLength, maxLength, english };
+  const latestHandlers = useRef({ rememberSelection, replaceStoredValue, insertRichText, publishValue, required, minLength, maxLength, english });
+  latestHandlers.current = { rememberSelection, replaceStoredValue, insertRichText, publishValue, required, minLength, maxLength, english };
 
   useEffect(() => {
     const field = textareaRef.current;
     const form = field?.form;
     if (!field) return;
+    const vipField = forumLinks ? form?.querySelector<HTMLInputElement>('input[type="checkbox"][name="isMemberOnly"]') : null;
+    const onVipChange = () => latestHandlers.current.publishValue();
+    vipField?.addEventListener("change", onVipChange);
     const onSelection = () => latestHandlers.current.rememberSelection();
     const onExternalInput = () => {
       if (field.value !== lastValue.current) {
@@ -299,12 +318,13 @@ export function RichTextEditor({ name, locale, id, ariaLabel, defaultValue, valu
     form?.addEventListener("reset", onReset);
     return () => {
       document.removeEventListener("selectionchange", onSelection);
+      vipField?.removeEventListener("change", onVipChange);
       field.removeEventListener("input", onExternalInput);
       field.removeEventListener("rich-text-insert", onInsert);
       form?.removeEventListener("submit", onSubmit, { capture: true });
       form?.removeEventListener("reset", onReset);
     };
-  }, []);
+  }, [forumLinks]);
 
   useEffect(() => {
     if (value !== undefined && value !== lastValue.current) latestHandlers.current.replaceStoredValue(value);
@@ -353,7 +373,72 @@ export function RichTextEditor({ name, locale, id, ariaLabel, defaultValue, valu
     }
   }
 
+  function openForumLink(clicked?: HTMLAnchorElement) {
+    const dialog = linkDialog.current;
+    const range = restoreSelection()?.getRangeAt(0).cloneRange();
+    if (!dialog || !range || !linkText.current || !linkUrl.current || !linkVip.current) return;
+    const node = range.commonAncestorContainer;
+    const parent = node instanceof Element ? node : node.parentElement;
+    const anchor = clicked ?? parent?.closest("a") ?? null;
+    setLinkNotice("");
+    if (!anchor && (parent?.closest("pre") || range.cloneContents().querySelector("a,pre,table,[contenteditable=false]"))) {
+      setLinkNotice(english ? "Select plain text or click a single link to edit it." : "请选择一段文字，或直接点击已有链接进行修改。");
+      return;
+    }
+    linkTarget.current = { range, anchor };
+    linkText.current.value = anchor?.textContent ?? range.toString();
+    linkUrl.current.value = anchor?.getAttribute("href") ?? "";
+    linkVip.current.checked = anchor?.dataset.forumLink === "vip";
+    if (typeof dialog.showModal === "function") dialog.showModal();
+    else dialog.setAttribute("open", "");
+    linkUrl.current.focus();
+  }
+
+  function closeForumLink() {
+    const dialog = linkDialog.current;
+    if (typeof dialog?.close === "function") dialog.close();
+    else dialog?.removeAttribute("open");
+    restoreSelection(linkTarget.current?.range);
+    linkTarget.current = null;
+  }
+
+  function applyForumLink() {
+    const target = linkTarget.current;
+    const url = linkUrl.current;
+    if (!target || !url || !linkVip.current || !linkText.current) return;
+    const href = safeRichTextHref(url.value);
+    if (!href) {
+      url.setCustomValidity(english ? "Enter a valid http(s) URL or site path." : "请输入有效的 http(s) 链接或站内路径。");
+      url.reportValidity();
+      url.setCustomValidity("");
+      return;
+    }
+    const { anchor, range } = target;
+    const label = linkText.current.value.trim() || href;
+    const link = anchor ?? document.createElement("a");
+    link.setAttribute("href", href);
+    link.dataset.forumLink = linkVip.current.checked ? "vip" : "public";
+    closeForumLink();
+    if (anchor) {
+      if (link.textContent?.trim() !== label) link.textContent = label;
+      publishValue();
+    } else {
+      if (!range.collapsed && range.toString().trim() === label) {
+        const selection = range.cloneContents();
+        const block = selection.firstElementChild;
+        if (selection.childNodes.length === 1 && block?.matches("p,div,h2,h3,blockquote")) selection.replaceChildren(...block.childNodes);
+        if (selection.querySelector("p,div,h2,h3,blockquote,br")) {
+          setLinkNotice(english ? "Select text within one paragraph." : "请选择同一段落内的文字。");
+          return;
+        }
+        link.append(selection);
+      } else link.textContent = label;
+      insertHtml(link.outerHTML, range);
+    }
+  }
+
   function addLink() {
+    if (forumLinks) return openForumLink();
     const url = window.prompt(english ? "Enter an http(s) link" : "输入 http(s) 链接", "https://");
     if (!url || !/^https?:\/\//i.test(url.trim()) || /[\x00-\x20<>"']/u.test(url.trim())) return;
     const selection = restoreSelection();
@@ -396,7 +481,12 @@ export function RichTextEditor({ name, locale, id, ariaLabel, defaultValue, valu
         onKeyUp={rememberSelection}
         onMouseUp={rememberSelection}
         onFocus={rememberSelection}
-        onClick={(event) => { if ((event.target as HTMLElement).closest("a")) event.preventDefault(); }}
+        onClick={(event) => {
+          const link = (event.target as HTMLElement).closest("a");
+          if (!link) return;
+          event.preventDefault();
+          if (forumLinks && window.getSelection()?.isCollapsed) openForumLink(link);
+        }}
         onPaste={(event) => { event.preventDefault(); insertPastedText(event.clipboardData.getData("text/plain")); }}
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => { event.preventDefault(); insertPastedText(event.dataTransfer.getData("text/plain")); }}
@@ -433,6 +523,34 @@ export function RichTextEditor({ name, locale, id, ariaLabel, defaultValue, valu
             }} />
         </label>}
       </div>
+      {forumLinks && <>
+        {linkNotice && <p role="status" className="text-sm">{linkNotice}</p>}
+        <dialog
+          ref={linkDialog}
+          className="rich-text-editor__link-dialog"
+          aria-label={english ? "Link" : "超链接"}
+          onCancel={(event) => { event.preventDefault(); closeForumLink(); }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing && event.target instanceof HTMLInputElement) {
+              event.preventDefault();
+              applyForumLink();
+            }
+          }}
+        >
+          <h2>{english ? "Link" : "超链接"}</h2>
+          <label>{english ? "Link text" : "链接文字"}<input ref={linkText} type="text" autoComplete="off" /></label>
+          <label>{english ? "Link URL" : "链接地址"}<input ref={linkUrl} type="text" inputMode="url" placeholder="https://" autoComplete="off" /></label>
+          <label className="forum-vip-field">
+            <input ref={linkVip} type="checkbox" />
+            <span>{english ? "VIP download link" : "VIP 下载链接"}</span>
+          </label>
+          <p className="text-sm">{english ? "Leave unchecked for a public link. Selecting this also enables VIP downloads for the topic." : "不勾选时所有人都可访问。勾选后将自动开启话题的 VIP 专享下载。"}</p>
+          <div className="mt-5 flex flex-wrap justify-end gap-2">
+            <button type="button" onClick={closeForumLink}>{english ? "Cancel" : "取消"}</button>
+            <button type="button" onClick={applyForumLink}>{english ? "Apply" : "确定"}</button>
+          </div>
+        </dialog>
+      </>}
       <textarea
         ref={textareaRef}
         name={name}

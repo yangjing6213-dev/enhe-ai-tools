@@ -129,6 +129,15 @@ describe("forum moderation actions", () => {
     }
   });
 
+  it("keeps a topic VIP if a download marker remains when the topic checkbox is omitted or cleared", async () => {
+    const fields = { id: "post-1", category: "experience", title: "更新标题", content: "[领取](vip:https://test.org/access)" };
+    for (const data of [fields, { ...fields, isMemberOnly: "false" }]) {
+      mocks.postFindUnique.mockResolvedValueOnce({ ...fields, isMemberOnly: false });
+      await forumActions.updateForumPostAction(form(data));
+      expect(mocks.postUpdate).toHaveBeenLastCalledWith({ where: { id: "post-1" }, data: expect.objectContaining({ isMemberOnly: true }) });
+    }
+  });
+
   it("rejects invalid topic edits before writing", async () => {
     const updateTopic = (forumActions as Record<string, unknown>).updateForumPostAction as ((data: FormData) => Promise<void>) | undefined;
     expect(updateTopic).toBeTypeOf("function");

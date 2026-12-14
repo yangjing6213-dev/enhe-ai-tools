@@ -6,6 +6,16 @@ import { RichTextContent } from "./rich-text-content";
 Object.assign(globalThis, { React });
 
 describe("RichTextContent", () => {
+  it("separates public hyperlinks and protected downloads in the same VIP topic", () => {
+    const content = "**[教程](public:https://example.org/guide)** [领取](vip:https://example.org/secret) [不安全](public:javascript:alert)";
+    const html = renderToStaticMarkup(<RichTextContent content={content} vipPreview />);
+    expect(html).toContain('<strong><a href="https://example.org/guide" target="_blank" rel="noopener noreferrer"><span>教程</span></a>');
+    expect(html.match(/data-forum-vip-download=/g)).toHaveLength(1);
+    expect(html).not.toMatch(/secret|javascript:/);
+    const member = renderToStaticMarkup(<RichTextContent content={content} />);
+    expect(member).toContain('href="https://example.org/secret"');
+    expect(member).not.toMatch(/data-forum-vip-download|javascript:|vip:https|public:https/);
+  });
   it("restores historical topic paragraphs with several excess gaps and no prompt heading", () => {
     const lines = ["请根据参考画面构思一个安静的海边小镇，保持同样的光线。", "镜头逐渐移到房屋外侧，记录海浪轻轻拍打礁石的声音。", "最后留出几秒展示天空与海面交接的颜色，画面保持稳定。"];
     const content = ["画面参考", "```", lines.join("\n\n\n\n\n"), "```"].join("\n");

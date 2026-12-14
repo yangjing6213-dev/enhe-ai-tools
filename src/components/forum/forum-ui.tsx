@@ -44,7 +44,7 @@ function copy(locale: Locale) {
     published: "Topic published.",
     replyPublished: "Reply published.",
     vipSetting: "VIP downloads (everyone can read the topic)",
-    vipAccess: "VIP membership is required for downloads.",
+    vipAccess: "Regular links are open to everyone. VIP downloads require membership.",
     postDeleted: "Topic deleted. The topic and its replies are no longer public.",
     reply: "Reply",
     replyPlaceholder: "Write a helpful reply",
@@ -73,7 +73,7 @@ function copy(locale: Locale) {
     published: "话题已发布。",
     replyPublished: "回复已发布。",
     vipSetting: "设为 VIP 专享下载（话题可公开阅读）",
-    vipAccess: "开通 VIP 后即可下载本话题资源。",
+    vipAccess: "普通链接可直接访问，VIP 下载链接需开通会员。",
     postDeleted: "话题已删除，话题及回复不再公开显示。",
     reply: "回复",
     replyPlaceholder: "写下你的回复",
@@ -245,14 +245,14 @@ export function ForumNewPostContent({ locale, submitted, isAuthenticated, isAdmi
       <Link className="forum-back-link" href={pageHref(locale, "/forum")}><span aria-hidden="true">◀</span> {t.back}</Link>
       <section className="forum-form-card">
         <h1>{t.newPost}</h1>
-        <p>{isAdmin ? (locale === "en" ? "You can restrict downloads to VIP members before publishing." : "发布前可设置是否仅限 VIP 下载。") : t.submitHint}</p>
+        <p>{isAdmin ? (locale === "en" ? "Links are public by default. Select “VIP download link” for members-only files." : "超链接默认公开。添加会员专享资源时，请勾选「VIP 下载链接」。") : t.submitHint}</p>
         {submitted ? <p className="forum-success-notice">{t.published}</p> : null}
         {isAuthenticated ? <form action={createForumPostAction}>
           <label><span>{t.categoryLabel}</span><span className="forum-form-select-control"><select name="category" required defaultValue="question">{categories.map((category) => <option key={category} value={category}>{getForumCategoryLabel(category, locale)}</option>)}</select></span></label>
           <label><span>{t.titleLabel}</span><input name="title" required minLength={2} maxLength={120} placeholder={t.titlePlaceholder} /></label>
           {isAdmin ? <ForumVipField locale={locale} /> : null}
           <label htmlFor="forum-post-content">{t.contentLabel}</label>
-          <RichTextEditor id="forum-post-content" ariaLabel={t.contentLabel} name="content" locale={locale} required minLength={2} placeholder={t.contentPlaceholder} />
+          <RichTextEditor id="forum-post-content" ariaLabel={t.contentLabel} name="content" locale={locale} forumLinks={isAdmin} required minLength={2} placeholder={t.contentPlaceholder} />
           <ForumMediaEditor locale={locale} allowVideo allowCover />
           <button className="forum-primary-button" type="submit">{t.submit}</button>
         </form> : <JoinLink locale={locale} returnTo="/forum/new" />}

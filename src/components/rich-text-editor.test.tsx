@@ -31,6 +31,19 @@ describe("rich text editor", () => {
     expect(html).toContain('aria-label="内容"');
   });
 
+  it.each(["zh", "en"] as const)("offers explicit VIP downloads only in the enabled topic editor (%s)", locale => {
+    const content = "[Docs](public:https://docs.test/guide) [File](vip:https://files.test/download)";
+    const html = renderToStaticMarkup(<RichTextEditor name="content" locale={locale} forumLinks forumVipTopic defaultValue={content} />);
+    expect(html).toContain(locale === "zh" ? "VIP 下载链接" : "VIP download link");
+    expect(html).toContain(locale === "zh" ? "链接地址" : "Link URL");
+    expect(html).toContain('data-forum-link="vip"');
+    expect(html).toContain('data-forum-link="public"');
+    expect(html).not.toContain('href="vip:');
+    expect(html).not.toContain('href="public:');
+    expect(html).not.toMatch(/<input[^>]*type="checkbox"[^>]*checked/);
+    expect(renderToStaticMarkup(<RichTextEditor name="content" locale={locale} />)).not.toContain("<dialog");
+  });
+
   it("opts only an explicitly enabled visual editor into the site sticker picker", () => {
     const enabled = renderToStaticMarkup(<RichTextEditor name="content" locale="zh" emojiPicker />);
     const disabled = renderToStaticMarkup(<RichTextEditor name="content" locale="zh" />);

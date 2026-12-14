@@ -6,7 +6,7 @@ export type RichTextInline =
   | { type: "bold" | "highlight"; children: RichTextInline[] }
   | { type: "size"; size: number; children: RichTextInline[] }
   | { type: "background"; color: string; children: RichTextInline[] }
-  | { type: "link"; href: string | null; children: RichTextInline[] };
+  | { type: "link"; href: string | null; forumLink?: "vip" | "public"; children: RichTextInline[] };
 
 export function safeRichTextHref(value: string) {
   const href = value.trim();
@@ -16,6 +16,12 @@ export function safeRichTextHref(value: string) {
     catch { return null; }
   }
   return href.startsWith("/") && !href.startsWith("//") ? href : null;
+}
+
+export function parseRichTextTarget(target: string): { href: string | null; forumLink?: "vip" | "public" } {
+  const forumLink = target.startsWith("vip:") ? "vip" : target.startsWith("public:") ? "public" : undefined;
+  const href = safeRichTextHref(forumLink ? target.slice(forumLink.length + 1) : target);
+  return forumLink ? { href, forumLink } : { href };
 }
 
 export function parseRichTextInline(text: string, depth = 0): RichTextInline[] {
@@ -36,7 +42,7 @@ export function parseRichTextInline(text: string, depth = 0): RichTextInline[] {
     } else if (match[7]) result.push({ type: "bold", children: child(match[7]) });
     else if (match[8]) result.push({ type: "highlight", children: child(match[8]) });
     else if (match[9]) result.push({ type: "code", text: match[9].replace(/\\([\\*\[\]`|])/gu, "$1") });
-    else if (match[10]) result.push({ type: "link", href: safeRichTextHref(match[11]), children: child(match[10]) });
+    else if (match[10]) result.push({ type: "link", ...parseRichTextTarget(match[11]), children: child(match[10]) });
     cursor = match.index + match[0].length;
   }
   if (cursor < text.length) result.push({ type: "text", text: text.slice(cursor) });

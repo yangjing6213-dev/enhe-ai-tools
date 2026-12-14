@@ -1,6 +1,9 @@
 import { parseRichTextBlocks, parseRichTextInline, safeRichTextHref, type RichTextInline } from "@/lib/rich-text-document";
+import { isLegacyForumDownload } from "@/lib/forum-links";
 
 type VisualOptions = {
+  forumLinks?: boolean;
+  forumVipTopic?: boolean;
   resolveMediaSrc?: (source: string) => string;
   attachments?: Array<{ id: string; kind: string; originalName: string }>;
   headingStyle?: "forum" | "news";
@@ -28,7 +31,13 @@ export function richTextToEditableHtml(content: string, options: VisualOptions =
     if (part.type === "highlight") return `<mark>${inline(part.children)}</mark>`;
     if (part.type === "size") return `<span style="font-size:${part.size}px">${inline(part.children)}</span>`;
     if (part.type === "background") return `<span style="background-color:${part.color}">${inline(part.children)}</span>`;
-    if (part.type === "link") return part.href ? `<a href="${escape(part.href)}">${inline(part.children)}</a>` : inline(part.children);
+    if (part.type === "link") {
+      const label = inline(part.children);
+      if (!part.href) return label;
+      const access = part.forumLink ?? (options.forumVipTopic && isLegacyForumDownload(part.href, label) ? "vip" : "public");
+      const attribute = options.forumLinks ? ` data-forum-link="${access}"` : "";
+      return `<a href="${escape(part.href)}"${attribute}>${label}</a>`;
+    }
     return "";
   }).join("");
   const text = (value: string) => inline(parseRichTextInline(value)).replace(/\n/gu, "<br>");
@@ -99,7 +108,7 @@ export function readEditableCodeText(root: ParentNode): string {
   return lines.join("\n").replace(/\u00a0/gu, " ");
 }
 
-export function editableHtmlToRichText(root: HTMLElement, options: Pick<VisualOptions, "headingStyle"> = {}): string {
+export function editableHtmlToRichText(root: HTMLElement, options: Pick<VisualOptions, "headingStyle" | "forumLinks" | "forumVipTopic"> = {}): string {
   const urlMedia = (element: HTMLElement) => {
     const label = (element.dataset.richUrlLabel ?? "").replace(/[\r\n[\]]/gu, " ");
     return `!${element.dataset.richUrlKind === "video" ? "video" : ""}[${label}](${element.dataset.richUrlSource})`;
@@ -132,7 +141,14 @@ export function editableHtmlToRichText(root: HTMLElement, options: Pick<VisualOp
       if (size) marks.size = Math.min(48, Math.max(12, Math.round(size)));
       const background = backgroundColor(element.style.backgroundColor) ?? (tag === "mark" ? "#fff3cd" : undefined);
       if (background) marks.background = background;
-      if (tag === "a") { const href = safeRichTextHref(element.getAttribute("href") ?? ""); if (href) marks.href = href; }
+      if (tag === "a") {
+        const href = safeRichTextHref(element.getAttribute("href") ?? "");
+        if (href) {
+          const vip = options.forumLinks && element.dataset.forumLink === "vip";
+          const prefix = vip ? "vip:" : options.forumLinks && options.forumVipTopic ? "public:" : "";
+          marks.href = prefix + (options.forumLinks ? href.replaceAll("|", "%7C") : href);
+        }
+      }
       if (tag === "code") marks.code = true;
       for (const child of element.childNodes) walk(child, marks);
     };

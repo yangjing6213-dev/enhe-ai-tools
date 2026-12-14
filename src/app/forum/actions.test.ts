@@ -115,6 +115,9 @@ describe("forum member actions", () => {
 
   it("rejects a members-only post setting from a regular account", async () => {
     await expect(createForumPostAction(form({
+      category: "question", title: "新话题", content: "[领取](vip:https://test.org/download)",
+    }))).rejects.toThrow("FORUM_VISIBILITY_FORBIDDEN");
+    await expect(createForumPostAction(form({
       category: "question", title: "新话题", content: "正文内容", isMemberOnly: "true",
     }))).rejects.toThrow("FORUM_VISIBILITY_FORBIDDEN");
     expect(mocks.postCreate).not.toHaveBeenCalled();

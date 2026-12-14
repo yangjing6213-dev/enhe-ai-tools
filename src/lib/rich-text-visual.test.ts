@@ -3,6 +3,16 @@ import { richTextToEditableHtml } from "./rich-text-visual";
 import { parseRichTextBlocks, parseRichTextInline } from "./rich-text-document";
 
 describe("visual rich text compatibility", () => {
+  it("restores per-link choices and classifies unmarked downloads only for historical VIP topics", () => {
+    const source = "[文档](https://example.test/docs) [文件](https://pan.baidu.com/s/resource) [领取](vip:https://test.org/access) [普通](public:https://test.org/download)";
+    const html = richTextToEditableHtml(source, { forumLinks: true, forumVipTopic: true });
+    expect(html).toContain('href="https://example.test/docs" data-forum-link="public"');
+    expect(html).toContain('href="https://pan.baidu.com/s/resource" data-forum-link="vip"');
+    expect(html).toContain('href="https://test.org/access" data-forum-link="vip"');
+    expect(html).toContain('href="https://test.org/download" data-forum-link="public"');
+    expect(richTextToEditableHtml(source, { forumLinks: true })).toContain('href="https://pan.baidu.com/s/resource" data-forum-link="public"');
+    expect(richTextToEditableHtml(source)).not.toContain("data-forum-link");
+  });
   it("shows combined legacy formatting as styled content instead of raw markers", () => {
     const html = richTextToEditableHtml("[[size=24]][[bg=#dbeafe]]**[ENHE](https://example.test/docs)**[[/bg]][[/size]]");
     expect(html).toContain('<span style="font-size:24px"><span style="background-color:#dbeafe"><strong><a href="https://example.test/docs">ENHE</a></strong></span></span>');

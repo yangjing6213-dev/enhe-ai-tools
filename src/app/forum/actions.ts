@@ -9,6 +9,7 @@ import { getCurrentLocale } from "@/lib/i18n";
 import { buildLocalePath } from "@/lib/seo";
 import { createAdminAuditCreateData, getAdminAuditRequestContext, writeAdminAuditLog } from "@/lib/admin-audit";
 import { hasFullForumAccess } from "@/lib/forum-data";
+import { hasVipDownloadLink } from "@/lib/forum-links";
 import { assertForumAttachmentSelection, forumAttachmentLifetimeMs, readForumAttachmentIds } from "@/lib/forum-media";
 import { deleteForumMediaStoredFile } from "@/lib/forum-media-storage";
 import {
@@ -40,13 +41,14 @@ async function revalidateForum(postId?: string) {
 
 export async function createForumPostAction(formData: FormData) {
   const user = await requireUser();
-  const isMemberOnly = formData.getAll("isMemberOnly").includes("true");
+  const content = readText(formData, "content");
+  const isMemberOnly = formData.getAll("isMemberOnly").includes("true") || hasVipDownloadLink(content);
   if (isMemberOnly && user.role !== "admin") throw new Error("FORUM_VISIBILITY_FORBIDDEN");
   const locale = await getCurrentLocale();
   const parsed = forumPostInputSchema.safeParse({
     category: readText(formData, "category"),
     title: readText(formData, "title"),
-    content: readText(formData, "content"),
+    content,
   });
   if (!parsed.success) throw new Error("FORUM_INVALID_POST");
   const attachmentIds = readForumAttachmentIds(formData, "post");

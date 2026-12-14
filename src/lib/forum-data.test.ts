@@ -71,7 +71,7 @@ describe("forum reply tree", () => {
     const author = { id: "author", nickname: "Author", avatar: null };
     const vipTopic = {
       id: "vip-topic", isMemberOnly: true, title: "Guide", author, likes: [],
-      content: "Read this **[download](https://private.test/file?a=secret)**\n\n提取码：9ZZ9\n\n[https://private.test](https://private.test/label)\n\n```\nhttps://private.test/extra\n```",
+      content: "Read this **[download](https://private.test/file?a=secret)**\n\n提取码：9ZZ9\n\n[https://private.test](vip:https://private.test/label)\n\n```\nhttps://private.test/label\n```",
       attachments: [{ id: "image", kind: "image", originalName: "secret.webp" }],
     };
     mocks.postFindMany.mockResolvedValue([vipTopic, { ...vipTopic, id: "second" }]);
@@ -89,6 +89,35 @@ describe("forum reply tree", () => {
       expect(JSON.stringify(data)).not.toMatch(/private\.test|secret|9ZZ9/);
     }
     expect(detail?.replies[0].children[0].content).toContain("[file]");
+  });
+
+  it("keeps ordinary links and explicit public overrides but redacts every protected destination", async () => {
+    const author = { id: "author", nickname: "Author", avatar: null };
+    const content = [
+      "**[官网](https://example.org/docs?a=1&b=2)** [站内](/ai-models/example)",
+      "[下载示例](public:https://docs.test/download) [领取](vip:https://cloud.test/access?k=hidden)",
+      "[下载](vip:/shared/hidden) [https://docs.test/download](public:https://docs.test/download)",
+      "[/shared/hidden(2)](vip:/shared/hidden%282%29) https://cloud.test/access?k=hidden**Note**",
+      "另见 **https://cloud.test/access?k=hidden**，地址 /shared/hidden。",
+      "[点击前往](https://pan.quark.cn/s/hidden) [点击下载](https://custom.test/hidden)",
+      "[文件](https://files.test/hidden.zip?key=x) [帮助](public:https://help.test/guide)",
+      "| 标题 | 资源 |\n| --- | --- |\n| [教程](/guide) | [https://cloud.test/hidden](vip:https://cloud.test/hidden) |",
+    ].join("\n\n");
+    const topic = { id: "vip", title: "公开说明", isMemberOnly: true, author, content, likes: [] };
+    mocks.postFindMany.mockResolvedValue([topic]);
+    mocks.postFindFirst.mockResolvedValue(topic);
+    mocks.replyFindMany.mockResolvedValue([{ id: "r", parentId: null, author, content: "[帮助](/faq) https://cloud.test/access?k=hidden [副本](https://cloud.test/access?k=hidden) [download](https://help.test/guide)" }]);
+    const detail = await getForumPost("vip");
+    for (const data of [...await getForumPosts(), detail]) {
+      expect(JSON.stringify(data)).not.toContain("hidden");
+      for (const url of ["https://example.org/docs?a=1&b=2", "/ai-models/example", "https://docs.test/download", "https://help.test/guide", "/guide"]) {
+        expect(data?.content).toContain(url);
+      }
+    }
+    expect(detail?.replies[0].content).toContain("/faq");
+    expect(detail?.replies[0].content).not.toContain("help.test");
+    expect(detail?.content).toContain("[帮助](public:https://help.test/guide)");
+    expect(detail?.content).toContain("[https://docs.test/download](public:https://docs.test/download)");
   });
 
   it("masks pasted resource paths and formatted access codes throughout VIP previews", async () => {
