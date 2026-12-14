@@ -8,7 +8,7 @@ import { requireUser } from "@/lib/auth";
 import { getCurrentLocale } from "@/lib/i18n";
 import { buildLocalePath } from "@/lib/seo";
 import { createAdminAuditCreateData, getAdminAuditRequestContext, writeAdminAuditLog } from "@/lib/admin-audit";
-import { canReadForumPost } from "@/lib/forum-data";
+import { hasFullForumAccess } from "@/lib/forum-data";
 import { assertForumAttachmentSelection, forumAttachmentLifetimeMs, readForumAttachmentIds } from "@/lib/forum-media";
 import { deleteForumMediaStoredFile } from "@/lib/forum-media-storage";
 import {
@@ -105,7 +105,7 @@ export async function createForumReplyAction(formData: FormData) {
   const attachmentIds = readForumAttachmentIds(formData, "reply");
 
   const post = await prisma.forumPost.findUnique({ where: { id: postId }, select: { status: true, isMemberOnly: true } });
-  if (post?.status !== "approved" || !await canReadForumPost(post, user.id)) throw new Error("FORUM_POST_NOT_AVAILABLE");
+  if (post?.status !== "approved" || !await hasFullForumAccess(post, user.id)) throw new Error("FORUM_POST_NOT_AVAILABLE");
 
   let parentDepth = 0;
   if (parentId) {
@@ -243,10 +243,10 @@ export async function toggleForumLikeAction(formData: FormData) {
   let targetPostId = postId || undefined;
   if (postId) {
     const record = await prisma.forumPost.findUnique({ where: { id: postId }, select: { status: true, isMemberOnly: true } });
-    if (record?.status !== "approved" || !await canReadForumPost(record, user.id)) throw new Error("FORUM_CONTENT_NOT_AVAILABLE");
+    if (record?.status !== "approved" || !await hasFullForumAccess(record, user.id)) throw new Error("FORUM_CONTENT_NOT_AVAILABLE");
   } else {
     const record = await prisma.forumReply.findUnique({ where: { id: replyId }, select: { status: true, postId: true, content: true, post: { select: { status: true, isMemberOnly: true } } } });
-    if (record?.status !== "approved" || record.post.status !== "approved" || !await canReadForumPost(record.post, user.id) || !record.content.trim()) throw new Error("FORUM_CONTENT_NOT_AVAILABLE");
+    if (record?.status !== "approved" || record.post.status !== "approved" || !await hasFullForumAccess(record.post, user.id) || !record.content.trim()) throw new Error("FORUM_CONTENT_NOT_AVAILABLE");
     targetPostId = record.postId;
   }
 
@@ -280,17 +280,17 @@ export async function setForumBookmarkAction(formData: FormData) {
 
   const target = { userId: user.id, postId };
   const post = await prisma.forumPost.findUnique({ where: { id: postId }, select: { status: true, isMemberOnly: true } });
-  const canRead = !post || await canReadForumPost(post, user.id);
+  const hasAccess = !post || await hasFullForumAccess(post, user.id);
   if (bookmarked === "false") {
     // A member can remove their saved topic even after it leaves the public forum.
     await prisma.forumBookmark.deleteMany({ where: target });
   } else {
-    if (post?.status !== "approved" || !canRead) throw new Error("FORUM_CONTENT_NOT_AVAILABLE");
+    if (post?.status !== "approved" || !hasAccess) throw new Error("FORUM_CONTENT_NOT_AVAILABLE");
     await prisma.forumBookmark.createMany({ data: target, skipDuplicates: true });
   }
 
   await revalidateForum(postId);
-  if (!canRead) return { bookmarked: false, count: 0 };
+  if (!hasAccess) return { bookmarked: false, count: 0 };
   const [ownBookmark, count] = await Promise.all([
     prisma.forumBookmark.findUnique({ where: { userId_postId: target }, select: { id: true } }),
     prisma.forumBookmark.count({ where: { postId } }),
@@ -303,7 +303,7 @@ export async function recordForumShareAction(formData: FormData) {
   const postId = readText(formData, "postId").trim();
   if (!/^[a-zA-Z0-9_-]{1,100}$/.test(postId)) throw new Error("FORUM_INVALID_TARGET");
   const post = await prisma.forumPost.findUnique({ where: { id: postId }, select: { status: true, isMemberOnly: true } });
-  if (post?.status !== "approved" || !await canReadForumPost(post, user.id)) throw new Error("FORUM_CONTENT_NOT_AVAILABLE");
+  if (post?.status !== "approved" || !await hasFullForumAccess(post, user.id)) throw new Error("FORUM_CONTENT_NOT_AVAILABLE");
 
   // The client calls this only after its native share or clipboard operation succeeds.
   await prisma.forumShare.createMany({ data: { userId: user.id, postId }, skipDuplicates: true });

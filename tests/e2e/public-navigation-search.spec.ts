@@ -256,6 +256,55 @@ async function login(page: Page, email: string) {
   await page.getByRole("button", { name: /登录|Log in/i }).click();
 }
 
+test("VIP topic previews are public but only active members receive download links", async ({ page }) => {
+  const target = `https://example.invalid/private-${suffix}.zip`;
+  const topic = await prisma.forumPost.create({
+    data: {
+      title: `VIP 阅读测试 ${suffix}`, content: `公开说明 [下载文件](${target})\n\n${target}`,
+      authorId: adminId, category: "workflow", status: "approved", isMemberOnly: true,
+    },
+  });
+  let membershipId: string | undefined;
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const path = `/forum/${topic.id}`;
+    await page.goto("/forum");
+    await expect(page.locator(`h2 a[href="${path}"]`)).toHaveText(topic.title);
+    for (const prefix of ["/en", ""]) {
+      if (!prefix) {
+        await login(page, userEmail);
+        await expect(page).toHaveURL(/\/user/, { timeout: 15_000 });
+      }
+      const response = await page.goto(prefix + path);
+      expect(response?.status()).toBe(200);
+      expect(await response!.text()).not.toContain("private-" + suffix);
+      const content = page.locator(".forum-detail-content");
+      await expect(content).toContainText("公开说明");
+      await expect(content.locator("[data-forum-vip-download]")).toHaveCount(2);
+      await content.getByText("下载文件").click();
+      const dialog = page.locator("#forum-vip-download");
+      await expect(dialog).toBeVisible();
+      await expect(dialog.locator(`a[href="${prefix}/membership"]`)).toBeVisible();
+      await dialog.getByRole("button", { name: prefix ? "Close" : "关闭" }).click();
+      await expect(dialog).toBeHidden();
+      expect(new URL(page.url()).pathname).toBe(prefix + path);
+    }
+    const membership = await prisma.membership.create({
+      data: { userId, vipType: "高级会员", startTime: new Date(Date.now() - 60000), endTime: new Date(Date.now() + 3600000) },
+    });
+    membershipId = membership.id;
+    await page.reload();
+    await expect(page.locator(".forum-detail-content a")).toHaveAttribute("href", target);
+    await expect(page.locator("[data-forum-vip-download]")).toHaveCount(0);
+    await prisma.membership.update({ where: { id: membershipId }, data: { status: "expired" } });
+    await page.reload();
+    await expect(page.locator(".forum-detail-content [data-forum-vip-download]")).toHaveCount(2);
+  } finally {
+    if (membershipId) await prisma.membership.delete({ where: { id: membershipId } });
+    await prisma.forumPost.delete({ where: { id: topic.id } });
+  }
+});
+
 async function expectSearchResult(
   page: Page,
   path: string,

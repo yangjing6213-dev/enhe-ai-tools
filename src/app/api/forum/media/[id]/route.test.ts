@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ user: vi.fn(), userHasVip: vi.fn(), find: vi.fn(), signed: vi.fn(), fetch: vi.fn(), remove: vi.fn(), mark: vi.fn(), deleteStored: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ getCurrentUser: mocks.user }));
@@ -67,6 +68,67 @@ describe("forum media visibility and streaming", () => {
     mocks.find.mockResolvedValueOnce({ ...record, post: null, reply: { status: "approved", post } });
     expect((await GET(request(), context)).status).toBe(404);
     expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+
+  const approvedVip = { status: "approved", isMemberOnly: true };
+  const vipImage = { ...record, kind: "image", mimeType: "image/webp", filePath: "cos://bucket/forum-media/image.webp", post: approvedVip };
+  const preview = (headers?: HeadersInit) => new Request(request().url + "?preview=1", { headers });
+
+  it("returns only scaled WebP previews of approved VIP topic and reply images", async () => {
+    for (const item of [vipImage, { ...vipImage, post: null, reply: { status: "approved", post: approvedVip } }]) {
+      const original = await sharp({ create: { width: 600, height: 1200, channels: 3, background: "blue" } }).withMetadata().webp().toBuffer();
+      mocks.find.mockResolvedValue({ ...item, fileSize: original.length });
+      mocks.fetch.mockResolvedValueOnce(new Response(new Uint8Array(original)));
+      const response = await GET(preview(), context);
+      expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control")).toContain("must-revalidate");
+      expect(response.headers.get("cache-control")).toContain("private");
+      expect(response.headers.get("content-type")).toBe("image/webp");
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.has("accept-ranges")).toBe(false);
+      const bytes = Buffer.from(await response.arrayBuffer());
+      expect(bytes.equals(original)).toBe(false);
+      const metadata = await sharp(bytes).metadata();
+      expect(metadata).toMatchObject({ width: 400, height: 800, format: "webp" });
+      expect(metadata.exif).toBeUndefined();
+      const etag = response.headers.get("etag")!;
+      expect(etag).toBeTruthy();
+      expect((await GET(preview({ "If-None-Match": etag }), context)).status).toBe(304);
+      expect((await GET(request(), context)).status).toBe(404);
+      mocks.find.mockResolvedValueOnce({ ...item, discardedAt: new Date() });
+      expect((await GET(preview({ "If-None-Match": etag }), context)).status).toBe(404);
+    }
+    expect(mocks.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("rejects preview ranges, videos, unapproved attachments and storage outside the forum before fetching", async () => {
+    mocks.user.mockResolvedValue({ id: "admin", role: "admin" });
+    for (const item of [
+      { ...record, post: approvedVip },
+      { ...vipImage, post: null },
+      { ...vipImage, post: { ...approvedVip, status: "pending" } },
+      { ...vipImage, post: { status: "approved", isMemberOnly: false } },
+      { ...vipImage, post: null, reply: { status: "rejected", post: approvedVip } },
+      { ...vipImage, post: null, reply: { status: "approved", post: { ...approvedVip, status: "deleted" } } },
+      { ...vipImage, discardedAt: new Date() },
+      { ...vipImage, fileSize: 10 * 1024 * 1024 + 1 },
+      { ...vipImage, filePath: "cos://bucket/other/image.webp" },
+    ]) {
+      mocks.find.mockResolvedValueOnce(item);
+      expect((await GET(preview(), context)).status).toBe(404);
+    }
+    mocks.find.mockResolvedValueOnce(vipImage);
+    expect((await GET(preview({ range: "bytes=0-6" }), context)).status).toBe(404);
+    expect(mocks.signed).not.toHaveBeenCalled();
+    expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+
+  it("rejects invalid or unexpectedly large upstream data instead of falling back to original bytes", async () => {
+    const image = await sharp({ create: { width: 50, height: 50, channels: 3, background: "red" } }).webp().toBuffer();
+    mocks.find.mockResolvedValue(vipImage);
+    mocks.fetch.mockResolvedValueOnce(new Response(new Uint8Array(image)));
+    expect((await GET(preview(), context)).status).toBe(404);
+    expect((await GET(preview(), context)).status).toBe(404);
   });
 
   it("streams approved VIP media to an active member with private caching", async () => {

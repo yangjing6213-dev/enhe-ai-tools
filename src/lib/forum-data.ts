@@ -28,7 +28,23 @@ async function safeAuthor<T extends { id: string; nickname: string | null; avata
   };
 }
 
-export async function canReadForumPost(post: { isMemberOnly: boolean }, viewerId?: string) {
+// Never pass an original download target to a public card, React payload or reply.
+// U+FFFC stands for a gated resource, including URLs pasted in code blocks.
+function previewText(text: string) {
+  return text
+    .replace(/\]\((?:https?:\/\/|\/(?!\/))[^\s)]*\)/giu, "](/membership)")
+    .replace(/(?:https?:\/\/|www\.|pan\.(?:baidu\.com|quark\.(?:cn|com))\/|\/(?:api\/)?downloads?\/|\/api\/forum\/media\/)[^\s<>"'\x60\[\]，。；！？、（）【】]+/giu, "\uFFFC")
+    .replace(/((?:提取码|解压(?:缩)?(?:密)?码|访问码|密码|passcode|password)[\s*:=：\x60【】\[\]（）"']*)[^\s*:=：\x60【】\[\]（）"'，。；]+/giu, "$1[VIP]");
+}
+
+function previewFields(item: { content: string; attachments: { id: string; kind: string; mimeType: string }[] }) {
+  return {
+    content: previewText(item.content),
+    attachments: (item.attachments ?? []).map(({ id, kind, mimeType }) => ({ id, kind, mimeType, originalName: "" })),
+  };
+}
+
+export async function hasFullForumAccess(post: { isMemberOnly: boolean }, viewerId?: string) {
   return !post.isMemberOnly || await userHasVip(viewerId);
 }
 
@@ -49,10 +65,11 @@ export async function getForumPosts(category?: ForumCategory, locale: "zh" | "en
   });
   const hasVip = posts.some((post) => post.isMemberOnly) && await userHasVip(viewerId);
   return Promise.all(posts.map(async ({ likes, bookmarks, ...post }) => {
-    if (post.isMemberOnly && !hasVip) return { id: post.id, locked: true as const };
+    const vipPreview = Boolean(post.isMemberOnly && !hasVip);
     return {
       ...post,
-      locked: false as const,
+      ...(vipPreview ? { ...previewFields(post), title: previewText(post.title).replaceAll("\uFFFC", "VIP") } : {}),
+      vipPreview,
       isLiked: Boolean(likes?.length),
       isBookmarked: Boolean(bookmarks?.length),
       author: await safeAuthor(post.author, locale),
@@ -74,7 +91,7 @@ export async function getForumPost(postId: string, locale: "zh" | "en" = "zh", v
     },
   });
   if (!post) return null;
-  if (!await canReadForumPost(post, viewerId)) return { id: post.id, locked: true as const };
+  const vipPreview = !await hasFullForumAccess(post, viewerId);
 
   const replies = await prisma.forumReply.findMany({
     where: { postId, status: "approved" },
@@ -86,11 +103,17 @@ export async function getForumPost(postId: string, locale: "zh" | "en" = "zh", v
     },
     orderBy: { createdAt: "asc" },
   });
-  const safeReplies = await Promise.all(replies.map(async ({ likes, ...reply }) => ({ ...reply, isLiked: Boolean(likes?.length), author: await safeAuthor(reply.author, locale) })));
+  const safeReplies = await Promise.all(replies.map(async ({ likes, ...reply }) => ({
+    ...reply,
+    ...(vipPreview ? previewFields(reply) : {}),
+    isLiked: Boolean(likes?.length),
+    author: await safeAuthor(reply.author, locale),
+  })));
   const { likes, bookmarks, ...publicPost } = post;
   return {
     ...publicPost,
-    locked: false as const,
+    ...(vipPreview ? { ...previewFields(post), title: previewText(post.title).replaceAll("\uFFFC", "VIP") } : {}),
+    vipPreview,
     isLiked: Boolean(likes?.length),
     isBookmarked: Boolean(bookmarks?.length),
     replyCount: safeReplies.filter((reply) => reply.content.trim()).length,

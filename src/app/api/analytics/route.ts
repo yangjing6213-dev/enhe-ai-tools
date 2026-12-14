@@ -179,12 +179,11 @@ export async function POST(request: Request) {
       if (entityType !== "forum_post" || !entityId || normalizeAnalyticsPublicPath(path ?? "") !== `/forum/${encodeURIComponent(entityId)}`) {
         return jsonError("INVALID_REQUEST", 400);
       }
-      const { canReadForumPost } = await import("@/lib/forum-data");
       const post = await prisma.forumPost.findFirst({
         where: { id: entityId, status: "approved" },
-        select: { isMemberOnly: true },
+        select: { id: true },
       });
-      if (!post || !await canReadForumPost(post, user?.id)) return new Response(null, { status: 204 });
+      if (!post) return new Response(null, { status: 204 });
     }
 
     await prisma.analyticsEvent.create({

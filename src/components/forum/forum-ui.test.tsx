@@ -42,27 +42,46 @@ describe("forum public surfaces", () => {
     }
   });
 
-  it("preserves administrator moderation when a VIP topic is locked", () => {
-    const lockedPost = { id: "vip-topic", locked: true as const };
+  it("renders separate VIP cards with protected previews and preserves admin moderation", () => {
+    const cards = ["first", "second"].map(id => ({ ...post, id, title: id, isMemberOnly: true, vipPreview: true })) as unknown as Parameters<typeof ForumIndexContent>[0]["posts"];
     for (const isAdmin of [true, false]) {
-      const list = renderToStaticMarkup(<ForumIndexContent locale="zh" posts={[lockedPost]} isAuthenticated isAdmin={isAdmin} />);
-      const detail = renderToStaticMarkup(<ForumPostContent locale="zh" post={lockedPost} isAuthenticated isAdmin={isAdmin} replySubmitted={false} />);
-      for (const html of [list, detail]) {
-        expect(html).toContain("VIP 专享话题");
-        expect(html.includes('data-delete-kind="forum-post"')).toBe(isAdmin);
-        expect(html.includes('href="/admin/forum/vip-topic/edit"')).toBe(isAdmin);
+      const list = renderToStaticMarkup(<ForumIndexContent locale="zh" posts={cards} isAuthenticated={isAdmin} isAdmin={isAdmin} />);
+      for (const id of ["first", "second"]) {
+        expect(list).toContain(`href="/forum/${id}"`);
+        expect(list.includes(`href="/admin/forum/${id}/edit"`)).toBe(isAdmin);
       }
+      expect(list.match(/class="forum-vip-badge"/g)).toHaveLength(2);
+      expect(list).toContain("/api/forum/media/image-1?preview=1");
+      expect(list.includes('data-delete-kind="forum-post"')).toBe(isAdmin);
     }
   });
 
-  it("groups identical locked topic previews for visitors and preserves moderator entries", () => {
-    const locked = [{ id: "vip-first", locked: true as const }, { id: "vip-second", locked: true as const }];
-    const guest = renderToStaticMarkup(<ForumIndexContent locale="zh" posts={locked} isAuthenticated={false} />);
-    const moderator = renderToStaticMarkup(<ForumIndexContent locale="zh" posts={locked} isAuthenticated isAdmin />);
-    expect(guest.match(/VIP 专享话题/g)).toHaveLength(1);
-    expect(guest).toContain("本页有 2 篇会员话题");
-    expect(guest).not.toContain("vip-second");
-    expect(moderator).toContain("/admin/forum/vip-second/edit");
+  it.each(["zh", "en"] as const)("protects inline, table, attachment and nested reply links for %s previews", (locale) => {
+    const media = [
+      { id: "image-1", kind: "image", mimeType: "image/webp", originalName: "image.webp" },
+      { id: "video-1", kind: "video", mimeType: "video/mp4", originalName: "video.mp4" },
+    ];
+    const preview = {
+      ...post, isMemberOnly: true, vipPreview: true, attachments: media,
+      content: "Visible **[file](https://secret.test/file)**\n\n[[media:image-1]]\n\n| Name | File |\n|---|---|\n| Model | [Link](/secret) |",
+      replies: [{ ...post.replies[0], children: [{ ...post.replies[0], id: "child", content: "[Reply download](/secret)", children: [] }] }],
+    };
+    const html = renderToStaticMarkup(<ForumPostContent locale={locale} post={preview} isAuthenticated replySubmitted={false} />);
+    expect(html).toContain("Visible");
+    expect(html).toContain("Reply download");
+    expect(html).toContain("/api/forum/media/image-1?preview=1");
+    expect(html).not.toMatch(/secret|api\/forum\/media\/video-1|<textarea/);
+    expect(html.match(/data-forum-vip-download=/g)?.length).toBeGreaterThanOrEqual(5);
+    expect(html).toContain(locale === "zh" ? "该内容属于 VIP 内容" : "VIP membership");
+    expect(html).toContain(locale === "zh" ? 'href="/membership"' : 'href="/en/membership"');
+    expect(html.match(/<dialog/g)).toHaveLength(1);
+    const admin = renderToStaticMarkup(<ForumPostContent locale={locale} post={preview} isAuthenticated isAdmin replySubmitted={false} />);
+    expect(admin).toContain('href="/admin/forum/post-1/edit"');
+    expect(admin).toContain('data-delete-kind="forum-post"');
+    const unlocked = renderToStaticMarkup(<ForumPostContent locale={locale} post={{ ...preview, vipPreview: false }} isAuthenticated replySubmitted={false} />);
+    expect(unlocked).toContain('href="https://secret.test/file"');
+    expect(unlocked).toContain('src="/api/forum/media/video-1"');
+    expect(unlocked).not.toContain("data-forum-vip-download");
   });
 
   it("shows localized deletion feedback on the topic list", () => {

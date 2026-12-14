@@ -2,14 +2,12 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   authModuleLoadMock,
-  canReadForumPostMock,
   findTopicMock,
   createEventMock,
   dbModuleLoadMock,
   getCurrentUserMock,
 } = vi.hoisted(() => ({
   authModuleLoadMock: vi.fn(),
-  canReadForumPostMock: vi.fn(),
   findTopicMock: vi.fn(),
   createEventMock: vi.fn(),
   dbModuleLoadMock: vi.fn(),
@@ -32,10 +30,6 @@ vi.mock("@/lib/db", () => {
     },
   };
 });
-
-vi.mock("@/lib/forum-data", () => ({
-  canReadForumPost: (post: unknown, userId?: string) => canReadForumPostMock(post, userId),
-}));
 
 import { POST } from "./route";
 
@@ -126,22 +120,20 @@ describe("POST /api/analytics", () => {
     expect(createEventMock).not.toHaveBeenCalled();
   });
 
-  it("stores a topic view only for an approved topic whose content the viewer can read", async () => {
+  it("counts public readings of approved topics including VIP previews, but not unpublished topics", async () => {
     const payload = { eventName: "view_forum_topic", path: "/en/forum/topic-1", entityId: "topic-1", entityType: "forum_post" };
-    findTopicMock.mockResolvedValue({ isMemberOnly: false });
-    canReadForumPostMock.mockResolvedValue(true);
+    findTopicMock.mockResolvedValue({ id: "topic-1" });
     expect((await POST(request(payload))).status).toBe(200);
     expect(findTopicMock).toHaveBeenCalledWith({
       where: { id: "topic-1", status: "approved" },
-      select: { isMemberOnly: true },
+      select: { id: true },
     });
     expect(createEventMock).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({ eventName: "view_forum_topic", entityId: "topic-1" }),
     }));
 
     createEventMock.mockClear();
-    findTopicMock.mockResolvedValue({ isMemberOnly: true });
-    canReadForumPostMock.mockResolvedValue(false);
+    findTopicMock.mockResolvedValue(null);
     expect((await POST(request(payload))).status).toBe(204);
     expect(createEventMock).not.toHaveBeenCalled();
     expect((await POST(request({ ...payload, path: "/forum/topic-2" }))).status).toBe(400);

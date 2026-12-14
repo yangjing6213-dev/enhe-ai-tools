@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { LockKeyhole } from "lucide-react";
+import { ForumVipDialog } from "./forum-vip-download";
 import { UserAvatar } from "@/components/user-avatar";
 import { HoldDeleteForm } from "@/components/hold-delete-form";
 import { getForumCategoryLabel, type ForumCategory } from "@/lib/forum-rules";
@@ -20,8 +20,6 @@ import { RichTextContent } from "@/components/rich-text-content";
 
 type ForumPosts = Awaited<ReturnType<typeof getForumPosts>>;
 type ForumPostView = NonNullable<Awaited<ReturnType<typeof getForumPost>>>;
-type ReadableTopic = Extract<ForumPostView, { locked: false }>;
-type ReadableTopicCard = Extract<ForumPosts[number], { locked: false }>;
 
 const categories: ForumCategory[] = ["question", "experience", "workflow", "showcase"];
 
@@ -45,11 +43,8 @@ function copy(locale: Locale) {
     titlePlaceholder: "What would you like to discuss?",
     published: "Topic published.",
     replyPublished: "Reply published.",
-    vipSetting: "Make this topic VIP only",
-    vipTopic: "VIP members-only topic",
-    vipAccess: "An active VIP membership is required to read this discussion and its attachments.",
-    membershipPlans: "View membership plans",
-    signInToRead: "Sign in to read",
+    vipSetting: "VIP downloads (everyone can read the topic)",
+    vipAccess: "VIP membership is required for downloads.",
     postDeleted: "Topic deleted. The topic and its replies are no longer public.",
     reply: "Reply",
     replyPlaceholder: "Write a helpful reply",
@@ -77,11 +72,8 @@ function copy(locale: Locale) {
     titlePlaceholder: "你想讨论什么？",
     published: "话题已发布。",
     replyPublished: "回复已发布。",
-    vipSetting: "设为 VIP 专享",
-    vipTopic: "VIP 专享话题",
-    vipAccess: "仅有效 VIP 会员可查看话题正文、回复和附件。",
-    membershipPlans: "查看会员方案",
-    signInToRead: "登录查看",
+    vipSetting: "设为 VIP 专享下载（话题可公开阅读）",
+    vipAccess: "开通 VIP 后即可下载本话题资源。",
     postDeleted: "话题已删除，话题及回复不再公开显示。",
     reply: "回复",
     replyPlaceholder: "写下你的回复",
@@ -131,7 +123,7 @@ function topicArtwork(text: string, category: string) {
   return category === "workflow" ? "productivity" : category === "showcase" ? "content-creation" : category === "question" ? "ai-learning" : "ai-news";
 }
 
-function TopicCover({ post, locale }: { post: ReadableTopicCard; locale: Locale }) {
+function TopicCover({ post, locale }: { post: ForumPosts[number]; locale: Locale }) {
   const image = post.coverAttachmentId
     ? post.attachments?.find((attachment) => attachment.id === post.coverAttachmentId && attachment.kind === "image")
     : undefined;
@@ -139,7 +131,7 @@ function TopicCover({ post, locale }: { post: ReadableTopicCard; locale: Locale 
   const theme = topicArtwork(`${post.title} ${post.content.slice(0, 200)}`, post.category);
   return <Link className={`forum-topic-card__cover${image ? "" : " forum-topic-cover--generated"}`} href={pageHref(locale, `/forum/${post.id}`)} aria-label={`${locale === "en" ? "Open topic" : "查看话题"}: ${post.title}`}>
     {image
-      ? <Image src={`/api/forum/media/${encodeURIComponent(image.id)}`} alt={post.title} width={720} height={405} unoptimized />
+      ? <Image src={`/api/forum/media/${encodeURIComponent(image.id)}${post.vipPreview ? "?preview=1" : ""}`} alt={post.title} width={720} height={405} unoptimized />
       : <span className="forum-topic-cover__art" style={{ backgroundImage: `linear-gradient(0deg, rgba(7,17,42,.93), rgba(7,17,42,.15)), url("/images/home/flowing-menu/${theme}.webp")` }}>
           <span className="forum-topic-cover__category">{categoryLabel}</span>
           <span className="forum-topic-cover__title"><EmojiText text={post.title} /></span>
@@ -148,16 +140,13 @@ function TopicCover({ post, locale }: { post: ReadableTopicCard; locale: Locale 
   </Link>;
 }
 
-function uninsertedAttachments(content: string, attachments: ReadableTopic["attachments"]) {
+function uninsertedAttachments(content: string, attachments: ForumPostView["attachments"]) {
   const inserted = new Set(Array.from(content.matchAll(/\[\[media[:=]([a-zA-Z0-9_-]{1,100})\]\]/gu), (match) => match[1]));
   return attachments.filter((attachment) => !inserted.has(attachment.id));
 }
 
 export function ForumIndexContent({ locale, posts, selectedCategory, isAuthenticated, isAdmin = false, postDeleted = false }: { locale: Locale; posts: ForumPosts; selectedCategory?: ForumCategory; isAuthenticated: boolean; isAdmin?: boolean; postDeleted?: boolean }) {
   const t = copy(locale);
-  const canModerate = isAuthenticated && isAdmin;
-  const lockedPosts = posts.filter((post) => post.locked);
-  const displayedPosts = canModerate ? posts : posts.filter((post) => !post.locked || post.id === lockedPosts[0]?.id);
   return (
     <main className="forum-page">
       <div className="forum-cover">
@@ -179,30 +168,13 @@ export function ForumIndexContent({ locale, posts, selectedCategory, isAuthentic
         {categories.map((category) => <Link className={selectedCategory === category ? "is-active" : ""} key={category} href={`${pageHref(locale, "/forum")}?category=${category}`}>{getForumCategoryLabel(category, locale)}</Link>)}
       </nav>
       {postDeleted && isAuthenticated && isAdmin ? <p className="forum-success-notice" role="status">{t.postDeleted}</p> : null}
-      {displayedPosts.length ? <div className="forum-post-list">{displayedPosts.map((post) => post.locked ? (
-        <article className="forum-post-card forum-topic-card" key={post.id}>
-          <Link className="forum-topic-card__cover forum-vip-cover" href={pageHref(locale, `/forum/${post.id}`)} prefetch={false}>
-            <LockKeyhole size={24} aria-hidden="true" />
-            <span>{t.vipTopic}</span>
-          </Link>
-          <div className="forum-vip-card-copy">
-            <p>{t.vipAccess}</p>
-            {!canModerate && lockedPosts.length > 1 ? (
-              <p>{locale === "en" ? `${lockedPosts.length} member topics on this page` : `本页有 ${lockedPosts.length} 篇会员话题`}</p>
-            ) : null}
-          </div>
-          {isAuthenticated && isAdmin ? <div className="forum-post-meta forum-topic-meta">
-            <ForumDeletePostButton locale={locale} postId={post.id} />
-            <Link className="forum-primary-button forum-topic-edit" href={`/admin/forum/${encodeURIComponent(post.id)}/edit`}>{locale === "en" ? "Edit topic" : "编辑话题"}</Link>
-          </div> : null}
-        </article>
-      ) : (
+      {posts.length ? <div className="forum-post-list">{posts.map((post) => (
         <article className="forum-post-card forum-topic-card" key={post.id}>
           <TopicCover post={post} locale={locale} />
           <OriginalPostNote locale={locale} post={post} />
           <h2><Link href={pageHref(locale, `/forum/${post.id}`)}><EmojiText text={post.title} /></Link></h2>
           <div className="forum-post-header"><div className="forum-author-line"><UserAvatar src={post.author.avatar} alt={post.author.displayName} size={32} className="forum-avatar" /><span><EmojiText text={post.author.displayName} /></span><time dateTime={post.createdAt.toISOString()}>{dateLabel(post.createdAt, locale)}</time></div><span className="forum-category-tag">{getForumCategoryLabel(post.category, locale)}</span></div>
-          <div className="forum-post-meta forum-topic-meta"><ForumPostActions locale={locale} postId={post.id} title={post.title} replyCount={post._count.replies} shareCount={post._count.shares} likeCount={post._count.likes} isLiked={post.isLiked} isBookmarked={post.isBookmarked} isAuthenticated={isAuthenticated} replyHref={`${pageHref(locale, `/forum/${post.id}`)}#replies`} />{isAuthenticated && isAdmin ? <><ForumDeletePostButton locale={locale} postId={post.id} /><Link className="forum-primary-button forum-topic-edit" href={"/admin/forum/" + encodeURIComponent(post.id) + "/edit"}>{locale === "en" ? "Edit topic" : "编辑话题"}</Link></> : null}</div>
+          <div className="forum-post-meta forum-topic-meta">{!post.vipPreview && <ForumPostActions locale={locale} postId={post.id} title={post.title} replyCount={post._count.replies} shareCount={post._count.shares} likeCount={post._count.likes} isLiked={post.isLiked} isBookmarked={post.isBookmarked} isAuthenticated={isAuthenticated} replyHref={`${pageHref(locale, `/forum/${post.id}`)}#replies`} />}{isAuthenticated && isAdmin ? <><ForumDeletePostButton locale={locale} postId={post.id} /><Link className="forum-primary-button forum-topic-edit" href={"/admin/forum/" + encodeURIComponent(post.id) + "/edit"}>{locale === "en" ? "Edit topic" : "编辑话题"}</Link></> : null}</div>
         </article>
       ))}</div> : <p className="forum-empty-state">{t.empty}</p>}
       {!isAuthenticated ? <div className="forum-join-callout"><JoinLink locale={locale} /></div> : null}
@@ -226,45 +198,23 @@ function ReplyForm({ locale, postId, parentId, label }: { locale: Locale; postId
   );
 }
 
-function ReplyBranch({ locale, postId, replies, isAuthenticated, currentUserId, isAdmin }: { locale: Locale; postId: string; replies: ReadableTopic["replies"]; isAuthenticated: boolean; currentUserId?: string; isAdmin: boolean }) {
+function ReplyBranch({ locale, postId, replies, isAuthenticated, currentUserId, isAdmin, vipPreview }: { locale: Locale; vipPreview: boolean; postId: string; replies: ForumPostView["replies"]; isAuthenticated: boolean; currentUserId?: string; isAdmin: boolean }) {
   const t = copy(locale);
   return <div className="forum-reply-tree">{replies.map((reply) => (
     <article className={`forum-reply-card${reply.content.trim() ? "" : " forum-reply-deleted"}`} key={reply.id}>
       <div className="forum-author-line"><UserAvatar src={reply.author.avatar} alt={reply.author.displayName} size={34} className="forum-avatar" /><span><EmojiText text={reply.author.displayName} /></span><time dateTime={reply.createdAt.toISOString()}>{dateLabel(reply.createdAt, locale)}</time></div>
-      <div className="forum-reply-content">{reply.content.trim() ? <RichTextContent content={reply.content} attachments={reply.attachments ?? []} locale={locale} /> : t.replyDeleted}</div>
+      <div className="forum-reply-content">{reply.content.trim() ? <RichTextContent vipPreview={vipPreview} content={reply.content} attachments={reply.attachments ?? []} locale={locale} /> : t.replyDeleted}</div>
       {reply.content.trim() ? <>
-        <ForumMediaDisplay locale={locale} attachments={uninsertedAttachments(reply.content, reply.attachments ?? [])} />
-        <div className="forum-post-meta"><ForumLikeButton locale={locale} replyId={reply.id} count={reply._count.likes} isLiked={reply.isLiked} isAuthenticated={isAuthenticated} returnTo={`/forum/${postId}`} />{isAuthenticated ? <ReplyForm locale={locale} postId={postId} parentId={reply.id} /> : null}{isAuthenticated && (isAdmin || reply.author.id === currentUserId) ? <HoldDeleteForm action={deleteForumReplyAction} locale={locale} label={t.deleteReply} data-delete-kind="forum-reply"><input type="hidden" name="replyId" value={reply.id} /></HoldDeleteForm> : null}</div>
+        <ForumMediaDisplay locale={locale} vipPreview={vipPreview} attachments={uninsertedAttachments(reply.content, reply.attachments ?? [])} />
+        <div className="forum-post-meta">{!vipPreview && <ForumLikeButton locale={locale} replyId={reply.id} count={reply._count.likes} isLiked={reply.isLiked} isAuthenticated={isAuthenticated} returnTo={`/forum/${postId}`} />}{isAuthenticated && !vipPreview ? <ReplyForm locale={locale} postId={postId} parentId={reply.id} /> : null}{isAuthenticated && (isAdmin || reply.author.id === currentUserId) ? <HoldDeleteForm action={deleteForumReplyAction} locale={locale} label={t.deleteReply} data-delete-kind="forum-reply"><input type="hidden" name="replyId" value={reply.id} /></HoldDeleteForm> : null}</div>
       </> : null}
-      {reply.children.length ? <ReplyBranch locale={locale} postId={postId} replies={reply.children} isAuthenticated={isAuthenticated} currentUserId={currentUserId} isAdmin={isAdmin} /> : null}
+      {reply.children.length ? <ReplyBranch locale={locale} vipPreview={vipPreview} postId={postId} replies={reply.children} isAuthenticated={isAuthenticated} currentUserId={currentUserId} isAdmin={isAdmin} /> : null}
     </article>
   ))}</div>;
 }
 
 export function ForumPostContent({ locale, post, isAuthenticated, currentUserId, isAdmin = false, replySubmitted }: { locale: Locale; post: ForumPostView; isAuthenticated: boolean; currentUserId?: string; isAdmin?: boolean; replySubmitted: boolean }) {
   const t = copy(locale);
-  if (post.locked) {
-    const returnTo = pageHref(locale, `/forum/${post.id}`);
-    return (
-      <main className="forum-page">
-        <Link className="forum-back-link" href={pageHref(locale, "/forum")}>{t.back}</Link>
-        <article className="forum-post-card forum-vip-gate">
-          <LockKeyhole size={28} aria-hidden="true" />
-          <h1>{t.vipTopic}</h1>
-          <p>{t.vipAccess}</p>
-          <div className="forum-vip-links">
-            {!isAuthenticated ? <Link className="forum-primary-button" href={`${pageHref(locale, "/login")}?returnTo=${encodeURIComponent(returnTo)}`}>{t.signInToRead}</Link> : null}
-            <Link className={isAuthenticated ? "forum-primary-button" : "forum-back-link"} href={pageHref(locale, "/membership")}>{t.membershipPlans}</Link>
-            {isAuthenticated && isAdmin ? <>
-              <ForumDeletePostButton locale={locale} postId={post.id} />
-              <Link className="forum-back-link" href={`/admin/forum/${encodeURIComponent(post.id)}/edit`}>{locale === "en" ? "Edit topic" : "编辑话题"}</Link>
-            </> : null}
-          </div>
-        </article>
-      </main>
-    );
-  }
-
   return (
     <main className="forum-page">
       <Link className="forum-back-link" href={pageHref(locale, "/forum")}><span aria-hidden="true">◀</span> {t.back}</Link>
@@ -273,13 +223,16 @@ export function ForumPostContent({ locale, post, isAuthenticated, currentUserId,
       <article className="forum-post-card forum-post-detail">
         <div className="forum-post-header"><div className="forum-author-line"><UserAvatar src={post.author.avatar} alt={post.author.displayName} size={44} className="forum-avatar" /><span><EmojiText text={post.author.displayName} /></span><time dateTime={post.createdAt.toISOString()}>{dateLabel(post.createdAt, locale)}</time></div><span className="forum-category-tag">{getForumCategoryLabel(post.category, locale)}</span></div>
         <OriginalPostNote locale={locale} post={post} />
-        <h1><EmojiText text={post.title} />{post.isMemberOnly ? <span className="forum-category-tag forum-vip-title-tag">VIP</span> : null}</h1><RichTextContent className="forum-detail-content rich-text-content" content={post.content} attachments={post.attachments ?? []} locale={locale} />
-        <ForumMediaDisplay locale={locale} attachments={uninsertedAttachments(post.content, post.attachments ?? [])} />
-        <div className="forum-post-meta forum-topic-meta"><ForumPostActions locale={locale} postId={post.id} title={post.title} replyCount={post.replyCount} shareCount={post._count.shares} likeCount={post._count.likes} isLiked={post.isLiked} isBookmarked={post.isBookmarked} isAuthenticated={isAuthenticated} replyHref="#replies" />{isAuthenticated && isAdmin ? <ForumDeletePostButton locale={locale} postId={post.id} /> : null}</div>
+        <h1><EmojiText text={post.title} />{post.isMemberOnly ? <span className="forum-category-tag forum-vip-title-tag">VIP</span> : null}</h1>
+        {post.vipPreview && <p className="forum-vip-note">{t.vipAccess} <Link href={pageHref(locale, "/membership")}>{locale === "en" ? "Join VIP" : "开通 VIP"}</Link></p>}
+        <RichTextContent vipPreview={post.vipPreview} className="forum-detail-content rich-text-content" content={post.content} attachments={post.attachments ?? []} locale={locale} />
+        <ForumMediaDisplay locale={locale} vipPreview={post.vipPreview} attachments={uninsertedAttachments(post.content, post.attachments ?? [])} />
+        <div className="forum-post-meta forum-topic-meta">{!post.vipPreview && <ForumPostActions locale={locale} postId={post.id} title={post.title} replyCount={post.replyCount} shareCount={post._count.shares} likeCount={post._count.likes} isLiked={post.isLiked} isBookmarked={post.isBookmarked} isAuthenticated={isAuthenticated} replyHref="#replies" />}{isAuthenticated && isAdmin ? <><ForumDeletePostButton locale={locale} postId={post.id} /><Link className="forum-primary-button forum-topic-edit" href={`/admin/forum/${encodeURIComponent(post.id)}/edit`}>{locale === "en" ? "Edit topic" : "编辑话题"}</Link></> : null}</div>
       </article>
+      {post.vipPreview && <ForumVipDialog locale={locale} postId={post.id} signedIn={isAuthenticated} />}
       <section className="forum-replies" id="replies">
-        <div className="forum-section-heading">{isAuthenticated ? <ReplyForm locale={locale} postId={post.id} label={t.comment} /> : <JoinLink locale={locale} />}</div>
-        {post.replies.length ? <ReplyBranch locale={locale} postId={post.id} replies={post.replies} isAuthenticated={isAuthenticated} currentUserId={currentUserId} isAdmin={isAdmin} /> : <p className="forum-empty-state">{locale === "en" ? "No replies yet." : "还没有回复。"}</p>}
+        {!post.vipPreview && <div className="forum-section-heading">{isAuthenticated ? <ReplyForm locale={locale} postId={post.id} label={t.comment} /> : <JoinLink locale={locale} />}</div>}
+        {post.replies.length ? <ReplyBranch locale={locale} vipPreview={post.vipPreview} postId={post.id} replies={post.replies} isAuthenticated={isAuthenticated} currentUserId={currentUserId} isAdmin={isAdmin} /> : <p className="forum-empty-state">{locale === "en" ? "No replies yet." : "还没有回复。"}</p>}
       </section>
     </main>
   );
@@ -292,7 +245,7 @@ export function ForumNewPostContent({ locale, submitted, isAuthenticated, isAdmi
       <Link className="forum-back-link" href={pageHref(locale, "/forum")}><span aria-hidden="true">◀</span> {t.back}</Link>
       <section className="forum-form-card">
         <h1>{t.newPost}</h1>
-        <p>{isAdmin ? (locale === "en" ? "Choose who can read this topic before publishing." : "发布前可设置话题的查看权限。") : t.submitHint}</p>
+        <p>{isAdmin ? (locale === "en" ? "You can restrict downloads to VIP members before publishing." : "发布前可设置是否仅限 VIP 下载。") : t.submitHint}</p>
         {submitted ? <p className="forum-success-notice">{t.published}</p> : null}
         {isAuthenticated ? <form action={createForumPostAction}>
           <label><span>{t.categoryLabel}</span><span className="forum-form-select-control"><select name="category" required defaultValue="question">{categories.map((category) => <option key={category} value={category}>{getForumCategoryLabel(category, locale)}</option>)}</select></span></label>
