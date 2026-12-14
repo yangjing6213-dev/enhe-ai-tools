@@ -110,13 +110,16 @@ describe("production mobile navigation directional drawer", () => {
     const styles = readProjectFile(stylesPath);
     const headerStyles = readProjectFile(headerStylesPath);
 
-    expect(component).toContain('const MOBILE_NAV_QUERY = "(width < 900px)"');
+    expect(component).toContain('const MOBILE_NAV_QUERY = "(max-width: 899.98px)"');
     expect(component).toContain("window.matchMedia(MOBILE_NAV_QUERY)");
     expect(component).toContain('mediaQuery.addEventListener("change"');
     expect(component).toContain("desktopFocusTargetRef");
-    expect(headerStyles).toMatch(/@media \(768px <= width < 900px\)\s*\{[\s\S]*?\.redesign-desktop-nav\s*\{\s*display:\s*none;\s*\}[\s\S]*?\.redesign-mobile-actions\s*\{\s*display:\s*flex;/);
+    expect(headerStyles).toMatch(/@media \(min-width: 768px\) and \(max-width: 899\.98px\)\s*\{[\s\S]*?\.redesign-desktop-nav\s*\{\s*display:\s*none;\s*\}[\s\S]*?\.redesign-mobile-actions\s*\{\s*display:\s*flex;/);
     expect(headerStyles).not.toContain("@media (768px <= width < 901px)");
-    expect(styles).toContain("@media (width < 768px)");
+    expect(headerStyles).not.toContain("@media (min-width: 768px) and (max-width: 900px)");
+    expect(styles).toContain("@media (max-width: 899.98px)");
+    expect(styles).toContain("@media (max-width: 767.98px)");
+    expect(styles).not.toContain("@media (max-width: 768px)");
     expect(styles).not.toContain("@media (width < 769px)");
   });
 

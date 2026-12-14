@@ -29,6 +29,16 @@ export function EnheRedesignSoftwareLayout(props: ComponentPropsWithoutRef<"main
       if (!frame) frame = requestAnimationFrame(measure);
     }
 
+    if (typeof ResizeObserver === "undefined") {
+      measure();
+      window.addEventListener("resize", scheduleMeasure);
+      return () => {
+        window.removeEventListener("resize", scheduleMeasure);
+        cancelAnimationFrame(frame);
+        root.style.removeProperty(heightProperty);
+      };
+    }
+
     const resizeObserver = new ResizeObserver((entries) => {
       for (const entry of entries) {
         if (entry.target === root) {

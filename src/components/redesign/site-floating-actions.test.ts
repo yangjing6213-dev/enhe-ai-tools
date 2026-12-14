@@ -12,7 +12,7 @@ describe("mobile shared floating actions", () => {
     expect(source).toContain('data-mobile-only="true"');
     expect(source).toContain('window.dispatchEvent(new CustomEvent("enhe:open-support"');
     expect(source).toContain("getSupportLauncherOffset");
-    expect(source).toContain("h1, h2, h3");
+    expect(source).toContain(".tool-detail-page h1, .tool-detail-page h2, .tool-detail-page h3");
     expect(source).toContain(".filter-surface input");
     expect(source).toContain(".redesign-footer a");
     expect(source).toContain(".redesign-home-cta");

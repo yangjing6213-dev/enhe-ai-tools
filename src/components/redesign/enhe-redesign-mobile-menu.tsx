@@ -2,6 +2,7 @@
 
 import { animate } from "motion/react";
 import { EnheHeaderAvatar } from "./enhe-header-avatar";
+import { finishMenuHandoff, initialMenuOpen } from "./early-mobile-menu";
 import { EmojiText } from "@/components/emoji-text";
 import {
   useCallback,
@@ -20,7 +21,7 @@ import {
 import { isCurrentNavigationItem } from "./navigation";
 import type { RedesignAccount, RedesignLocale, RedesignNavItem } from "./types";
 
-const MOBILE_NAV_QUERY = "(width < 900px)";
+const MOBILE_NAV_QUERY = "(max-width: 899.98px)";
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 const FOCUSABLE_MENU_CONTROLS =
   "a[href], button:not([disabled]), summary, [tabindex]:not([tabindex='-1'])";
@@ -47,7 +48,7 @@ export function EnheRedesignMobileMenu({
   pathname?: string;
   locale: RedesignLocale;
 }) {
-  // Until React takes over, the server-rendered button opens a native popover.
+  // Before hydration the browser or the early WebView handler owns the button.
   const [open, setOpen] = useState<boolean>();
   const nativeMenu = open === undefined;
   const [layerRendered, setLayerRendered] = useState(false);
@@ -64,12 +65,20 @@ export function EnheRedesignMobileMenu({
   const animationIntentRef = useRef(0);
   const activeAnimationsRef = useRef<Array<{ cancel(): void }>>([]);
   useLayoutEffect(() => {
-    const panel = panelRef.current;
-    const expanded = !!panel && "popover" in panel && panel.matches(":popover-open");
+    const expanded = initialMenuOpen("nav", panelRef.current);
     openRef.current = expanded;
     setLayerRendered(expanded);
     setOpen(expanded);
   }, []);
+
+  useLayoutEffect(() => {
+    if (open === undefined) return;
+    finishMenuHandoff("nav");
+    if (!open) return;
+    const header = triggerRef.current?.closest(".redesign-header");
+    header?.setAttribute("data-drawer-open", "");
+    return () => header?.removeAttribute("data-drawer-open");
+  }, [open]);
 
   const motionProfile: MobileNavMotionProfile = prefersReducedMotion
     ? "reduced"

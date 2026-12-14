@@ -610,8 +610,9 @@ const StarBorder = <T extends React.ElementType = 'button'>({
     };
     document.addEventListener('visibilitychange', updateVisibility);
     motionQuery.addEventListener('change', onMotionChange);
-    const resizeObserver = new ResizeObserver(measure);
-    resizeObserver.observe(root);
+    const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    if (resizeObserver) resizeObserver.observe(root);
+    else window.addEventListener('resize', measure);
     const visibility = new IntersectionObserver(entries => {
       inView = entries.some(entry => entry.isIntersecting);
       updateVisibility();
@@ -629,7 +630,8 @@ const StarBorder = <T extends React.ElementType = 'button'>({
       alive = false;
       wakeRef.current = null;
       cancelAnimationFrame(raf);
-      resizeObserver.disconnect();
+      if (resizeObserver) resizeObserver.disconnect();
+      else window.removeEventListener('resize', measure);
       visibility.disconnect();
       document.removeEventListener('visibilitychange', updateVisibility);
       motionQuery.removeEventListener('change', onMotionChange);

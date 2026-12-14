@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 
 import type { Locale } from "@/lib/dictionaries";
 import { getDictionary } from "@/lib/dictionaries";
+import { finishMenuHandoff, initialMenuOpen } from "./early-mobile-menu";
 import { formatCurrency } from "@/lib/utils";
 import { getSupportLauncherOffset } from "@/lib/customer-support-placement";
 import { CreatorMessageReplyForm } from "@/components/creator-message-reply-form";
@@ -61,9 +62,12 @@ export function SiteFloatingActions({
 
   // Preserve the first tap even if it happened before the client bundle arrived.
   useLayoutEffect(() => {
-    const menu = mobileMenuRef.current;
-    setMobileMenuOpen(!!menu && "popover" in menu && menu.matches(":popover-open"));
+    setMobileMenuOpen(initialMenuOpen("quick", mobileMenuRef.current));
   }, []);
+
+  useLayoutEffect(() => {
+    if (!nativeMenu) finishMenuHandoff("quick");
+  }, [nativeMenu]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -72,14 +76,14 @@ export function SiteFloatingActions({
 
     let frame = 0;
     let offset = 0;
-    const mobile = window.matchMedia("(width < 768px)");
+    const mobile = window.matchMedia("(max-width: 767.98px)");
     const update = () => {
       frame = 0;
       let nextOffset = 0;
       if (mobile.matches) {
         const box = root.getBoundingClientRect();
         const obstacles = Array.from(surface.querySelectorAll(
-          ".tool-detail-page :is(h1, h2, h3), .tool-detail-summary, .filter-surface input, .filter-surface select, .filter-surface button, .filter-surface a, .redesign-home-cta, .redesign-home-product-control, .redesign-footer a, .redesign-footer button, .redesign-footer summary, .footer-copyright-filings, .redesign-software-card-full-link, .redesign-software-load-row a",
+          ".tool-detail-page h1, .tool-detail-page h2, .tool-detail-page h3, .tool-detail-summary, .filter-surface input, .filter-surface select, .filter-surface button, .filter-surface a, .redesign-home-cta, .redesign-home-product-control, .redesign-footer a, .redesign-footer button, .redesign-footer summary, .footer-copyright-filings, .redesign-software-card-full-link, .redesign-software-load-row a",
         )).flatMap((element) => {
           const rect = element.getBoundingClientRect();
           return rect.width > 0 && rect.height > 0 && getComputedStyle(element).visibility !== "hidden"
@@ -100,14 +104,14 @@ export function SiteFloatingActions({
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
     };
-    const observer = new ResizeObserver(schedule);
-    observer.observe(surface);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
+    observer?.observe(surface);
     window.addEventListener("scroll", schedule, { passive: true, capture: true });
     window.addEventListener("resize", schedule);
     update();
     return () => {
       cancelAnimationFrame(frame);
-      observer.disconnect();
+      observer?.disconnect();
       window.removeEventListener("scroll", schedule, true);
       window.removeEventListener("resize", schedule);
       root.style.removeProperty("translate");

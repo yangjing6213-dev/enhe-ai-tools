@@ -139,8 +139,9 @@ const MaskedHeading: React.FC<MaskedHeadingProps> = ({
     if (!root) return;
 
     sync();
-    const ro = new ResizeObserver(sync);
-    ro.observe(root);
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(sync);
+    if (ro) ro.observe(root);
+    else window.addEventListener('resize', sync);
     if (document.fonts?.ready) document.fonts.ready.then(sync).catch(() => {});
 
     let raf = 0;
@@ -186,7 +187,8 @@ const MaskedHeading: React.FC<MaskedHeadingProps> = ({
 
     return () => {
       cancelAnimationFrame(raf);
-      ro.disconnect();
+      if (ro) ro.disconnect();
+      else window.removeEventListener('resize', sync);
       root.removeEventListener('pointermove', onMove);
       root.removeEventListener('pointerleave', onLeave);
     };

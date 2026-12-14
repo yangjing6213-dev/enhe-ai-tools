@@ -8,6 +8,7 @@ import { companyProfile } from "@/lib/company-profile";
 import { isSiteEntryNoticeHomePath, SITE_ENTRY_NOTICE_SESSION_KEY, type SiteEntryNoticeConfig } from "@/lib/site-entry-notice";
 import { SiteQrCode } from "@/components/site-qr-code";
 import { FavoriteSiteButton } from "@/components/favorite-site-button";
+import { supportsPopoverSelector } from "./redesign/early-mobile-menu";
 import styles from "./site-entry-notice.module.css";
 
 export function SiteEntryNotice({ locale, config }: { locale: Locale; config: SiteEntryNoticeConfig }) {
@@ -43,10 +44,11 @@ export function SiteEntryNotice({ locale, config }: { locale: Locale; config: Si
 
     // A visitor can already be using the native menu before React mounts.
     // Don't let showModal() dismiss it or interrupt the handoff to support.
-    const menuOpen = () => document.querySelector(
-      '.redesign-menu-trigger[aria-expanded="true"], .site-floating-mobile-menu-toggle[aria-expanded="true"], ' +
-      '.customer-support-widget[data-support-open="true"], :is(.redesign-mobile-drawer:popover-open, .site-floating-mobile-menu:popover-open)'
-    );
+    const menuOpen = () => document.documentElement.hasAttribute("data-enhe-early-menu") ||
+      document.querySelector(
+        '.redesign-menu-trigger[aria-expanded="true"], .site-floating-mobile-menu-toggle[aria-expanded="true"], ' +
+        '.customer-support-widget[data-support-open="true"]'
+      ) || (supportsPopoverSelector() && document.querySelector(".redesign-mobile-drawer:popover-open, .site-floating-mobile-menu:popover-open"));
     if (!menuOpen()) {
       setVisible(true);
       return;
@@ -56,8 +58,8 @@ export function SiteEntryNotice({ locale, config }: { locale: Locale; config: Si
       observer.disconnect();
       setVisible(true);
     });
-    observer.observe(document.body, {
-      subtree: true, attributeFilter: ["aria-expanded", "data-support-open", "popover"]
+    observer.observe(document.documentElement, {
+      subtree: true, attributeFilter: ["aria-expanded", "data-support-open", "popover", "data-enhe-early-menu"]
     });
     return () => observer.disconnect();
   }, [config.enabled, config.version, isHomePath]);

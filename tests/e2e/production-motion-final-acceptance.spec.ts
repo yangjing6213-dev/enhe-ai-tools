@@ -1360,7 +1360,7 @@ test("mobile navigation closes for a delayed desktop breakpoint event", async ({
     const originalMatchMedia = window.matchMedia.bind(window);
     window.matchMedia = (query: string) => {
       const mediaQuery = originalMatchMedia(query);
-      if (query !== "(width < 900px)") return mediaQuery;
+      if (query !== "(max-width: 899.98px)") return mediaQuery;
 
       return new Proxy(mediaQuery, {
         get(target, property) {

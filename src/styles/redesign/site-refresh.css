@@ -401,7 +401,7 @@
   line-height: 42px;
 }
 
-@media (width < 1280px) {
+@media (max-width: 1279.98px) {
   .redesign-header-inner {
     grid-template-columns: 200px minmax(0, 1fr);
     gap: 10px 16px;
@@ -1024,7 +1024,7 @@
   }
 }
 
-@media (width < 768px) {
+@media (max-width: 767.98px) {
   .redesign-header-inner {
     width: min(100% - 32px, 1320px);
   }
@@ -1084,7 +1084,7 @@
 
 }
 
-@media (width < 420px) {
+@media (max-width: 419.98px) {
   .redesign-header-inner {
     width: min(100% - 24px, 1320px);
     gap: 6px;
@@ -1710,7 +1710,20 @@ body .customer-support-widget .customer-support-launcher,
   z-index: calc(var(--enhe-z-layer) + 1) !important;
 }
 
-@media (width < 768px) {
+/* Keep these separate from :has() and :popover-open for older WebViews. */
+html[data-enhe-early-menu="nav"] .redesign-header,
+.enhe-redesign-production .redesign-header[data-drawer-open] {
+  z-index: calc(var(--enhe-z-layer) + 1) !important;
+}
+
+html[data-enhe-early-menu="nav"] .site-floating-actions,
+.redesign-header[data-drawer-open] ~ .site-floating-actions,
+html[data-enhe-early-menu="nav"] .tool-detail-mobile-purchase-bar,
+.redesign-header[data-drawer-open] ~ #main-content .tool-detail-mobile-purchase-bar {
+  display: none;
+}
+
+@media (max-width: 767.98px) {
   .enhe-redesign-production .site-floating-actions {
     right: calc(16px + var(--support-safe-area-inline-end, env(safe-area-inset-right, 0px)));
     bottom: calc(72px + env(safe-area-inset-bottom, 0px));
@@ -1753,7 +1766,15 @@ body .customer-support-widget .customer-support-launcher,
     display: grid;
   }
 
-  .enhe-redesign-production .site-floating-mobile-menu :is(a, button) {
+  html[data-enhe-early-menu="quick"] .site-floating-mobile-menu[popover] {
+    display: grid;
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 10px);
+  }
+
+  .enhe-redesign-production .site-floating-mobile-menu a,
+  .enhe-redesign-production .site-floating-mobile-menu button {
     display: flex;
     min-height: 44px;
     align-items: center;
@@ -2127,7 +2148,9 @@ body .customer-support-widget .customer-support-launcher,
     margin-left: auto;
   }
 
-  .redesign-header[data-home="true"] .redesign-mobile-actions :is(.redesign-language-switch, .redesign-theme-switch, .redesign-menu-trigger) {
+  .redesign-header[data-home="true"] .redesign-mobile-actions .redesign-language-switch,
+  .redesign-header[data-home="true"] .redesign-mobile-actions .redesign-theme-switch,
+  .redesign-header[data-home="true"] .redesign-mobile-actions .redesign-menu-trigger {
     border-color: rgb(255 255 255 / 50%) !important;
     background: transparent !important;
     color: #fff !important;
@@ -2315,7 +2338,7 @@ body .customer-support-widget .customer-support-launcher,
   .redesign-home-mobile-card-icon { width: 50px; height: 50px; }
 }
 
-@media (768px <= width < 900px) {
+@media (min-width: 768px) and (max-width: 899.98px) {
   .redesign-header .redesign-header-inner {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: auto auto;

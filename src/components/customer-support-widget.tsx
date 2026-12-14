@@ -82,7 +82,7 @@ export function CustomerSupportWidget({
 
     let frame = 0;
     let offset = 0;
-    const mobile = window.matchMedia("(width < 768px)");
+    const mobile = window.matchMedia("(max-width: 767.98px)");
     const update = () => {
       frame = 0;
       let nextOffset = 0;
@@ -110,15 +110,15 @@ export function CustomerSupportWidget({
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
     };
-    const observer = new ResizeObserver(schedule);
-    observer.observe(surface);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
+    observer?.observe(surface);
     window.addEventListener("scroll", schedule, { passive: true, capture: true });
     window.addEventListener("resize", schedule);
     document.addEventListener("toggle", schedule, true);
     update();
     return () => {
       cancelAnimationFrame(frame);
-      observer.disconnect();
+      observer?.disconnect();
       window.removeEventListener("scroll", schedule, true);
       window.removeEventListener("resize", schedule);
       document.removeEventListener("toggle", schedule, true);

@@ -8,6 +8,7 @@ import { PRODUCTION_FILING } from "@/lib/production-filing";
 import { getPublicSearchRecommendations } from "@/lib/public-search-recommendations";
 import { EnheRedesignFooter } from "./enhe-redesign-footer";
 import { EnheRedesignHeader } from "./enhe-redesign-header";
+import { earlyMobileMenuScript } from "./early-mobile-menu";
 import { SiteBreadcrumbs } from "@/components/site-breadcrumbs";
 import { SiteAnnouncement } from "@/components/site-announcement";
 import { getSettingsMap } from "@/lib/settings";
@@ -58,6 +59,12 @@ export async function EnheRedesignPublicHeader({
 
   return (
     <>
+      {/* Browsers hide the nonce attribute after parsing a CSP-protected script. */}
+      <script
+        nonce={requestHeaders.get("x-nonce") ?? undefined}
+        suppressHydrationWarning
+        dangerouslySetInnerHTML={{ __html: earlyMobileMenuScript }}
+      />
       <EnheRedesignHeader
         locale={redesignLocale}
         homeHref={buildLocalePath("/", locale)}
