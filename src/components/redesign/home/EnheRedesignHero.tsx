@@ -1,3 +1,4 @@
+import { HomeOrbitBackdrop } from "./HomeOrbitBackdrop";
 import { HOME_COPY } from "@/lib/redesign/home/home-copy";
 import type { RedesignLocale } from "@/components/redesign/types";
 import Image, { getImageProps } from "next/image";
@@ -32,6 +33,7 @@ export function EnheRedesignHero({ locale }: { locale: RedesignLocale }) {
     <section className="redesign-home redesign-home-hero" data-locale={locale} aria-labelledby={`redesign-home-title-${locale}`}>
       <link rel="preload" as="image" type="image/webp" media={mobileHeroMedia} imageSrcSet={mobileHeroSrcSet} imageSizes="100vw" fetchPriority="high" />
       <link rel="preload" as="image" media="(min-width: 768px)" href={desktopHero.src} imageSrcSet={desktopHero.srcSet} imageSizes={desktopHero.sizes} fetchPriority="high" />
+      <HomeOrbitBackdrop />
       <div className="redesign-home-hero-inner">
         <picture className="redesign-home-mobile-artwork">
           <source type="image/webp" media={mobileHeroMedia} srcSet={mobileHeroSrcSet} sizes="100vw" />
