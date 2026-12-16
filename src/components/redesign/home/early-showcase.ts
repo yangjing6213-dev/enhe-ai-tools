@@ -1,3 +1,5 @@
+export const REVIEW_DRAG_THRESHOLD_PX = 35;
+
 // Install before the first control is parsed. Capture only carousel actions so
 // React cannot replay a click already handled while its bundle was loading.
 export const earlyShowcaseScript = `(function(d){
@@ -59,4 +61,48 @@ export const earlyShowcaseScript = `(function(d){
   d.addEventListener("click",handle,true);
   d.addEventListener("keydown",handle,true);
   d.addEventListener("enhe:showcase-ready",finish);
+})(document);
+(function(d){
+  var types=["click","keydown","pointerdown","pointerup","pointercancel"];
+  var input={paused:false,steps:0,mode:null,pointer:null};
+  function cancel(){ input.pointer=null; }
+  function handle(e){
+    if(e.type==="pointerup" || e.type==="pointercancel"){
+      if(!input.pointer || e.pointerId!==input.pointer.id) return;
+      var dx=e.clientX-input.pointer.x;
+      input.pointer=null;
+      if(e.type==="pointerup" && Math.abs(dx)>${REVIEW_DRAG_THRESHOLD_PX}){
+        input.steps+=dx>0 ? -1 : 1;
+        input.mode="pointer";
+      }
+      return;
+    }
+    var target=e.target;
+    if(!target.closest || !target.closest(".redesign-home-reviews")) return;
+    if(e.type==="pointerdown"){
+      if(!input.pointer) input.pointer={id:e.pointerId,x:e.clientX};
+      return;
+    }
+    if(e.type==="keydown"){
+      if(e.key!=="ArrowLeft" && e.key!=="ArrowRight") return;
+      input.steps+=e.key==="ArrowLeft" ? -1 : 1;
+      input.mode="keyboard";
+    }else{
+      if(!target.closest(".redesign-home-reviews-rotation")) return;
+      input.paused=!input.paused;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+  }
+  function finish(e){
+    types.forEach(function(type){ d.removeEventListener(type,handle,true); });
+    d.removeEventListener("visibilitychange",cancel);
+    window.removeEventListener("blur",cancel);
+    d.removeEventListener("enhe:reviews-ready",finish);
+    e.detail(input);
+  }
+  types.forEach(function(type){ d.addEventListener(type,handle,true); });
+  d.addEventListener("visibilitychange",cancel);
+  window.addEventListener("blur",cancel);
+  d.addEventListener("enhe:reviews-ready",finish);
 })(document);`;

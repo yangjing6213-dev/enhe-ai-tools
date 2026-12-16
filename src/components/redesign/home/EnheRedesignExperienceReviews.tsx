@@ -13,6 +13,7 @@ import {
   REVIEW_MANUAL_RESUME_MS,
 } from "@/lib/redesign/home/home-reviews";
 import { HOME_COPY } from "@/lib/redesign/home/home-copy";
+import { REVIEW_DRAG_THRESHOLD_PX } from "./early-showcase";
 
 const REVIEW_COPY = {
   zh: {
@@ -43,7 +44,12 @@ type ReviewTimerActions = {
   resumeManually: () => void;
 };
 
-const REVIEW_DRAG_THRESHOLD_PX = 35;
+type EarlyReviewInput = {
+  paused: boolean;
+  steps: number;
+  mode: "keyboard" | "pointer" | null;
+  pointer: { id: number; x: number } | null;
+};
 
 function getReviewOffset(index: number, activeIndex: number, count: number) {
   const half = Math.floor(count / 2);
@@ -83,6 +89,9 @@ export function EnheRedesignExperienceReviews({
   const reviewSectionRef = useRef<HTMLElement | null>(null);
   const timerActionsRef = useRef<ReviewTimerActions | null>(null);
   const focusPausedRef = useRef(false);
+  const manuallyPausedRef = useRef(false);
+  const pointerRef = useRef<EarlyReviewInput["pointer"]>(null);
+  const resumeAtRef = useRef(0);
   const [index, setIndex] = useState(REVIEW_INITIAL_INDEX);
   const [motionModality, setMotionModality] = useState<"automatic" | "pointer" | "keyboard">("automatic");
   const [isAutoRotating, setIsAutoRotating] = useState(true);
@@ -113,9 +122,7 @@ export function EnheRedesignExperienceReviews({
     let intervalId: number | null = null;
     let resumeTimeoutId: number | null = null;
     let isMounted = true;
-    let hasPointer = false;
-    let manuallyPaused = false;
-    let pointerStartX: number | null = null;
+    focusPausedRef.current = section.contains(document.activeElement);
     let reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const setAutoRotationState = (nextValue: boolean) => {
@@ -130,7 +137,8 @@ export function EnheRedesignExperienceReviews({
       setAutoRotationState(false);
     };
 
-    const clearResumeTimeout = () => {
+    const clearResumeTimeout = (discardDeadline = true) => {
+      if (discardDeadline) resumeAtRef.current = 0;
       if (resumeTimeoutId !== null) {
         window.clearTimeout(resumeTimeoutId);
         resumeTimeoutId = null;
@@ -141,8 +149,8 @@ export function EnheRedesignExperienceReviews({
       !reducedMotion &&
       !document.hidden &&
       !focusPausedRef.current &&
-      !manuallyPaused &&
-      !hasPointer &&
+      !manuallyPausedRef.current &&
+      !pointerRef.current &&
       resumeTimeoutId === null;
 
     const startAutoInterval = () => {
@@ -169,21 +177,23 @@ export function EnheRedesignExperienceReviews({
       startAutoInterval();
     };
 
-    const scheduleManualResume = () => {
+    const scheduleManualResume = (delay = REVIEW_MANUAL_RESUME_MS) => {
       clearAutoInterval();
       clearResumeTimeout();
       if (
         reducedMotion ||
         document.hidden ||
         focusPausedRef.current ||
-        manuallyPaused
+        manuallyPausedRef.current
       ) {
         return;
       }
+      resumeAtRef.current = Date.now() + delay;
       resumeTimeoutId = window.setTimeout(() => {
         resumeTimeoutId = null;
+        resumeAtRef.current = 0;
         startAutoInterval();
-      }, REVIEW_MANUAL_RESUME_MS);
+      }, delay);
     };
 
     const handleFocusIn = () => {
@@ -199,34 +209,32 @@ export function EnheRedesignExperienceReviews({
       }
     };
     const handlePointerDown = (event: PointerEvent) => {
-      hasPointer = true;
-      pointerStartX = event.clientX;
+      if (pointerRef.current) return;
+      pointerRef.current = { id: event.pointerId, x: event.clientX };
       pause();
     };
     const handlePointerUp = (event: PointerEvent) => {
-      const startX = pointerStartX;
-      pointerStartX = null;
-      hasPointer = false;
-
-      if (startX !== null) {
-        const deltaX = event.clientX - startX;
-        if (Math.abs(deltaX) > REVIEW_DRAG_THRESHOLD_PX) {
-          const direction: -1 | 1 = deltaX > 0 ? -1 : 1;
-          setMotionModality("pointer");
-          setIndex((current) => (current + direction + reviewCount) % reviewCount);
-          scheduleManualResume();
-        }
+      const pointer = pointerRef.current;
+      if (!pointer || event.pointerId !== pointer.id) return;
+      pointerRef.current = null;
+      const deltaX = event.clientX - pointer.x;
+      if (Math.abs(deltaX) > REVIEW_DRAG_THRESHOLD_PX) {
+        const direction: -1 | 1 = deltaX > 0 ? -1 : 1;
+        setMotionModality("pointer");
+        setIndex((current) => (current + direction + reviewCount) % reviewCount);
+        scheduleManualResume();
       }
 
       resume();
     };
-    const handlePointerCancel = () => {
-      pointerStartX = null;
-      hasPointer = false;
+    const handlePointerCancel = (event: Event) => {
+      if (!pointerRef.current || ("pointerId" in event && event.pointerId !== pointerRef.current.id)) return;
+      pointerRef.current = null;
       resume();
     };
-    const handleVisibilityChange = () => {
+    const handleVisibilityChange = (event: Event) => {
       if (document.hidden) {
+        handlePointerCancel(event);
         pause();
         clearResumeTimeout();
       } else {
@@ -244,13 +252,13 @@ export function EnheRedesignExperienceReviews({
       }
     };
     const pauseManually = () => {
-      manuallyPaused = true;
+      manuallyPausedRef.current = true;
       if (isMounted) setIsManuallyPaused(true);
       clearResumeTimeout();
       pause();
     };
     const resumeManually = () => {
-      manuallyPaused = false;
+      manuallyPausedRef.current = false;
       if (isMounted) setIsManuallyPaused(false);
       clearResumeTimeout();
       startAutoInterval();
@@ -265,24 +273,42 @@ export function EnheRedesignExperienceReviews({
     section.addEventListener("focusin", handleFocusIn);
     section.addEventListener("focusout", handleFocusOut);
     section.addEventListener("pointerdown", handlePointerDown);
-    section.addEventListener("pointerup", handlePointerUp);
-    section.addEventListener("pointercancel", handlePointerCancel);
+    // A mouse drag may finish outside the section. Only end our own gesture.
+    document.addEventListener("pointerup", handlePointerUp, true);
+    document.addEventListener("pointercancel", handlePointerCancel, true);
+    window.addEventListener("blur", handlePointerCancel);
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     mediaQuery.addEventListener("change", handleReducedMotionChange);
+    // An effect restart must preserve the remaining manual pause, not restart it.
+    const remaining = resumeAtRef.current - Date.now();
+    if (remaining > 0) scheduleManualResume(remaining);
+    // Take over from the inline handler only once the controls and timers exist.
+    document.dispatchEvent(new CustomEvent("enhe:reviews-ready", {
+      detail: ({ paused, steps, mode, pointer }: EarlyReviewInput) => {
+        if (paused && !reducedMotion) pauseManually();
+        pointerRef.current = pointer;
+        if (mode) {
+          setMotionModality(mode);
+          setIndex(current => (current + (steps % reviewCount) + reviewCount) % reviewCount);
+          scheduleManualResume();
+        }
+      },
+    }));
     startAutoInterval();
 
     return () => {
       isMounted = false;
       clearAutoInterval();
-      clearResumeTimeout();
+      clearResumeTimeout(false);
       timerActionsRef.current = null;
       section.removeEventListener("focusin", handleFocusIn);
       section.removeEventListener("focusout", handleFocusOut);
       section.removeEventListener("pointerdown", handlePointerDown);
-      section.removeEventListener("pointerup", handlePointerUp);
-      section.removeEventListener("pointercancel", handlePointerCancel);
+      document.removeEventListener("pointerup", handlePointerUp, true);
+      document.removeEventListener("pointercancel", handlePointerCancel, true);
+      window.removeEventListener("blur", handlePointerCancel);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       mediaQuery.removeEventListener("change", handleReducedMotionChange);
     };

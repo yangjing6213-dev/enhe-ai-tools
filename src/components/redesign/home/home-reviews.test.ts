@@ -146,16 +146,18 @@ describe("homepage experience review candidate", () => {
     );
 
     expect(reviewSource).toContain("REVIEW_DRAG_THRESHOLD_PX");
-    expect(pointerDownSource).toContain("pointerStartX = event.clientX");
+    expect(pointerDownSource).toContain("pointerRef.current = { id: event.pointerId, x: event.clientX }");
     expect(pointerDownSource).toContain("pause()");
     expect(pointerUpSource).toContain("event.clientX");
+    expect(pointerUpSource).toContain("event.pointerId !== pointer.id");
+    expect(pointerUpSource).toContain("pointerRef.current = null");
     expect(pointerUpSource).toContain("Math.abs(deltaX) > REVIEW_DRAG_THRESHOLD_PX");
     expect(pointerUpSource).toContain("deltaX > 0 ? -1 : 1");
     expect(pointerUpSource).toContain("setIndex");
     expect(pointerUpSource).toContain("scheduleManualResume");
     expect(pointerUpSource).toMatch(/scheduleManualResume\(\)[\s\S]*resume\(\)/);
-    expect(pointerCancelSource).toContain("pointerStartX = null");
-    expect(pointerCancelSource).toContain("hasPointer = false");
+    expect(pointerCancelSource).toContain("event.pointerId !== pointerRef.current.id");
+    expect(pointerCancelSource).toContain("pointerRef.current = null");
     expect(pointerCancelSource).toContain("resume()");
   });
 

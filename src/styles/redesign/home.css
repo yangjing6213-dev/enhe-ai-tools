@@ -564,6 +564,8 @@
 
 .redesign-home-reviews-window {
   position: relative;
+  /* Keep horizontal swipes on the cards while allowing page scroll and zoom. */
+  touch-action: pan-y pinch-zoom;
   width: min(100%, 980px);
   margin-inline: auto;
   min-height: 352px;
