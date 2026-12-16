@@ -9,6 +9,7 @@ import { getPublicSearchRecommendations } from "@/lib/public-search-recommendati
 import { EnheRedesignFooter } from "./enhe-redesign-footer";
 import { EnheRedesignHeader } from "./enhe-redesign-header";
 import { earlyMobileMenuScript } from "./early-mobile-menu";
+import { earlyShowcaseScript } from "./home/early-showcase";
 import { SiteBreadcrumbs } from "@/components/site-breadcrumbs";
 import { SiteAnnouncement } from "@/components/site-announcement";
 import { getSettingsMap } from "@/lib/settings";
@@ -80,6 +81,13 @@ export async function EnheRedesignPublicHeader({
         suppressHydrationWarning
         dangerouslySetInnerHTML={{ __html: earlyMobileMenuScript }}
       />
+      {/^\/(?:en\/?)?$/.test(pathname) && (
+        <script
+          nonce={requestHeaders.get("x-nonce") ?? undefined}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: earlyShowcaseScript }}
+        />
+      )}
       {/^\/(?:en\/)?forum\/[^/]+\/?$/.test(pathname) && (
         <script
           nonce={requestHeaders.get("x-nonce") ?? undefined}

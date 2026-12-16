@@ -789,8 +789,16 @@
   }
 
   html:not(.dark) .enhe-redesign-production .home-art {
-    /* Match the three independent regions of the 1440px artwork. */
+    /* Match the two side illustrations of the 1440px artwork. */
     --art-width: min(1450px, 89vw, 119vw - 535px, 210vw - 1360px);
+    /* Soften only the lower quarter of both clips, below the silver star. */
+    --fade-height: calc(var(--art-width) * 104 / 1178.6);
+    mask-image: linear-gradient(to top,
+      transparent,
+      rgb(0 0 0 / 10%) calc(var(--fade-height) * 0.2),
+      rgb(0 0 0 / 90%) calc(var(--fade-height) * 0.8),
+      black var(--fade-height)
+    );
     display: block;
     position: absolute;
     inset: 0;
@@ -820,15 +828,6 @@
     bottom: 0;
     background-image: url("/redesign/home/ai-orbit/star.webp");
     mask-image: linear-gradient(to right, transparent, black 6%);
-  }
-
-  .home-art-wave {
-    width: clamp(188px, 20.84vw, 300px);
-    aspect-ratio: 300 / 140;
-    top: clamp(50.7px, 5.07vw, 74.36px);
-    left: 50%;
-    transform: translate(-50%, -50%);
-    background-image: url("/redesign/home/ai-orbit/wave.webp");
   }
 
   .home-art video {

@@ -155,6 +155,16 @@ describe("homepage approved product showcase", () => {
     expect(html).not.toContain('rel="preload"');
   });
 
+  it("keeps initial offscreen covers and videos inert until a recommendation is selected", () => {
+    const products = createDefaultHomeProductShowcase().slice(0, 3);
+    products[2] = { ...products[2], mediaType: "video", mediaSrc: "/uploads/tool-videos/demo.mp4" };
+    const html = renderToStaticMarkup(createElement(EnheRedesignProductShowcase, { locale: "zh", products }));
+    const media = html.match(/<(?:img|video|source)\b[^>]*>/g) ?? [];
+    expect(media.filter(tag => /\ssrc(?:Set)?=/i.test(tag))).toHaveLength(1);
+    expect(media.some(tag => tag.includes("data-srcset=") && tag.includes(encodeURIComponent(products[1].mediaSrc)))).toBe(true);
+    expect(media.some(tag => tag.includes('data-src="/api/uploads/tool-videos/demo.mp4"'))).toBe(true);
+  });
+
   it.each([
     "https://media.example/cover.png",
     "/api/tool-images?id=tool-1",

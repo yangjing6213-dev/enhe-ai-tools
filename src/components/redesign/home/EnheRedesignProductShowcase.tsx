@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import { EnheIconfontIcon } from "@/components/redesign/enhe-iconfont-icon";
 import {
   useCallback,
@@ -41,6 +41,19 @@ export function updateProductMediaState(
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 const PRODUCT_AUTO_INTERVAL_MS = 6000;
 const DEFAULT_HOME_PRODUCTS = createDefaultHomeProductShowcase();
+const COVER_SIZES = "(max-width: 767px) calc(75vw - 90px), (max-width: 1180px) calc(66vw - 36px), 930px";
+
+// Browsers with scripting disabled fetch even hidden lazy images. Keep the
+// same optimized candidates inert until an early click actually needs one.
+function DeferredCover({ src, alt, unoptimized }: { src: string; alt: string; unoptimized: boolean }) {
+  const { props } = getImageProps({ src, alt, unoptimized, fill: true, sizes: COVER_SIZES });
+  return (
+    <picture>
+      {props.srcSet && <source sizes={props.sizes} data-srcset={props.srcSet} suppressHydrationWarning />}
+      <img className="redesign-home-product-media" alt={alt} data-src={props.src} suppressHydrationWarning />
+    </picture>
+  );
+}
 
 const SHOWCASE_COPY = {
   zh: {
@@ -88,6 +101,7 @@ export function EnheRedesignProductShowcase({
   products?: readonly HomeProductShowcaseItem[];
 }) {
   const [index, setIndex] = useState(HOME_PRODUCT_DEFAULT_INDEX);
+  const [ready, setReady] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -103,6 +117,36 @@ export function EnheRedesignProductShowcase({
   const product = products[currentIndex];
   const panelId = `redesign-home-product-panel-${locale}`;
   const currentDisplayName = getLocalizedShowcaseProductName(product, locale);
+
+  const attachStage = useCallback((stage: HTMLDivElement | null) => {
+    stageRef.current = stage;
+    if (!stage) return;
+    // The early handler only changes attributes. Adopt its live selection
+    // before painting, then keep just that keyed panel and its loaded media.
+    const selected = stage.querySelector<HTMLElement>('[data-product-current="true"]');
+    if (selected?.dataset.productIndex) {
+      const selectedIndex = Number(selected.dataset.productIndex);
+      indexRef.current = selectedIndex;
+      setIndex(selectedIndex);
+    }
+    setFocused(stage.contains(document.activeElement));
+    setHovered(window.matchMedia("(hover: hover)").matches && stage.matches(":hover"));
+    document.dispatchEvent(new Event("enhe:showcase-ready"));
+    setReady(true);
+  }, []);
+
+  const attachVideo = useCallback((video: HTMLVideoElement | null) => {
+    if (!video) return;
+    const panel = video.closest<HTMLElement>("[data-product-id]");
+    if (!panel?.dataset.productId || panel.hidden) return;
+    const id = panel.dataset.productId;
+    // A video selected before hydration may already be playing or have failed.
+    if (!video.getAttribute("src") && video.dataset.src) video.src = video.dataset.src;
+    if (video.error || video.readyState >= 3) {
+      const status = video.error ? "error" : "ready";
+      setMediaState((current) => updateProductMediaState(current, id, status));
+    }
+  }, []);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia(REDUCED_MOTION_QUERY);
@@ -177,8 +221,11 @@ export function EnheRedesignProductShowcase({
     return () => window.clearTimeout(timer);
   }, [isAutoRotating, index, move]);
 
-  const renderProduct = (product: HomeProductShowcaseItem) => {
+  const renderProduct = (product: HomeProductShowcaseItem, productIndex: number) => {
+    const active = productIndex === currentIndex;
     const mediaStatus = mediaState[product.id];
+    const source = resolveHomeShowcaseMediaSrc(product.mediaSrc);
+    const unoptimized = !DEFAULT_HOME_PRODUCTS.some((item) => item.mediaSrc === product.mediaSrc);
     const pathname = new URL(
       product.detailHref[locale],
       "https://www.enhe-tech.com.cn",
@@ -193,12 +240,14 @@ export function EnheRedesignProductShowcase({
     return (
       <div
         key={product.id}
-        id={panelId}
+        hidden={!active}
+        suppressHydrationWarning
         className={`${styles.layer} ${styles.current}`}
         data-product-layer
         data-product-id={product.id}
-        data-product-current="true"
-        aria-current="true"
+        data-product-index={productIndex}
+        data-product-current={active}
+        aria-current={active}
       >
           <div className="redesign-home-product-media-frame">
             <div className="redesign-home-product-media-inner">
@@ -208,7 +257,7 @@ export function EnheRedesignProductShowcase({
                 </p>
               ) : (
                 <>
-                  {mediaStatus === "loading" && (
+                  {ready && mediaStatus === "loading" && (
                     <p
                       className="redesign-home-product-media-fallback"
                       role="status"
@@ -219,11 +268,14 @@ export function EnheRedesignProductShowcase({
                   )}
                   {product.mediaType === "video" ? (
                     <video
+                      ref={attachVideo}
                       className="redesign-home-product-media"
                       data-media-status={mediaStatus}
-                      src={resolveHomeShowcaseMediaSrc(product.mediaSrc)}
+                      suppressHydrationWarning
+                      data-src={source}
+                      src={productIndex === HOME_PRODUCT_DEFAULT_INDEX ? source : undefined}
                       aria-label={displayAlt}
-                      autoPlay
+                      autoPlay={active}
                       muted
                       loop
                       playsInline
@@ -235,16 +287,18 @@ export function EnheRedesignProductShowcase({
                         setMediaState((current) => updateProductMediaState(current, product.id, "error"))
                       }
                     />
+                  ) : !active ? (
+                    <DeferredCover src={source} alt={displayAlt} unoptimized={unoptimized} />
                   ) : (
                     <Image
                       className="redesign-home-product-media"
                       data-media-status={mediaStatus}
-                      src={resolveHomeShowcaseMediaSrc(product.mediaSrc)}
+                      src={source}
                       alt={displayAlt}
                       fill
-                      sizes="(max-width: 767px) calc(75vw - 90px), (max-width: 1180px) calc(66vw - 36px), 930px"
+                      sizes={COVER_SIZES}
                       loading="lazy"
-                      unoptimized={!DEFAULT_HOME_PRODUCTS.some((item) => item.mediaSrc === product.mediaSrc)}
+                      unoptimized={unoptimized}
                       onLoad={() =>
                         setMediaState((current) => updateProductMediaState(current, product.id, "ready"))
                       }
@@ -299,7 +353,8 @@ export function EnheRedesignProductShowcase({
         </div>
 
         <div
-          ref={stageRef}
+          ref={attachStage}
+          data-ready={ready || undefined}
           className="redesign-home-product-stage"
           onPointerEnter={(event) => {
             if (event.pointerType === "mouse") setHovered(true);
@@ -314,13 +369,18 @@ export function EnheRedesignProductShowcase({
               : "Product showcase, use left and right arrow keys to switch"
           }
         >
-          <div className={`redesign-home-product-content ${styles.viewport}`}>
-            {renderProduct(product)}
+          <div
+            id={panelId}
+            className={`redesign-home-product-content ${styles.viewport}`}
+            aria-live={ready ? undefined : "polite"}
+          >
+            {products.map((item, i) => !ready || i === currentIndex ? renderProduct(item, i) : null)}
           </div>
           <div className="redesign-home-product-controls">
             <button
               type="button"
               className="redesign-home-product-control"
+              data-step="-1"
               disabled={products.length <= 1}
               onClick={() => move(-1)}
               aria-label={copy.previous}
@@ -334,6 +394,7 @@ export function EnheRedesignProductShowcase({
             <button
               type="button"
               className="redesign-home-product-control"
+              data-step="1"
               disabled={products.length <= 1}
               onClick={() => move(1)}
               aria-label={copy.next}
@@ -350,14 +411,15 @@ export function EnheRedesignProductShowcase({
                   key={item.id}
                   type="button"
                   aria-label={copy.showProduct(itemIndex + 1)}
-                  aria-current={itemIndex === currentIndex ? "true" : undefined}
+                  suppressHydrationWarning
+                  aria-current={itemIndex === currentIndex}
                   aria-controls={panelId}
                   onClick={() => selectProduct(itemIndex)}
                 />
               ))}
             </nav>
           </div>
-          <span className="sr-only" aria-live={isAutoRotating ? "off" : "polite"} aria-atomic="true">
+          <span className="sr-only" hidden={!ready} aria-live={isAutoRotating ? "off" : "polite"} aria-atomic="true">
             {currentDisplayName}
           </span>
         </div>

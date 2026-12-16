@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-const layers = ["orbit", "wave", "star"] as const;
+const layers = ["orbit", "star"] as const;
 
 export function HomeOrbitBackdrop() {
   const backdrop = useRef<HTMLDivElement>(null);

@@ -32,6 +32,54 @@ function currentProduct(stage: Locator) {
   return stage.locator('[data-product-current="true"]');
 }
 
+for (const locale of locales) {
+  test(`first recommendation clicks work before scripts and survive handoff on ${locale.route}`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    page.on("console", message => {
+      if (/hydration|hydrated|did not match/i.test(message.text())) errors.push(message.text());
+    });
+    let release!: () => void;
+    const scripts = new Promise<void>(resolve => { release = resolve; });
+    await page.route("**/_next/static/**/*.js*", async route => {
+      await scripts;
+      await route.continue();
+    });
+    const stage = page.locator(".redesign-home-product-stage");
+    const current = currentProduct(stage);
+    const next = stage.getByRole("button", { name: locale.next });
+    const previous = stage.getByRole("button", { name: locale.previous });
+    const dots = stage.locator(".redesign-home-product-indicators button");
+    try {
+      await page.goto(locale.route, { waitUntil: "commit" });
+      await expect(stage).not.toHaveAttribute("data-ready", "true");
+      await next.click();
+      await expect(current).toContainText(locale.secondName, { timeout: 2000 });
+      await expect(current).toBeVisible();
+      await expect(stage.locator("[data-product-layer]:visible")).toHaveCount(1);
+      await expect(current.getByRole("link")).toHaveAttribute("href", /infinitetalk/);
+      await dots.first().click();
+      await previous.click();
+      await expect(current).toHaveAttribute("data-product-id", "faceswap-studio");
+      await stage.press("ArrowRight");
+      await expect(current).toContainText(locale.firstName);
+      await next.click();
+      await next.click();
+      await previous.click();
+      await expect(dots.nth(1)).toHaveAttribute("aria-current", "true");
+      await expect(current).toContainText(locale.secondName);
+    } finally {
+      release();
+    }
+    await expect(stage).toHaveAttribute("data-ready", "true", { timeout: 15000 });
+    await expect(current).toContainText(locale.secondName);
+    await expect(stage.locator(".redesign-home-product-media")).toHaveCount(1);
+    await next.click();
+    await expect(current).toContainText(locale.thirdName);
+    expect(errors).toEqual([]);
+  });
+}
+
 for (const width of viewports) {
   for (const locale of locales) {
     test(`${width < 768 ? "mobile recommendations stay hidden" : "showcase stays compact, borderless, and switchable"} on ${locale.route} at ${width}px`, async ({
