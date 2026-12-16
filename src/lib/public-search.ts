@@ -9,6 +9,7 @@ import {
 } from "@/lib/ai-trends";
 import { prisma } from "@/lib/db";
 import type { Locale } from "@/lib/dictionaries";
+import { getForumCategoryLabel } from "@/lib/forum-rules";
 import {
   buildCanonicalAiNewsPath,
   buildCanonicalToolPath,
@@ -32,6 +33,7 @@ export type PublicSearchResultType =
   | "ai_model"
   | "comfyui_workflow"
   | "news"
+  | "forum"
   | "trend"
   | "tutorial"
   | "brand";
@@ -53,8 +55,6 @@ export function mapPublicToolSearchType(
   return "tool";
 }
 
-const resultLimitPerType = 8;
-
 export function normalizePublicSearchQuery(value: unknown) {
   return String(value ?? "").normalize("NFKC")
     .replace(/[\u0000-\u001f\u007f-\u009f]/g, " ")
@@ -68,8 +68,12 @@ function searchTerms(query: string) {
   return Array.from(new Set(query.match(/[\p{L}\p{N}]+/gu) ?? [])).slice(0, 8);
 }
 
+function literalMatch(query: string) {
+  return { contains: query.replace(/[\\%_]/g, "\\$&"), mode: "insensitive" as const };
+}
+
 function matchingProductFields(query: string): Prisma.ToolWhereInput[] {
-  const term = { contains: query.replace(/[\\%_]/g, "\\$&"), mode: "insensitive" as const };
+  const term = literalMatch(query);
   return [
     { slug: term }, { name: term }, { englishName: term },
     { shortDescription: term }, { content: term },
@@ -153,7 +157,6 @@ async function searchTools(query: string, locale: Locale) {
   return tools
     .filter((tool) => isPublicToolVisibleInLocale({ ...tool, categoryName: tool.category?.name }, locale))
     .sort((left, right) => productMatchRank(left, query) - productMatchRank(right, query))
-    .slice(0, resultLimitPerType)
     .map((tool): PublicSearchResult => {
       const localizationInput = {
         ...tool,
@@ -175,24 +178,20 @@ async function searchTools(query: string, locale: Locale) {
 }
 
 async function searchTutorials(query: string, locale: Locale) {
+  const term = literalMatch(query);
   const tutorials = await prisma.tutorial.findMany({
     where: {
       status: "active",
       tool: { status: "published", type: "skill_learning" },
       OR: [
-        { title: { contains: query, mode: "insensitive" } },
-        { content: { contains: query, mode: "insensitive" } },
-        { notes: { contains: query, mode: "insensitive" } },
-        { commonErrors: { contains: query, mode: "insensitive" } },
-        { tool: { name: { contains: query, mode: "insensitive" } } },
-        { tool: { englishName: { contains: query, mode: "insensitive" } } },
-        { tool: { shortDescription: { contains: query, mode: "insensitive" } } },
+        { title: term }, { content: term }, { notes: term }, { commonErrors: term },
+        { tool: { name: term } }, { tool: { englishName: term } },
+        { tool: { shortDescription: term } },
       ],
     },
     select: {
       id: true,
       title: true,
-      content: true,
       tool: {
         select: {
           id: true,
@@ -200,13 +199,12 @@ async function searchTutorials(query: string, locale: Locale) {
           name: true,
           englishName: true,
           shortDescription: true,
-          content: true,
+          content: locale === "en",
           type: true,
         },
       },
     },
-    orderBy: [{ sortOrder: "asc" }, { updatedAt: "desc" }],
-    take: resultLimitPerType * 2,
+    orderBy: [{ sortOrder: "asc" }, { updatedAt: "desc" }, { id: "asc" }],
   });
 
   const seenToolIds = new Set<string>();
@@ -222,13 +220,12 @@ async function searchTutorials(query: string, locale: Locale) {
       title: resolveLocalizedToolIdentity(tutorial.tool, locale).primaryName,
       excerpt: toPlainExcerpt(
         locale === "zh"
-          ? tutorial.title || tutorial.content
+          ? tutorial.title
           : buildLocalizedToolSummary(tutorial.tool, locale),
         locale === "en" ? "Open this practical AI tutorial." : "打开这篇 AI 实战教程。",
       ),
       href: buildCanonicalToolPath(tutorial.tool, locale),
     });
-    if (results.length >= resultLimitPerType) break;
   }
 
   return results;
@@ -236,24 +233,18 @@ async function searchTutorials(query: string, locale: Locale) {
 
 async function searchNews(query: string, locale: Locale) {
   const isEnglish = locale === "en";
+  const term = literalMatch(query);
   const articles = await prisma.newsArticle.findMany({
     where: {
       status: "published",
       OR: isEnglish
         ? [
-            { englishTitle: { contains: query, mode: "insensitive" } },
-            { englishSummary: { contains: query, mode: "insensitive" } },
-            { englishDescription: { contains: query, mode: "insensitive" } },
-            { englishKeywords: { contains: query, mode: "insensitive" } },
-            { englishContent: { contains: query, mode: "insensitive" } },
+            { englishTitle: term }, { englishSummary: term }, { englishDescription: term },
+            { englishKeywords: term }, { englishContent: term },
           ]
         : [
-            { title: { contains: query, mode: "insensitive" } },
-            { subtitle: { contains: query, mode: "insensitive" } },
-            { summary: { contains: query, mode: "insensitive" } },
-            { description: { contains: query, mode: "insensitive" } },
-            { keywords: { contains: query, mode: "insensitive" } },
-            { content: { contains: query, mode: "insensitive" } },
+            { title: term }, { subtitle: term }, { summary: term },
+            { description: term }, { keywords: term }, { content: term },
           ],
     },
     select: {
@@ -265,10 +256,9 @@ async function searchNews(query: string, locale: Locale) {
       englishTitle: true,
       englishSummary: true,
       englishDescription: true,
-      englishContent: true,
+      englishContent: isEnglish,
     },
-    orderBy: [{ publishedAt: "desc" }, { updatedAt: "desc" }],
-    take: resultLimitPerType,
+    orderBy: [{ publishedAt: "desc" }, { updatedAt: "desc" }, { id: "asc" }],
   });
 
   return articles
@@ -290,7 +280,13 @@ async function searchNews(query: string, locale: Locale) {
 
 async function searchTrends(query: string, locale: Locale) {
   const normalizedQuery = query.toLocaleLowerCase(locale === "en" ? "en-US" : "zh-CN");
-  const briefings = await getAiTrendBriefingSummaries(60);
+  const batchSize = 60;
+  const briefings = [];
+  for (let skip = 0; ; skip += batchSize) {
+    const batch = await getAiTrendBriefingSummaries(batchSize, skip);
+    briefings.push(...batch);
+    if (batch.length < batchSize) break;
+  }
 
   return briefings
     .map((briefing) => localizeAiTrendBriefingView(briefing, locale))
@@ -305,7 +301,6 @@ async function searchTrends(query: string, locale: Locale) {
         .toLocaleLowerCase(locale === "en" ? "en-US" : "zh-CN")
         .includes(normalizedQuery),
     )
-    .slice(0, resultLimitPerType)
     .map((briefing): PublicSearchResult => ({
       id: `trend-${briefing.id}`,
       type: "trend",
@@ -318,6 +313,24 @@ async function searchTrends(query: string, locale: Locale) {
     }));
 }
 
+async function searchForum(query: string, locale: Locale) {
+  // Only public titles are searchable. Never read post bodies or download targets here.
+  const posts = await prisma.forumPost.findMany({
+    where: { status: "approved", title: literalMatch(query) },
+    select: { id: true, title: true, category: true, isMemberOnly: true },
+    orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+  });
+  return posts.map((post): PublicSearchResult => ({
+    id: "forum-" + post.id,
+    type: "forum",
+    title: post.title,
+    excerpt: getForumCategoryLabel(post.category, locale) + (post.isMemberOnly
+      ? locale === "en" ? " · VIP downloads" : " · VIP 下载"
+      : ""),
+    href: buildLocalePath("/forum/" + encodeURIComponent(post.id), locale),
+  }));
+}
+
 export async function searchPublicContent(
   rawQuery: unknown,
   locale: Locale,
@@ -326,13 +339,22 @@ export async function searchPublicContent(
   if (!query) return [];
   if (!process.env.DATABASE_URL?.trim()) return [];
 
-  const [tools, tutorials, news, trends] = await Promise.all([
+  const groups = await Promise.all([
     searchTools(query, locale),
-    searchTutorials(query, locale),
+    searchForum(query, locale),
     searchNews(query, locale),
     searchTrends(query, locale),
+    searchTutorials(query, locale),
   ]);
   const brand = buildBrandSearchResult(query, locale);
 
-  return [...(brand ? [brand] : []), ...tools, ...news, ...trends, ...tutorials];
+  // Alternate sources while preserving each source's own ranking across page boundaries.
+  const results = brand ? [brand] : [];
+  const rounds = Math.max(...groups.map((group) => group.length));
+  for (let i = 0; i < rounds; i++) {
+    for (const group of groups) {
+      if (group[i]) results.push(group[i]);
+    }
+  }
+  return results;
 }

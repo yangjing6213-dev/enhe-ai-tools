@@ -4,7 +4,8 @@ import { randomBytes } from "node:crypto";
 import { Readable } from "node:stream";
 import { after, NextResponse } from "next/server";
 import { assertDownloadAccess } from "@/lib/access";
-import { isExternalModelRequest, protectedModelFile } from "@/lib/protected-model-downloads";
+import { cosGrant } from "@/lib/cos-grants";
+import { isExternalModelRequest, protectedModelFile, protectedModelSource } from "@/lib/protected-model-downloads";
 import { DownloadRateLimitError } from "@/lib/access-rules";
 import { getAiWorkflowDownloadUrl } from "@/lib/ai-workflows/cos";
 import { getSecureFileDownloadUrl, resolvePrivateLocalUploadPath } from "@/lib/storage";
@@ -17,10 +18,13 @@ import { parseAnalyticsAttributionCookieValue, serializeAnalyticsAttributionCook
 const workflowVisitorCookie = "aiw_visitor";
 
 type DownloadAnalyticsEvent = "product_download_requested" | "product_download_access_granted" | "product_download_response_prepared" | "product_download_request_failed";
-type DownloadResponseKind = "private_stream" | "signed_redirect";
+type DownloadResponseKind = "private_stream" | "signed_redirect" | "external_redirect";
 type DownloadAnalyticsMetadata = {
   stage: "request" | "access" | "response";
   responseKind?: DownloadResponseKind;
+  cosAsset?: string;
+  memberGrant?: boolean;
+  sizeBytes?: number;
   reason?: "tool_lookup_failed" | "access_not_granted" | "rate_limited" | "file_unavailable" | "delivery_mode_instructions" | "response_preparation_failed";
 };
 
@@ -137,6 +141,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   }
   confirmedTool.userId = file.downloadUserId;
   recordDownloadEvent("product_download_access_granted", { stage: "access" });
+  const grant = modelFile ? {} : cosGrant(file, Boolean(file.memberUserId));
   let responseKind: DownloadResponseKind | undefined;
   try {
     if (tool?.type === "ai_workflow") {
@@ -152,7 +157,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         },
       });
       const prepared = attachWorkflowVisitorCookie(response, request, newVisitorKey);
-      recordDownloadEvent("product_download_response_prepared", { stage: "response", responseKind });
+      recordDownloadEvent("product_download_response_prepared", { stage: "response", responseKind, ...grant });
       return prepared;
     }
     const privateLocalPath = modelFile ? null : resolvePrivateLocalUploadPath(file.filePath);
@@ -175,8 +180,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       recordDownloadEvent("product_download_response_prepared", { stage: "response", responseKind });
       return prepared;
     }
-    responseKind = "signed_redirect";
-    const url = String(await getSecureFileDownloadUrl(modelFile ?? file, request.url));
+    responseKind = modelFile ? "external_redirect" : "signed_redirect";
+    const url = modelFile ? protectedModelSource(modelFile, file) : String(await getSecureFileDownloadUrl(file, request.url));
+    if (!url) throw new Error("Missing model source");
     if (file.memberUserId && !await authorizeMemberDelivery(file.memberUserId)) return memberDownloadDenied();
     const response = new Response(null, {
       status: 302,
@@ -188,7 +194,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       },
     });
     const prepared = attachWorkflowVisitorCookie(response, request, newVisitorKey);
-    recordDownloadEvent("product_download_response_prepared", { stage: "response", responseKind });
+    recordDownloadEvent("product_download_response_prepared", { stage: "response", responseKind, ...grant });
     return prepared;
   } catch (error) {
     recordDownloadEvent("product_download_request_failed", { stage: "response", reason: "response_preparation_failed", ...(responseKind ? { responseKind } : {}) });

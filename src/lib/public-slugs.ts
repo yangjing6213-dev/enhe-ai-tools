@@ -1,6 +1,6 @@
 import type { Locale } from "@/lib/dictionaries";
 import { buildSeoFriendlySlug } from "@/lib/admin-form";
-import { resolveAiNewsCanonicalSlug } from "@/lib/ai-news";
+import { resolveAiNewsCanonicalSlug, restoredAiNewsSlugs } from "@/lib/ai-news";
 import { buildLocalePath } from "@/lib/seo";
 
 const explicitToolCanonicalSlugs: Record<string, string> = {
@@ -14,13 +14,20 @@ const explicitToolCanonicalSlugs: Record<string, string> = {
   "ai-video-studio-ai-ai-video-studio-ai": "ultimate-edition-ai-video-generation-suite",
 };
 
-const explicitAiNewsCanonicalSlugs: Record<string, string> = {
+const legacyAiNewsRedirects: Record<string, string> = {
   "ai-2": "tencent-cloud-efficiency-agent-tools",
   "ai-3": "how-to-choose-ai-tool-website",
   "ai-7-2": "ai-7",
   "anolisa-ai-2": "anolisa-ai",
   "enhe-ai": "enhe-ai-tool-station-user-guide",
   "github-copilot-cli-ai-2": "github-copilot-cli-ai",
+};
+
+// Keep existing inbound 301s in next.config.ts. Outbound links for distinct
+// articles take precedence over historical aliases, unlike true duplicates.
+const explicitAiNewsCanonicalSlugs: Record<string, string> = {
+  ...legacyAiNewsRedirects,
+  ...restoredAiNewsSlugs,
 };
 
 export function getCanonicalToolSlug(tool: {

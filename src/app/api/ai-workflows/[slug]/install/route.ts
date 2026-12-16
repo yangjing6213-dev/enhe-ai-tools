@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
+import { recordWorkflowGrant } from "@/lib/cos-grants";
 import { getAiWorkflowCosConfig, getAiWorkflowDownloadUrl } from "@/lib/ai-workflows/cos";
 import { buildAiWorkflowInstallInstruction, resolveAiWorkflowRuntime } from "@/lib/ai-workflows/install";
 import { isAiWorkflowPurchaseReady, normalizeGitHubRepositoryUrl } from "@/lib/ai-workflows/rules";
@@ -119,6 +120,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
       locale: input.locale,
     });
     if (hasMemberAccess && viewer && !await authorizeMemberDelivery(viewer.id)) return privateJson({ error: "MEMBERSHIP_REQUIRED" }, 403);
+    recordWorkflowGrant(tool.id, viewer?.id ?? null, "install", file, hasMemberAccess);
     return privateJson({ instruction, expiresInSeconds: cosConfig.signExpiresSeconds, packageVersion: file.version, packageSha256: file.sha256 });
   } catch {
     console.error("AI Workflow install instruction could not be prepared.", { operation: "sign_private_download", bucketConfigured: Boolean(process.env.COS_DOWNLOAD_BUCKET?.trim()) });

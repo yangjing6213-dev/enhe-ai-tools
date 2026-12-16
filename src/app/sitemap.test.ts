@@ -297,6 +297,33 @@ describe("sitemap canonical URL contract", () => {
     }
   }, 15_000);
 
+  it("keeps distinct news articles and their language alternates separate while merging true duplicates", async () => {
+    prismaMock.tool.findMany.mockResolvedValue([]);
+    const slugs = ["ai-3", "how-to-choose-ai-tool-website", "ai-7-2", "ai-7", "anolisa-ai", "anolisa-ai-2", "github-copilot-cli-ai", "github-copilot-cli-ai-2"];
+    prismaMock.newsArticle.findMany.mockResolvedValue(slugs.map((slug) => ({
+      slug,
+      title: "资讯",
+      englishTitle: "A practical guide to choosing AI tools",
+      englishSummary: "A useful English summary that explains how to choose AI tool websites.",
+      englishContent: "Choosing an AI tool website requires checking positioning, tools, tutorials, account guidance, sources, and FAQ coverage. ".repeat(3),
+      updatedAt: new Date("2026-06-25T10:20:43.395Z"),
+    })));
+    const { default: sitemap } = await import("@/app/sitemap");
+    const entries = await sitemap();
+    for (const slug of ["local-ai-deployment-hardware-guide", "how-to-choose-ai-tool-website", "ai-agent-read-only-audit-workflow", "ai-7", "anolisa-ai", "github-copilot-cli-ai"]) {
+      const zh = `https://www.enhe-tech.com.cn/ai-news/${slug}`;
+      const en = `https://www.enhe-tech.com.cn/en/ai-news/${slug}`;
+      for (const path of [zh, en]) {
+        const matching = entries.filter(({ url }) => url === path);
+        expect(matching, path).toHaveLength(1);
+        expect(matching[0].alternates?.languages).toEqual({ "zh-CN": zh, "en-US": en, "x-default": zh });
+      }
+    }
+    for (const slug of ["ai-3", "ai-7-2", "anolisa-ai-2", "github-copilot-cli-ai-2"]) {
+      expect(entries.some(({ url }) => url.endsWith(`/ai-news/${slug}`))).toBe(false);
+    }
+  });
+
   it("deduplicates canonical loc entries when legacy and generated slugs collide", async () => {
     prismaMock.tool.findMany.mockResolvedValue([]);
     prismaMock.newsArticle.findMany.mockResolvedValue([

@@ -1,5 +1,6 @@
 import {
   generateSearchPageMetadata,
+  getSearchLanguageHrefs,
   SearchPageShell,
 } from "@/app/search/page-shell";
 import { PublicSiteChrome } from "@/components/public-site-chrome";
@@ -10,13 +11,13 @@ export function generateMetadata() {
   return generateSearchPageMetadata("en");
 }
 
-export default function EnglishSearchPage({
+export default async function EnglishSearchPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   return (
-    <PublicSiteChrome forceLocale="en">
+    <PublicSiteChrome forceLocale="en" languageHrefs={getSearchLanguageHrefs(await searchParams)}>
       <SearchPageShell searchParams={searchParams} forceLocale="en" />
     </PublicSiteChrome>
   );

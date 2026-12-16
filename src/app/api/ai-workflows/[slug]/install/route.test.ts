@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "./route";
+import { recordWorkflowGrant } from "@/lib/cos-grants";
+vi.mock("@/lib/cos-grants", () => ({ recordWorkflowGrant: vi.fn() }));
 
 const { getCurrentUserMock, findToolMock, findPurchaseMock, signUrlMock, cosConfigMock, rateLimitMock } = vi.hoisted(() => ({
   getCurrentUserMock: vi.fn(),
@@ -88,6 +90,7 @@ describe("POST /api/ai-workflows/[slug]/install", () => {
     expect(response.headers.get("cache-control")).toContain("no-store");
     expect(result.instruction).toContain(freeFile.sha256);
     expect(result.instruction).toContain("https://enhe-downloads-1303691623.cos.ap-shanghai.myqcloud.com/signed");
+    expect(recordWorkflowGrant).toHaveBeenCalledWith("tool-1", null, "install", freeFile, false);
     expect(signUrlMock).toHaveBeenCalledOnce();
   });
 

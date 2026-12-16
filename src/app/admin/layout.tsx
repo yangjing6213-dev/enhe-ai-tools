@@ -21,6 +21,7 @@ const adminNav = [
     label: { zh: "工作台", en: "Workspace" },
     items: [
       ["dashboard", "/admin"],
+      ["resourceCosts", "/admin/resource-costs"],
       ["messages", "/admin/messages"],
       ["manuals", "/admin/manuals"]
     ]

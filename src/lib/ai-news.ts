@@ -112,6 +112,13 @@ export function resolveNewsSlug({
   return `news-${slugify(fallbackSeed) || "item"}`;
 }
 
+// The original URLs are permanent redirects to other articles. Give the
+// underlying records their own stable URLs, including in CMS revalidation.
+export const restoredAiNewsSlugs: Readonly<Record<string, string>> = {
+  "ai-3": "local-ai-deployment-hardware-guide",
+  "ai-7-2": "ai-agent-read-only-audit-workflow",
+};
+
 export function resolveAiNewsCanonicalSlug({
   slug,
   title,
@@ -122,6 +129,9 @@ export function resolveAiNewsCanonicalSlug({
   englishTitle?: string | null;
 }) {
   const normalizedSlug = slugify(slug);
+  if (Object.hasOwn(restoredAiNewsSlugs, normalizedSlug)) {
+    return restoredAiNewsSlugs[normalizedSlug];
+  }
   if (!isWeakSeoSlug(normalizedSlug)) {
     return normalizedSlug;
   }

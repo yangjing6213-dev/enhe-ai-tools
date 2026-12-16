@@ -90,4 +90,34 @@ describe("public content canonical slug resolution", () => {
       canonicalSlug: "openai-agent-workflow-update"
     });
   });
+
+  it("resolves all four distinct articles while retaining the original permanent redirects", async () => {
+    const articles = [
+      { slug: "ai-3", title: "本地部署AI工具怎么选？", canonicalSlug: "local-ai-deployment-hardware-guide" },
+      { slug: "how-to-choose-ai-tool-website", title: "AI工具站如何选择？", canonicalSlug: "how-to-choose-ai-tool-website" },
+      { slug: "ai-7-2", title: "从只读权限到复核日志", canonicalSlug: "ai-agent-read-only-audit-workflow" },
+      { slug: "ai-7", title: "从权限清单到人工复核", canonicalSlug: "ai-7" },
+    ];
+    db.newsFindMany.mockResolvedValue(articles.map(({ slug, title }) => ({ id: slug, slug, title })));
+    const { resolvePublicNewsArticleSlug } = await import("@/lib/public-content");
+    const { buildCanonicalAiNewsPath } = await import("@/lib/public-slugs");
+    const { resolveAiNewsCanonicalSlug } = await import("@/lib/ai-news");
+    const { default: config } = await import("../../next.config");
+    const redirects = await config.redirects!();
+    for (const article of articles) {
+      const { slug, canonicalSlug } = article;
+      expect(resolveAiNewsCanonicalSlug(article)).toBe(canonicalSlug);
+      await expect(resolvePublicNewsArticleSlug(canonicalSlug)).resolves.toEqual({ id: slug, slug, canonicalSlug });
+      for (const locale of ["zh", "en"] as const) {
+        const path = buildCanonicalAiNewsPath(article, locale);
+        expect(path).toBe(`${locale === "en" ? "/en" : ""}/ai-news/${canonicalSlug}`);
+        expect(redirects.some(({ source }) => source === path)).toBe(false);
+      }
+    }
+    for (const prefix of ["/ai-news/", "/en/ai-news/"]) {
+      for (const [from, to] of [["ai-3", "how-to-choose-ai-tool-website"], ["ai-7-2", "ai-7"]]) {
+        expect(redirects).toContainEqual({ source: prefix + from, destination: prefix + to, statusCode: 301 });
+      }
+    }
+  });
 });

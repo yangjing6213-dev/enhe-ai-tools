@@ -1,9 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const { findTools } = vi.hoisted(() => ({ findTools: vi.fn() }));
+const { findTools, findPosts } = vi.hoisted(() => ({
+  findTools: vi.fn(),
+  findPosts: vi.fn(async () => [] as unknown[]),
+}));
 vi.mock("@/lib/db", () => ({
   prisma: {
     tool: { findMany: findTools },
+    forumPost: { findMany: findPosts },
     tutorial: { findMany: vi.fn(async () => []) },
     newsArticle: { findMany: vi.fn(async () => []) },
   }
@@ -43,8 +47,29 @@ describe("public search", () => {
     ]);
     const results = await searchPublicContent("MiniMax", "en");
     expect(results[0]).toMatchObject({ id: "tool-model", type: "ai_model", href: "/en/ai-models/local-minimax-example" });
-    expect(results).toHaveLength(8);
+    expect(results).toHaveLength(13);
     expect(findTools).toHaveBeenCalledWith(expect.not.objectContaining({ take: 8 }));
+  });
+
+  it("mixes in approved topic titles without querying bodies, downloads, or private attributes", async () => {
+    vi.stubEnv("DATABASE_URL", "postgresql://fixture.invalid/test");
+    findTools.mockResolvedValue(Array.from({ length: 35 }, (_, i) => ({
+      id: String(i), slug: "example-" + i, name: "Qwen 模型 " + i, englishName: null,
+      shortDescription: "本地部署与测试", content: "", category: null, type: "ai_model",
+    })));
+    findPosts.mockResolvedValueOnce([{
+      id: "post-a", title: "Qwen_1%", category: "workflow", isMemberOnly: true, content: "secret",
+    }]);
+    const results = await searchPublicContent("Qwen_1%", "en");
+    expect(findPosts).toHaveBeenLastCalledWith({
+      where: { status: "approved", title: { contains: "Qwen\\_1\\%", mode: "insensitive" } },
+      select: { id: true, title: true, category: true, isMemberOnly: true },
+      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+    });
+    expect(results).toHaveLength(36);
+    expect(results[1]).toMatchObject({ type: "forum", title: "Qwen_1%", href: "/en/forum/post-a" });
+    expect(results[1].excerpt).toContain("VIP");
+    expect(JSON.stringify(results)).not.toContain("secret");
   });
   it("normalizes whitespace and control characters without trusting raw query input", () => {
     expect(normalizePublicSearchQuery("  AI\u0000   tools\n guide  ")).toBe("AI tools guide");

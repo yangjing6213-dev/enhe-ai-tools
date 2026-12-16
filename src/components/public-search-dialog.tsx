@@ -2,6 +2,7 @@
 
 import { ArrowUpRight, Search, X } from "lucide-react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useTransition } from "react";
 import type { FormEvent } from "react";
@@ -25,6 +26,13 @@ type PublicSearchDialogProps = {
   homePath: string;
   query: string;
   results: PublicSearchResult[];
+  pagination: {
+    total: number;
+    page: number;
+    totalPages: number;
+    previous?: string;
+    next?: string;
+  };
   failed: boolean;
   analyticsLocale?: "zh" | "en";
   labels: {
@@ -38,6 +46,10 @@ type PublicSearchDialogProps = {
     emptyText: string;
     errorText: string;
     resultCount: string;
+    pagination: string;
+    previous: string;
+    next: string;
+    pageText: string;
     types: Record<PublicSearchResultType, string>;
   };
 };
@@ -47,6 +59,7 @@ export function PublicSearchDialog({
   homePath,
   query,
   results,
+  pagination,
   failed,
   analyticsLocale,
   labels,
@@ -186,7 +199,7 @@ export function PublicSearchDialog({
       ? labels.loading
       : query
         ? results.length
-          ? labels.resultCount.replace("{count}", String(results.length))
+          ? labels.resultCount.replace("{count}", String(pagination.total))
           : emptyText
         : labels.initialText;
 
@@ -231,6 +244,7 @@ export function PublicSearchDialog({
           </label>
           <Search size={20} aria-hidden="true" />
           <input
+            key={query}
             ref={inputRef}
             id="public-search-input"
             name="q"
@@ -255,6 +269,7 @@ export function PublicSearchDialog({
             {results.map((result) => (
               <PrefetchLink
                 key={result.id}
+                prefetch={false}
                 href={result.href}
                 className="public-search-result cursor-target"
                 data-analytics-event={analyticsLocale ? "click_site_search_result" : undefined}
@@ -272,6 +287,19 @@ export function PublicSearchDialog({
                 <ArrowUpRight size={18} aria-hidden="true" />
               </PrefetchLink>
             ))}
+            {pagination.totalPages > 1 ? (
+              <nav className="forum-pager" aria-label={labels.pagination}>
+                {pagination.previous
+                  ? <Link className="forum-primary-button" prefetch={false} rel="prev" href={pagination.previous}>{labels.previous}</Link>
+                  : <button type="button" className="forum-primary-button" disabled>{labels.previous}</button>}
+                <span className="tabular-nums" aria-current="page">
+                  {labels.pageText.replace("{page}", String(pagination.page)).replace("{pages}", String(pagination.totalPages))}
+                </span>
+                {pagination.next
+                  ? <Link className="forum-primary-button" prefetch={false} rel="next" href={pagination.next}>{labels.next}</Link>
+                  : <button type="button" className="forum-primary-button" disabled>{labels.next}</button>}
+              </nav>
+            ) : null}
           </div>
         ) : null}
       </section>

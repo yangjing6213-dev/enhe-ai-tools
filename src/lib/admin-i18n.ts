@@ -11,6 +11,7 @@ export const adminDictionaries = {
     },
     nav: {
       dashboard: "数据看板",
+      resourceCosts: "资源成本",
       seoAudit: "SEO/GEO 巡检",
       seoInsights: "SEO 洞察",
       geoMonitoring: "GEO 人工巡检台账",
@@ -133,6 +134,7 @@ export const adminDictionaries = {
     },
     nav: {
       dashboard: "Dashboard",
+      resourceCosts: "Resource costs",
       seoAudit: "SEO/GEO audits",
       seoInsights: "SEO insights",
       geoMonitoring: "GEO manual evidence log",

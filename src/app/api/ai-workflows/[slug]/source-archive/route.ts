@@ -9,6 +9,7 @@ import {
 import { consumeCustomerSupportRateLimit } from "@/lib/customer-support-rate-limit";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { recordWorkflowGrant } from "@/lib/cos-grants";
 import { authorizeMemberDelivery, userHasVip } from "@/lib/membership";
 
 export const dynamic = "force-dynamic";
@@ -69,9 +70,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   const candidate = tool?.aiWorkflowCandidate;
   if (!tool || !candidate || candidate.status !== "published") return privateJson({ error: "NOT_FOUND" }, 404);
   let memberViewerId: string | null = null;
+  let viewerId: string | null = null;
   if (tool.isMemberOnly) {
     const viewer = await getCurrentUser();
     if (!viewer) return privateJson({ error: "LOGIN_REQUIRED" }, 401);
+    viewerId = viewer.id;
     const purchase = await prisma.aiWorkflowVersionPurchase.findFirst({
       where: { userId: viewer.id, toolId: tool.id, order: { is: {
         orderStatus: "activated",
@@ -120,5 +123,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   }
 
   if (memberViewerId && !await authorizeMemberDelivery(memberViewerId)) return privateJson({ error: "MEMBERSHIP_REQUIRED" }, 403);
-  return privateRedirect(target);
+  const response = privateRedirect(target);
+  if (target !== upstreamUrl && sourceArchive?.deliveryMode === "cos") {
+    recordWorkflowGrant(tool.id, viewerId, "archive", {
+      filePath: sourceArchive.archive.filePath, fileSize: sourceArchive.archive.size,
+    }, Boolean(memberViewerId));
+  }
+  return response;
 }

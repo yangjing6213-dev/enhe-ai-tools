@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./route";
+import { recordWorkflowGrant } from "@/lib/cos-grants";
+vi.mock("@/lib/cos-grants", () => ({ recordWorkflowGrant: vi.fn() }));
 import { buildAiWorkflowSourceArchiveObjectKey } from "@/lib/ai-workflows/cos";
 
 const { findToolMock, rateLimitMock } = vi.hoisted(() => ({
@@ -83,11 +85,15 @@ describe("GET /api/ai-workflows/[slug]/source-archive", () => {
     expect(location).toContain("enhe-downloads-1303691623.cos.ap-shanghai.myqcloud.com");
     expect(location).toContain("ai-workflows/source/123456");
     expect(location).toContain("response-content-disposition");
+    expect(recordWorkflowGrant).toHaveBeenCalledWith("tool-1", null, "archive", {
+      filePath: `cos://enhe-downloads-1303691623/${objectKey}`, fileSize: 2048,
+    }, false);
   });
 
   it("falls back to the fixed GitHub ZIP when a mirror is not recorded", async () => {
     findToolMock.mockResolvedValue(makeTool({ validationReport: null }));
     const response = await GET(makeRequest(), context);
+    expect(recordWorkflowGrant).not.toHaveBeenCalled();
     expect(response.status).toBe(302);
     expect(response.headers.get("location")).toBe(`https://github.com/example/workflow/archive/${commitSha}.zip`);
   });

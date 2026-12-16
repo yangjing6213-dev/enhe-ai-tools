@@ -8,6 +8,7 @@ const dataReads = vi.hoisted(() => ({
   toolFindMany: vi.fn(),
   tutorialFindMany: vi.fn(),
   newsArticleFindMany: vi.fn(),
+  forumPostFindMany: vi.fn(),
   trendSummaries: vi.fn(),
 }));
 
@@ -16,6 +17,7 @@ vi.mock("@/lib/db", () => ({
     tool: { findMany: dataReads.toolFindMany },
     tutorial: { findMany: dataReads.tutorialFindMany },
     newsArticle: { findMany: dataReads.newsArticleFindMany },
+    forumPost: { findMany: dataReads.forumPostFindMany },
   },
 }));
 
@@ -57,6 +59,7 @@ describe("E1-NB-R21 public search DB-free preview", () => {
     dataReads.toolFindMany.mockResolvedValue([]);
     dataReads.tutorialFindMany.mockResolvedValue([]);
     dataReads.newsArticleFindMany.mockResolvedValue([]);
+    dataReads.forumPostFindMany.mockResolvedValue([]);
     dataReads.trendSummaries.mockResolvedValue([]);
   });
 
@@ -72,6 +75,7 @@ describe("E1-NB-R21 public search DB-free preview", () => {
     expect(dataReads.toolFindMany).not.toHaveBeenCalled();
     expect(dataReads.tutorialFindMany).not.toHaveBeenCalled();
     expect(dataReads.newsArticleFindMany).not.toHaveBeenCalled();
+    expect(dataReads.forumPostFindMany).not.toHaveBeenCalled();
     expect(dataReads.trendSummaries).not.toHaveBeenCalled();
   });
 
@@ -116,6 +120,65 @@ describe("E1-NB-R21 public search DB-free preview", () => {
     expect(dataReads.toolFindMany).toHaveBeenCalledOnce();
     expect(dataReads.tutorialFindMany).toHaveBeenCalledOnce();
     expect(dataReads.newsArticleFindMany).toHaveBeenCalledOnce();
+    expect(dataReads.forumPostFindMany).toHaveBeenCalledOnce();
     expect(dataReads.trendSummaries).toHaveBeenCalledOnce();
+  });
+
+  it.each(["zh", "en"] as const)("pages all %s results with localized links, counts and escaped queries", async (locale) => {
+    process.env.DATABASE_URL = "postgresql://configured.invalid/enhe";
+    const { SearchPageShell, generateSearchPageMetadata, getSearchLanguageHrefs } = await import("@/app/search/page-shell");
+    const prefix = locale === "en" ? "/en" : "";
+    dataReads.forumPostFindMany.mockResolvedValue(Array.from({ length: 61 }, (_, index) => ({
+      id: "topic-" + index, title: "AI + B " + index, category: "question", isMemberOnly: false,
+    })));
+    const render = async (page: string) => renderToStaticMarkup(await SearchPageShell({
+      searchParams: Promise.resolve({ q: "AI + B", page }), forceLocale: locale,
+    }));
+    const first = await render("-1");
+    expect(first.match(/public-search-result cursor-target/g)).toHaveLength(30);
+    expect(first).toContain(locale === "en" ? "61 public results" : "找到 61 条公开内容");
+    expect(first).not.toContain('rel="prev"');
+    expect(first).toContain(prefix + "/search?q=AI+%2B+B&amp;page=2");
+    const middle = await render("2");
+    expect(middle).toContain('rel="prev"');
+    expect(middle).toContain('rel="next"');
+    expect(middle).toContain(prefix + "/forum/topic-30");
+    expect(middle).not.toContain("/forum/topic-29");
+    const last = await render("999");
+    expect(last.match(/public-search-result cursor-target/g)).toHaveLength(1);
+    expect(last).toContain(prefix + "/forum/topic-60");
+    expect(last).not.toContain('rel="next"');
+    expect(generateSearchPageMetadata(locale).robots).toEqual({ index: false, follow: true });
+    expect(getSearchLanguageHrefs({ q: "AI + B", page: "2" })).toEqual({
+      zh: "/search?q=AI+%2B+B&page=2", en: "/en/search?q=AI+%2B+B&page=2",
+    });
+  });
+
+  it("keeps distinct article paths, deduplicates by course, and includes older trend pages", async () => {
+    process.env.DATABASE_URL = "postgresql://configured.invalid/enhe";
+    const { searchPublicContent } = await import("@/lib/public-search");
+    const slugs = ["ai-3", "how-to-choose-ai-tool-website", "ai-7-2", "ai-7"];
+    dataReads.newsArticleFindMany.mockResolvedValue(Array.from({ length: 12 }, (_, i) => ({
+      id: String(i), slug: slugs[i] ?? "sample-article-" + i, title: "AI 资讯", summary: "简介",
+    })));
+    dataReads.tutorialFindMany.mockResolvedValue(Array.from({ length: 36 }, (_, i) => ({
+      id: String(i), title: "AI 课程", tool: {
+        id: String(i % 18), slug: "course-" + (i % 18), name: "AI 教程", type: "skill_learning",
+      },
+    })));
+    const trends = Array.from({ length: 61 }, (_, i) => ({
+      id: String(i), slug: "daily-" + i, title: "AI 趋势", publicHighlights: [],
+    }));
+    dataReads.trendSummaries.mockResolvedValueOnce(trends.slice(0, 60)).mockResolvedValueOnce(trends.slice(60));
+    const results = await searchPublicContent("AI", "zh");
+    expect(dataReads.newsArticleFindMany.mock.calls[0][0].take).toBeUndefined();
+    expect(dataReads.tutorialFindMany.mock.calls[0][0].take).toBeUndefined();
+    expect(dataReads.trendSummaries).toHaveBeenLastCalledWith(60, 60);
+    expect(results).toHaveLength(12 + 18 + 61);
+    expect(results.filter((result) => result.type === "news").slice(0, 4).map((result) => result.href)).toEqual([
+      "/ai-news/local-ai-deployment-hardware-guide", "/ai-news/how-to-choose-ai-tool-website",
+      "/ai-news/ai-agent-read-only-audit-workflow", "/ai-news/ai-7",
+    ]);
+    expect(results.at(-1)?.id).toBe("trend-60");
   });
 });

@@ -604,7 +604,7 @@ const getCachedPublicNewsSlugIndex = unstable_cache(
       throw error;
     }
   },
-  ["public-news-slug-index"],
+  ["public-news-slug-index-v2"],
   { revalidate: publicContentRevalidate, tags: ["public-news"] },
 );
 

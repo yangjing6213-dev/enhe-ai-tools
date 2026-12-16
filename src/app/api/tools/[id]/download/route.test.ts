@@ -70,16 +70,39 @@ describe("download response preparation analytics", () => {
     expect(mocks.secureUrl).not.toHaveBeenCalled();
   });
 
-  it.each([["", "s3_w4a8"], ["?asset=sulphur-encoder", "qwen3vl_32b_minimax_h3_w4a8_int8down"]])("signs only the requested protected asset %s", async (query, name) => {
+  it.each([
+    ["", "https://huggingface.co/SulphurAI/Sulphur-3/resolve/988224b9913740d60ee54b5a53c7a892467edc76/quantized/s3_w4a8.safetensors"],
+    ["?asset=sulphur-encoder", "https://huggingface.co/JoaoZaokk/10Eros-Max-beta6-W4A8-ConvRot/resolve/89fb23c2b280f036bd827710228ab302e0b3b31d/text_encoders/qwen3vl_32b_minimax_h3_w4a8_int8down.safetensors"],
+  ])("only delivers the pinned repository file after authorization %s", async (query, url) => {
     mocks.tool.mockResolvedValue({ type: "ai_model" });
     mocks.access.mockResolvedValue({ ...file, downloadUserId: "buyer" });
     const result = await GET(new Request(modelUrl + query), modelParams);
     expect(result.status).toBe(302);
     expect(result.headers.get("cache-control")).toContain("no-store");
     expect(result.headers.get("referrer-policy")).toBe("no-referrer");
-    expect(mocks.secureUrl).toHaveBeenCalledWith({
-      filePath: expect.stringMatching("^cos://enhe-downloads-.*/" + name + ".safetensors$"), fileUrl: null, forceAttachment: true,
-    }, expect.any(String));
+    expect(result.headers.get("location")).toBe(url);
+    expect(mocks.access).toHaveBeenCalledWith(modelId, undefined);
+    expect(mocks.secureUrl).not.toHaveBeenCalled();
+    expect(JSON.stringify(mocks.track.mock.calls)).not.toMatch(/cosAsset|huggingface/);
+  });
+
+  it("uses the configured Quark share and never redirects to a lookalike or records its password", async () => {
+    const id = "cmxju1z4l00f0nv018ywsxfpg";
+    mocks.tool.mockResolvedValue({ type: "ai_model" });
+    const get = () => GET(new Request(modelUrl.replace(modelId, id) + "?asset=qwen-image"), { params: Promise.resolve({ id }) });
+    mocks.access.mockResolvedValue({ ...file, filePath: "夸克网盘下载：https://pan.quark.cn/s/fixture?pwd=private" });
+    expect((await get()).headers.get("location")).toBe("https://pan.quark.cn/s/fixture?pwd=private");
+    expect(JSON.stringify(mocks.track.mock.calls)).not.toMatch(/quark|pwd/);
+    mocks.access.mockResolvedValue({ ...file, filePath: "https://pan.quark.cn.invalid/s/file" });
+    expect((await get()).status).toBe(404);
+    expect(mocks.secureUrl).not.toHaveBeenCalled();
+  });
+
+  it("measures a COS grant without recording a private location, raw file name or URL", async () => {
+    mocks.access.mockResolvedValue({ ...file, filePath: "cos://bucket/fixture-private.zip", fileSize: BigInt(2345) });
+    await GET(request(), params);
+    expect(mocks.track.mock.calls[2][0].metadata).toMatchObject({ cosAsset: expect.stringMatching(/^[a-f0-9]{64}$/), sizeBytes: 2345, memberGrant: false });
+    expect(JSON.stringify(mocks.track.mock.calls)).not.toMatch(/file-current|signature|fixture-private|must-not-log/);
   });
 
   it("prepares an ordinary signed redirect without recording the signed URL", async () => {

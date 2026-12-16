@@ -120,6 +120,25 @@ describe("AI News detail configured metadata", () => {
     expect(html).not.toContain("Credentials in URL");
   });
 
+  it.each([
+    ["ai-3", "local-ai-deployment-hardware-guide"],
+    ["ai-7-2", "ai-agent-read-only-audit-workflow"],
+  ])("uses the recovered %s article's own URLs across metadata and structured data", async (slug, canonicalSlug) => {
+    publicContent.resolvePublicNewsArticleSlug.mockResolvedValue({ slug, canonicalSlug });
+    publicContent.getPublicNewsArticleBySlug.mockResolvedValue({ ...configuredArticle, slug });
+    for (const locale of ["zh", "en"] as const) {
+      const url = `https://www.enhe-tech.com.cn${locale === "en" ? "/en" : ""}/ai-news/${canonicalSlug}`;
+      const metadata = await generateAiNewsDetailPageMetadata(locale, canonicalSlug);
+      expect(metadata.alternates?.canonical).toBe(url);
+      expect(metadata.alternates?.languages?.[locale === "en" ? "en-US" : "zh-CN"]).toBe(url);
+      expect(metadata.robots).toBeUndefined();
+      const html = renderToStaticMarkup(await AiNewsDetailPageShell({ slug: canonicalSlug, forceLocale: locale }));
+      expect(publicContent.getPublicNewsArticleBySlug).toHaveBeenCalledWith(slug);
+      expect(html).toContain(`"@id":"${url}"`);
+      expect(html).toContain(`"item":"${url}"`);
+    }
+  });
+
   it("resolves the canonical slug and returns indexable English metadata", async () => {
     const metadata = await generateAiNewsDetailPageMetadata(
       "en",
