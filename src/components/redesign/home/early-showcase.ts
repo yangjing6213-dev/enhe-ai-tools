@@ -33,8 +33,9 @@ export const earlyShowcaseScript = `(function(d){
       var image=selected && panel.querySelector("img[data-src]");
       if(image && !image.hasAttribute("src")){
         var source=panel.querySelector("source[data-srcset]");
-        if(source) source.srcset=source.dataset.srcset;
-        image.src=image.dataset.src;
+        if(source){
+          if(!source.srcset) source.srcset=source.dataset.srcset;
+        }else image.src=image.dataset.src;
       }
       var video=panel.querySelector("video");
       if(!video) continue;

@@ -50,6 +50,8 @@ for (const locale of locales) {
     const next = stage.getByRole("button", { name: locale.next });
     const previous = stage.getByRole("button", { name: locale.previous });
     const dots = stage.locator(".redesign-home-product-indicators button");
+    const cover = current.locator("img");
+    let earlyCover;
     try {
       await page.goto(locale.route, { waitUntil: "commit" });
       await expect(stage).not.toHaveAttribute("data-ready", "true");
@@ -68,11 +70,15 @@ for (const locale of locales) {
       await previous.click();
       await expect(dots.nth(1)).toHaveAttribute("aria-current", "true");
       await expect(current).toContainText(locale.secondName);
+      await cover.evaluate((image: HTMLImageElement) => image.decode());
+      earlyCover = await cover.elementHandle();
     } finally {
       release();
     }
     await expect(stage).toHaveAttribute("data-ready", "true", { timeout: 15000 });
     await expect(current).toContainText(locale.secondName);
+    expect(await cover.evaluate((image, before) => image === before, earlyCover)).toBe(true);
+    await expect(cover).toHaveAttribute("data-media-status", "ready");
     await expect(stage.locator(".redesign-home-product-media")).toHaveCount(1);
     await next.click();
     await expect(current).toContainText(locale.thirdName);

@@ -45,12 +45,39 @@ const COVER_SIZES = "(max-width: 767px) calc(75vw - 90px), (max-width: 1180px) c
 
 // Browsers with scripting disabled fetch even hidden lazy images. Keep the
 // same optimized candidates inert until an early click actually needs one.
-function DeferredCover({ src, alt, unoptimized }: { src: string; alt: string; unoptimized: boolean }) {
+function DeferredCover({ src, alt, unoptimized, active, status, report }: {
+  src: string;
+  alt: string;
+  unoptimized: boolean;
+  active: boolean;
+  status: ProductMediaStatus;
+  report: (status: ProductMediaStatus) => void;
+}) {
   const { props } = getImageProps({ src, alt, unoptimized, fill: true, sizes: COVER_SIZES });
+  function attachCover(image: HTMLImageElement | null) {
+    if (!image) return;
+    const source = image.parentElement?.querySelector("source");
+    // Keep an already decoded picture intact across the handoff. Assign only
+    // one URL source, even on a cold cache or when switching very quickly.
+    if (source && !source.srcset && props.srcSet) source.srcset = props.srcSet;
+    else if (!source && !image.hasAttribute("src")) image.src = props.src;
+    else if (status === "loading" && image.complete && image.currentSrc) {
+      report(image.naturalWidth ? "ready" : "error");
+    }
+  }
   return (
     <picture>
       {props.srcSet && <source sizes={props.sizes} data-srcset={props.srcSet} suppressHydrationWarning />}
-      <img className="redesign-home-product-media" alt={alt} data-src={props.src} suppressHydrationWarning />
+      <img
+        ref={active ? attachCover : undefined}
+        className="redesign-home-product-media"
+        alt={alt}
+        data-src={props.src}
+        data-media-status={status}
+        suppressHydrationWarning
+        onLoad={() => report("ready")}
+        onError={() => report("error")}
+      />
     </picture>
   );
 }
@@ -287,8 +314,15 @@ export function EnheRedesignProductShowcase({
                         setMediaState((current) => updateProductMediaState(current, product.id, "error"))
                       }
                     />
-                  ) : !active ? (
-                    <DeferredCover src={source} alt={displayAlt} unoptimized={unoptimized} />
+                  ) : productIndex !== HOME_PRODUCT_DEFAULT_INDEX ? (
+                    <DeferredCover
+                      src={source}
+                      alt={displayAlt}
+                      unoptimized={unoptimized}
+                      active={active}
+                      status={mediaStatus}
+                      report={(status) => setMediaState((current) => updateProductMediaState(current, product.id, status))}
+                    />
                   ) : (
                     <Image
                       className="redesign-home-product-media"
