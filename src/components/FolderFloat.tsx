@@ -11,10 +11,8 @@ import React, {
   type CSSProperties,
   type PointerEvent
 } from 'react';
-import Matter from 'matter-js';
+import type Matter from 'matter-js';
 import './FolderFloat.css';
-
-const { Bodies, Body, Composite, Engine } = Matter;
 
 export type FolderFloatItem = string | { label: string; value?: string; href?: string };
 export type FolderFloatTrigger = 'hover' | 'click';
@@ -55,6 +53,7 @@ type Size = { w: number; h: number };
 type Zone = { left: number; right: number; top: number; bottom: number };
 type Drag = { i: number; id: number; dx: number; dy: number; sx: number; sy: number; moved: boolean };
 interface World {
+  matter: typeof Matter | null;
   engine: Matter.Engine | null;
   bodies: Matter.Body[];
   sizes: Size[];
@@ -156,6 +155,7 @@ const FolderFloat: React.FC<FolderFloatProps> = ({
   const anchorRef = useRef<HTMLDivElement>(null);
   const pillRefs = useRef<(HTMLAnchorElement | HTMLButtonElement | null)[]>([]);
   const world = useRef<World>({
+    matter: null,
     engine: null,
     bodies: [],
     sizes: [],
@@ -198,16 +198,17 @@ const FolderFloat: React.FC<FolderFloatProps> = ({
     clearTimeout(liveTimer.current);
     cancelAnimationFrame(w.raf);
     w.raf = 0;
-    if (w.engine) {
+    if (w.engine && w.matter) {
       w.bodies.forEach((b, i) => {
         const el = pillRefs.current[i];
         if (!el) return;
         el.style.setProperty('--x', `${b.position.x.toFixed(1)}px`);
         el.style.setProperty('--y', `${(b.position.y - w.sizes[i].h / 2).toFixed(1)}px`);
       });
-      Composite.clear(w.engine.world, false, true);
-      Engine.clear(w.engine);
+      w.matter.Composite.clear(w.engine.world, false, true);
+      w.matter.Engine.clear(w.engine);
       w.engine = null;
+      w.matter = null;
     }
     w.bodies = [];
     w.drag = null;
@@ -215,13 +216,15 @@ const FolderFloat: React.FC<FolderFloatProps> = ({
     setLive(false);
   }, []);
 
-  const startPhysics = useCallback(() => {
+  const startPhysics = useCallback((matter: typeof Matter) => {
     const w = world.current;
     if (w.engine) return;
     const els = pillRefs.current.slice(0, n);
     if (els.some(el => !el)) return;
+    const { Bodies, Body, Composite, Engine } = matter;
     const engine = Engine.create({ gravity: { x: 0, y: 0 } });
     engine.enableSleeping = false;
+    w.matter = matter;
     w.engine = engine;
     w.sizes = (els as Array<HTMLAnchorElement | HTMLButtonElement>).map(el => ({ w: el.offsetWidth, h: el.offsetHeight }));
     const ys = pos.map(p => p.y);
@@ -312,8 +315,17 @@ const FolderFloat: React.FC<FolderFloatProps> = ({
       else if (!physics) stopPhysics();
       return undefined;
     }
-    liveTimer.current = setTimeout(startPhysics, openDuration + (n - 1) * stagger + 80);
-    return () => clearTimeout(liveTimer.current);
+    // Load during the opening animation. Native disclosure links work even if the chunk fails.
+    let cancelled = false;
+    const physicsModule = import('matter-js').then(module => module.default).catch(() => null);
+    liveTimer.current = setTimeout(async () => {
+      const matter = await physicsModule;
+      if (!cancelled && matter && detailsRef.current?.open && !latest.current.reduce) startPhysics(matter);
+    }, openDuration + (n - 1) * stagger + 80);
+    return () => {
+      cancelled = true;
+      clearTimeout(liveTimer.current);
+    };
   }, [open, physics, openDuration, stagger, n, startPhysics, stopPhysics]);
 
   useEffect(() => {
@@ -376,7 +388,7 @@ const FolderFloat: React.FC<FolderFloatProps> = ({
   const move = (e: PointerEvent<HTMLElement>, i: number) => {
     const w = world.current;
     const d = w.drag;
-    if (!d || d.i !== i || d.id !== e.pointerId) return;
+    if (!w.matter || !d || d.i !== i || d.id !== e.pointerId) return;
     if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) >= DRAG_MIN) {
       d.moved = true;
       draggedRef.current = true;
@@ -389,8 +401,8 @@ const FolderFloat: React.FC<FolderFloatProps> = ({
     const p = pointerAt(e);
     const x = Math.min(z.right - bw / 2, Math.max(z.left + bw / 2, p.x + d.dx));
     const y = Math.min(z.bottom - bh / 2, Math.max(z.top + bh / 2, p.y + d.dy));
-    Body.setVelocity(b, { x: (x - b.position.x) * 0.6, y: (y - b.position.y) * 0.6 });
-    Body.setPosition(b, { x, y });
+    w.matter.Body.setVelocity(b, { x: (x - b.position.x) * 0.6, y: (y - b.position.y) * 0.6 });
+    w.matter.Body.setPosition(b, { x, y });
   };
   const up = (e: PointerEvent<HTMLElement>, i: number) => {
     const w = world.current;

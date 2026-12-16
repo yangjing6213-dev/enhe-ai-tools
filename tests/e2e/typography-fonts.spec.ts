@@ -58,6 +58,35 @@ test("OPPO Sans uses lossless Brotli in production and preserves identity and ra
   expect(await range.body()).toEqual(readFileSync(path.join(process.cwd(), "public", oppoFontPath)).subarray(0, 16));
 });
 
+test("desktop logo uses lossless Brotli in production and preserves the original GIF for identity and ranges", async ({ request }) => {
+  const logo = "/images/brand/enhe-standard-black-preview.gif";
+  const original = readFileSync(path.join(process.cwd(), "public", logo));
+  const compressed = await request.get(logo, { headers: { "Accept-Encoding": "gzip, deflate, br, zstd" } });
+  expect(compressed.status()).toBe(200);
+  expect(compressed.headers()["content-type"]).toContain("image/gif");
+  expect(compressed.headers()["vary"]).toMatch(/accept-encoding/i);
+  expect(compressed.headers()["vary"]).toMatch(/\brange\b/i);
+  if (process.env.PLAYWRIGHT_USE_PRODUCTION_SERVER === "1") {
+    expect(compressed.headers()["content-encoding"]).toBe("br");
+    expect(Number(compressed.headers()["content-length"])).toBeLessThan(original.length / 3);
+  }
+  expect((await compressed.body()).equals(original)).toBe(true);
+
+  for (const encoding of ["identity", "br;q=0, identity"]) {
+    const plain = await request.get(logo, { headers: { "Accept-Encoding": encoding } });
+    expect(plain.status()).toBe(200);
+    expect(plain.headers()["content-encoding"]).toBeUndefined();
+    expect(plain.headers()["content-type"]).toContain("image/gif");
+    expect(plain.headers()["content-length"]).toBe(String(original.length));
+    expect((await plain.body()).equals(original)).toBe(true);
+  }
+  const range = await request.get(logo, { headers: { "Accept-Encoding": "br", Range: "bytes=0-15" } });
+  expect(range.status()).toBe(206);
+  expect(range.headers()["content-encoding"]).toBeUndefined();
+  expect(range.headers()["content-range"]).toBe(`bytes 0-15/${original.length}`);
+  expect(await range.body()).toEqual(original.subarray(0, 16));
+});
+
 test("the original OPPO font and full embedding license are served with stable asset integrity", async ({ request }) => {
   test.setTimeout(90_000);
   const response = await request.get(oppoFontPath);

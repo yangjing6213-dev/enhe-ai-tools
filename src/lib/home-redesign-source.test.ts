@@ -2,6 +2,17 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 describe("homepage SaaS redesign source", () => {
+  it("keeps both homepage metadata paths independent of the legacy visual shell", () => {
+    for (const route of ["(zh-public)", "en"]) {
+      const source = readFileSync(new URL(`../app/${route}/page.tsx`, import.meta.url), "utf8");
+      expect(source).not.toContain("@/app/page-shell");
+      expect(source).toContain('import { generateHomePageMetadata } from "@/app/home-metadata"');
+    }
+    const metadata = readFileSync(new URL("../app/home-metadata.ts", import.meta.url), "utf8");
+    expect(metadata).not.toMatch(/page-shell|@\/components\//);
+    expect(metadata).toContain("getEffectiveLocalizedHomeHeroIntro(settings, forceLocale, t.home.intro)");
+  });
+
   it("does not emit FAQPage schema when the homepage has no visible FAQ section", () => {
     const page = readFileSync(new URL("../app/page-shell.tsx", import.meta.url), "utf8");
 
@@ -75,7 +86,6 @@ describe("homepage SaaS redesign source", () => {
     expect(page).not.toContain("getHomeRecommendedTools");
     expect(page).toContain('getPublicToolListing("ai_skill")');
     expect(page).toContain("const homeAiSkills = aiSkillTools.slice(0, 3);");
-    expect(page).toContain("getEffectiveLocalizedHomeHeroIntro(settings, forceLocale, t.home.intro)");
     expect(page).not.toContain('href="/account-services" variant="ghost" className="home-preview-link"');
     expect(page).toContain('href: "/product-paths/work-efficiency"');
     expect(page).toContain('href: "/product-paths/media-generation"');

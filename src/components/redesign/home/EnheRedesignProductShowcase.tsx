@@ -20,10 +20,11 @@ import {
   type HomeProductShowcaseItem,
 } from "@/lib/redesign/home/home-product-showcase";
 import { getApprovedLocalizedToolName } from "@/lib/tool-localization";
+import { PRODUCT_AUTO_INTERVAL_MS } from "./early-showcase";
 
 import styles from "./EnheRedesignProductStageMotion.module.css";
 
-export type ProductMediaStatus = "loading" | "ready" | "error";
+export type ProductMediaStatus = "loading" | "ready" | "slow" | "error";
 export type ProductMediaState = Record<string, ProductMediaStatus>;
 
 export function getWrappedProductIndex(index: number, delta: -1 | 1, count: number = HOME_PRODUCT_COUNT) {
@@ -39,7 +40,7 @@ export function updateProductMediaState(
 }
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
-const PRODUCT_AUTO_INTERVAL_MS = 6000;
+const MEDIA_RETRY_DELAY_MS = 4500;
 const DEFAULT_HOME_PRODUCTS = createDefaultHomeProductShowcase();
 const COVER_SIZES = "(max-width: 767px) calc(75vw - 90px), (max-width: 1180px) calc(66vw - 36px), 930px";
 
@@ -90,6 +91,7 @@ const SHOWCASE_COPY = {
     next: "下一个推荐",
     loading: "正在加载推荐内容…",
     error: "推荐内容暂时无法加载。",
+    retry: "重新加载",
     detail: "查看产品",
     chooseProduct: "选择推荐内容",
     showProduct: (number: number) => `显示第 ${number} 个推荐`,
@@ -101,6 +103,7 @@ const SHOWCASE_COPY = {
     next: "Next Recommendation",
     loading: "Loading featured content…",
     error: "This featured content could not be loaded.",
+    retry: "Retry",
     detail: "View product",
     chooseProduct: "Choose a recommendation",
     showProduct: (number: number) => `Show recommendation ${number}`,
@@ -114,6 +117,7 @@ const SHOWCASE_COPY = {
     next: string;
     loading: string;
     error: string;
+    retry: string;
     detail: string;
     chooseProduct: string;
     showProduct: (number: number) => string;
@@ -129,13 +133,14 @@ export function EnheRedesignProductShowcase({
 }) {
   const [index, setIndex] = useState(HOME_PRODUCT_DEFAULT_INDEX);
   const [ready, setReady] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [inView, setInView] = useState(false);
   const [pageVisible, setPageVisible] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
-  const isAutoRotating = inView && pageVisible && !prefersReducedMotion && !hovered && !focused;
+  const isAutoRotating = products.length > 1 && inView && pageVisible && !prefersReducedMotion && !hovered && !focused;
   const [mediaState, setMediaState] =
     useState<ProductMediaState>(() => Object.fromEntries(products.map(({ id }) => [id, "loading"])));
   const indexRef = useRef(HOME_PRODUCT_DEFAULT_INDEX);
@@ -181,6 +186,10 @@ export function EnheRedesignProductShowcase({
       setPrefersReducedMotion(mediaQuery.matches);
 
     updateReducedMotion();
+    if (!mediaQuery.addEventListener) {
+      mediaQuery.addListener(updateReducedMotion);
+      return () => mediaQuery.removeListener(updateReducedMotion);
+    }
     mediaQuery.addEventListener("change", updateReducedMotion);
 
     return () => mediaQuery.removeEventListener("change", updateReducedMotion);
@@ -196,35 +205,32 @@ export function EnheRedesignProductShowcase({
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setInView(entry.isIntersecting && entry.intersectionRatio >= 0.15),
-      { threshold: [0, 0.15] },
-    );
-    observer.observe(stage);
+    const observer = typeof window.IntersectionObserver === "function" ? new IntersectionObserver(entries => {
+      const entry = entries[entries.length - 1];
+      setInView(entry.isIntersecting && entry.intersectionRatio >= 0.15);
+    }, { threshold: [0, 0.15] }) : null;
+    observer?.observe(stage);
     const updateVisibility = () => setPageVisible(!document.hidden);
     updateVisibility();
     document.addEventListener("visibilitychange", updateVisibility);
     return () => {
-      observer.disconnect();
+      observer?.disconnect();
       document.removeEventListener("visibilitychange", updateVisibility);
     };
   }, []);
 
-  const move = useCallback(
-    (delta: -1 | 1) => {
-      if (products.length <= 1) return;
-      const nextIndex = getWrappedProductIndex(indexRef.current, delta, products.length);
-      indexRef.current = nextIndex;
-      setIndex(nextIndex);
-    },
-    [products],
-  );
-
   const selectProduct = useCallback((targetIndex: number) => {
     if (targetIndex === indexRef.current || targetIndex < 0 || targetIndex >= products.length || products.length <= 1) return;
+    // Only the current panel stays mounted. A return visit starts a new request.
+    setAttempt(0);
+    setMediaState(current => updateProductMediaState(current, products[targetIndex].id, "loading"));
     indexRef.current = targetIndex;
     setIndex(targetIndex);
   }, [products]);
+
+  const move = useCallback((delta: -1 | 1) => {
+    selectProduct(getWrappedProductIndex(indexRef.current, delta, products.length));
+  }, [products.length, selectProduct]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.target instanceof HTMLAnchorElement) {
@@ -248,11 +254,25 @@ export function EnheRedesignProductShowcase({
     return () => window.clearTimeout(timer);
   }, [isAutoRotating, index, move]);
 
+  // Only time visible media. A slow response can still finish on its own.
+  const status = mediaState[product.id];
+  useEffect(() => {
+    if (!ready || !pageVisible || status !== "loading") return;
+    if (!inView && (typeof window.IntersectionObserver === "function" || !stageRef.current?.offsetWidth)) return;
+    const timer = window.setTimeout(() => {
+      setMediaState(current => current[product.id] === "loading"
+        ? updateProductMediaState(current, product.id, "slow")
+        : current);
+    }, MEDIA_RETRY_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [ready, inView, pageVisible, status, product.id]);
+
   const renderProduct = (product: HomeProductShowcaseItem, productIndex: number) => {
     const active = productIndex === currentIndex;
     const mediaStatus = mediaState[product.id];
     const source = resolveHomeShowcaseMediaSrc(product.mediaSrc);
-    const unoptimized = !DEFAULT_HOME_PRODUCTS.some((item) => item.mediaSrc === product.mediaSrc);
+    // An explicit retry can use the original cover even while the resized request hangs.
+    const unoptimized = attempt > 0 || !DEFAULT_HOME_PRODUCTS.some((item) => item.mediaSrc === product.mediaSrc);
     const pathname = new URL(
       product.detailHref[locale],
       "https://www.enhe-tech.com.cn",
@@ -277,12 +297,18 @@ export function EnheRedesignProductShowcase({
         aria-current={active}
       >
           <div className="redesign-home-product-media-frame">
-            <div className="redesign-home-product-media-inner">
-              {mediaStatus === "error" ? (
+            <div className="redesign-home-product-media-inner" key={attempt}>
+              {(mediaStatus === "error" || mediaStatus === "slow") && (
                 <p className="redesign-home-product-media-fallback" role="status">
-                  {copy.error}
+                  <span>{mediaStatus === "error" ? copy.error : copy.loading}</span>{" "}
+                  <button type="button" onClick={() => {
+                    setMediaState(current => updateProductMediaState(current, product.id, "loading"));
+                    setAttempt(current => current + 1);
+                    stageRef.current?.focus({ preventScroll: true });
+                  }}>{copy.retry}</button>
                 </p>
-              ) : (
+              )}
+              {mediaStatus !== "error" && (
                 <>
                   {ready && mediaStatus === "loading" && (
                     <p
@@ -371,6 +397,7 @@ export function EnheRedesignProductShowcase({
     <section
       className="redesign-home redesign-home-products"
       data-locale={locale}
+      suppressHydrationWarning
       data-auto-rotating={isAutoRotating ? "true" : "false"}
       onFocus={() => setFocused(true)}
       onBlur={(event) => {
@@ -406,6 +433,7 @@ export function EnheRedesignProductShowcase({
           <div
             id={panelId}
             className={`redesign-home-product-content ${styles.viewport}`}
+            suppressHydrationWarning
             aria-live={ready ? undefined : "polite"}
           >
             {products.map((item, i) => !ready || i === currentIndex ? renderProduct(item, i) : null)}

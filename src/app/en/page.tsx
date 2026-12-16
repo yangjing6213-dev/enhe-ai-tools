@@ -1,4 +1,4 @@
-import { generateHomePageMetadata } from "@/app/page-shell";
+import { generateHomePageMetadata } from "@/app/home-metadata";
 import { PublicSiteChrome } from "@/components/public-site-chrome";
 import { EnheRedesignHome } from "@/components/redesign/home/EnheRedesignHome";
 import { getHomepageCommentCards } from "@/lib/redesign/home/homepage-comment-data";

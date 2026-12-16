@@ -19,6 +19,7 @@ coverage
 /deploy/enhe-ai-tools/.worker-credential-rotations/
 public/uploads
 /public/fonts/oppo-sans-4/*.ttf.br
+/public/images/brand/enhe-standard-black-preview.gif.br
 /private-uploads
 /deploy/enhe-ai-tools/forum-media/
 /deploy/enhe-ai-tools/private-uploads/

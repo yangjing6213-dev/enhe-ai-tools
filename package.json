@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "dev:reset": "powershell -ExecutionPolicy Bypass -File scripts/restart-local-dev.ps1",
-    "prebuild": "node scripts/precompress-oppo-font.mjs",
+    "prebuild": "node scripts/precompress-oppo-font.mjs && node scripts/precompress-desktop-logo.mjs",
     "build": "tsx scripts/generate-public-discovery.ts && node --import tsx scripts/build-ai-news-topic-seed.mjs && prisma generate && next build",
     "start": "node scripts/start-standalone.cjs",
     "lint": "eslint .",

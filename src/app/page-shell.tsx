@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { connection } from "next/server";
 import Image from "next/image";
 import Link from "next/link";
@@ -28,15 +27,13 @@ import { getPublicToolListing } from "@/lib/public-content";
 import { enheOrganizationReference } from "@/lib/brand-entity";
 import {
   buildBreadcrumbSchema,
-  buildHomeMetaDescription,
-  buildHomeMetadataTitle,
   buildLocalePath,
   buildPageEntityId,
-  buildPageMetadata,
   absoluteUrl,
 } from "@/lib/seo";
 import { publicPageCacheSeconds } from "@/lib/public-routes";
-import { getEffectiveLocalizedHomeHeroIntro, getSettingsMap } from "@/lib/settings";
+
+export { generateHomePageMetadata } from "@/app/home-metadata";
 
 export const publicPageRevalidate = publicPageCacheSeconds;
 
@@ -310,18 +307,6 @@ const homeTopicGrowthLinks = {
     },
   ],
 } as const;
-
-export async function generateHomePageMetadata(forceLocale: Locale): Promise<Metadata> {
-  const settings = await getSettingsMap();
-  const t = getDictionary(forceLocale);
-  return buildPageMetadata({
-    title: buildHomeMetadataTitle(forceLocale, t.brand),
-    description: buildHomeMetaDescription(forceLocale, getEffectiveLocalizedHomeHeroIntro(settings, forceLocale, t.home.intro)),
-    path: "/",
-    locale: forceLocale === "en" ? "en_US" : "zh_CN",
-    localeKey: forceLocale
-  });
-}
 
 export async function HomePageShell({ forceLocale }: { forceLocale: Locale }) {
   await connection();

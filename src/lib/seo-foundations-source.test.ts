@@ -10,7 +10,7 @@ function read(path: string) {
 
 describe("SEO foundations source contract", () => {
   it("gives public pages explicit metadata and h1 headings", () => {
-    const homeShell = read("src/app/page-shell.tsx");
+    const homeMetadata = read("src/app/home-metadata.ts");
     const ui = read("src/components/ui.tsx");
     const software = read("src/app/software/page-shell.tsx");
     const softwareCatalog = read(
@@ -24,8 +24,8 @@ describe("SEO foundations source contract", () => {
 
     expect(ui).toContain('as?: "h1" | "h2"');
     expect(ui).toContain("const TitleTag");
-    expect(homeShell).toContain('locale: forceLocale === "en" ? "en_US" : "zh_CN"');
-    expect(homeShell).toContain("buildHomeMetadataTitle");
+    expect(homeMetadata).toContain('locale: forceLocale === "en" ? "en_US" : "zh_CN"');
+    expect(homeMetadata).toContain("buildHomeMetadataTitle");
 
     expect(software).toContain("buildListingMetadataTitle");
     expect(softwareCatalog).toMatch(/<h1(?:\s[^>]*)?>/);

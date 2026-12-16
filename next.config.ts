@@ -5,17 +5,20 @@ import { adminFileUploadBodySizeLimit } from "./src/lib/upload-limits";
 
 const defaultAppUrl = "https://www.enhe-tech.com.cn";
 const oppoFontPath = "/fonts/oppo-sans-4/oppo-sans-4.0-4f58dbaeaea7.ttf";
+const desktopLogoPath = "/images/brand/enhe-standard-black-preview.gif";
 // Keep the original for ranges and clients that do not prefer Brotli.
 // Only enable negotiation when the prebuild has produced the compressed file.
-const brotliFont = existsSync(path.join(process.cwd(), "public", oppoFontPath + ".br")) ? [{
-  source: oppoFontPath,
-  has: [{
-    type: "header" as const,
-    key: "accept-encoding",
-    value: String.raw`(?:.*,)?\s*[bB][rR](?:\s*;\s*[qQ]=1(?:\.0{0,3})?)?\s*(?:,.*)?`,
-  }],
-  missing: [{ type: "header" as const, key: "range" }, { type: "query" as const, key: "locale" }],
-}] : [];
+const brotliAssets = [oppoFontPath, desktopLogoPath]
+  .filter((source) => existsSync(path.join(process.cwd(), "public", source + ".br")))
+  .map((source) => ({
+    source,
+    has: [{
+      type: "header" as const,
+      key: "accept-encoding",
+      value: String.raw`(?:.*,)?\s*[bB][rR](?:\s*;\s*[qQ]=1(?:\.0{0,3})?)?\s*(?:,.*)?`,
+    }],
+    missing: [{ type: "header" as const, key: "range" }, { type: "query" as const, key: "locale" }],
+  }));
 const adminVisualFixtureEnabled = process.env.ENHE_ADMIN_VISUAL_FIXTURE === "1";
 
 if (adminVisualFixtureEnabled) {
@@ -94,7 +97,7 @@ const nextConfig: NextConfig = {
   htmlLimitedBots: /.*/,
   async rewrites() {
     return {
-      beforeFiles: brotliFont.map((rule) => ({ ...rule, destination: oppoFontPath + ".br" })),
+      beforeFiles: brotliAssets.map((rule) => ({ ...rule, destination: rule.source + ".br" })),
       afterFiles: [],
       fallback: [],
     };
@@ -202,9 +205,13 @@ const nextConfig: NextConfig = {
           { key: "Vary", value: "Accept-Encoding, Range" },
         ],
       },
-      ...brotliFont.map((rule) => ({
+      { source: desktopLogoPath, headers: [{ key: "Vary", value: "Accept-Encoding, Range" }] },
+      ...brotliAssets.map((rule) => ({
         ...rule,
-        headers: [{ key: "Content-Encoding", value: "br" }, { key: "Content-Type", value: "font/ttf" }],
+        headers: [
+          { key: "Content-Encoding", value: "br" },
+          { key: "Content-Type", value: rule.source === oppoFontPath ? "font/ttf" : "image/gif" },
+        ],
       })),
       { source: "/fonts/misans-latin/MiSansLatin-Regular-fc17182f3f2b.woff2", headers: [...immutableAssetCacheHeaders, { key: "Access-Control-Allow-Origin", value: "*" }] },
       { source: "/fonts/misans-latin/MiSansLatin-Semibold-8d81deaf1c0f.woff2", headers: [...immutableAssetCacheHeaders, { key: "Access-Control-Allow-Origin", value: "*" }] },

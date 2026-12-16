@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { getWrappedProductIndex } from "@/components/redesign/home/EnheRedesignProductShowcase";
+import { PRODUCT_AUTO_INTERVAL_MS, earlyShowcaseScript } from "@/components/redesign/home/early-showcase";
 
 const component = readFileSync(
   join(process.cwd(), "src/components/redesign/home/EnheRedesignProductShowcase.tsx"),
@@ -40,14 +41,15 @@ describe("homepage featured products without display effects", () => {
     expect(component).toContain('event.key === "ArrowLeft"');
     expect(component).toContain('event.key === "ArrowRight"');
     expect(component).toContain("selectProduct");
-    expect(component).toContain("setIndex(nextIndex)");
+    expect(component).toContain("selectProduct(getWrappedProductIndex(indexRef.current, delta, products.length))");
     expect(component).toContain("setIndex(targetIndex)");
     expect(component).toContain("onClick={() => move(-1)}");
     expect(component).toContain("onClick={() => move(1)}");
   });
 
   it("keeps automatic switching paused while hidden, hovered, focused, or reduced-motion", () => {
-    expect(component).toContain("const PRODUCT_AUTO_INTERVAL_MS = 6000");
+    expect(PRODUCT_AUTO_INTERVAL_MS).toBe(6000);
+    expect(earlyShowcaseScript).toContain(`},${PRODUCT_AUTO_INTERVAL_MS})`);
     expect(component).toContain("window.setTimeout(() => move(1), PRODUCT_AUTO_INTERVAL_MS)");
     expect(component).toContain(
       "inView && pageVisible && !prefersReducedMotion && !hovered && !focused",

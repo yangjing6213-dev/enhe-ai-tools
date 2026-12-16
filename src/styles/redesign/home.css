@@ -337,6 +337,12 @@
   transform: translate(-50%, -50%);
 }
 
+.redesign-home-product-media-fallback button {
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .redesign-home-product-indicators {
   position: absolute;
   z-index: 2;

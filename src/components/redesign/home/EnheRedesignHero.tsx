@@ -33,6 +33,7 @@ export function EnheRedesignHero({ locale }: { locale: RedesignLocale }) {
     <section className="redesign-home redesign-home-hero" data-locale={locale} aria-labelledby={`redesign-home-title-${locale}`}>
       <link rel="preload" as="image" type="image/webp" media={mobileHeroMedia} imageSrcSet={mobileHeroSrcSet} imageSizes="100vw" fetchPriority="high" />
       <link rel="preload" as="image" media="(min-width: 768px)" href={desktopHero.src} imageSrcSet={desktopHero.srcSet} imageSizes={desktopHero.sizes} fetchPriority="high" />
+      <link rel="preload" as="image" type="image/webp" media="(min-width: 768px) and (prefers-color-scheme: light)" href="/redesign/home/ai-orbit/star.webp" />
       <HomeOrbitBackdrop />
       <div className="redesign-home-hero-inner">
         <picture className="redesign-home-mobile-artwork">
