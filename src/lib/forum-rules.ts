@@ -3,6 +3,17 @@ import { z } from "zod";
 export const forumCategorySchema = z.enum(["question", "experience", "workflow", "showcase"]);
 export type ForumCategory = z.infer<typeof forumCategorySchema>;
 
+export function forumPageNumber(raw?: string) {
+  return typeof raw === "string" && /^[1-9]\d*$/.test(raw) && Number.isSafeInteger(Number(raw)) ? Number(raw) : 1;
+}
+
+export function forumIndexPath(page: number, category?: ForumCategory) {
+  const query = new URLSearchParams();
+  if (category) query.set("category", category);
+  if (page > 1) query.set("page", String(page));
+  return query.size ? `/forum?${query}` : "/forum";
+}
+
 export const forumPostInputSchema = z.object({
   category: forumCategorySchema,
   title: z.string().trim().min(2).max(120),

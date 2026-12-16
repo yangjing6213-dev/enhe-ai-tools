@@ -120,6 +120,24 @@
   gap: 24px;
 }
 
+.forum-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 2vw, 20px);
+  margin-top: 32px;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.forum-pager .forum-primary-button { flex-shrink: 0; padding-inline: clamp(10px, 3vw, 18px); }
+.forum-pager button:disabled {
+  cursor: default;
+  border-color: var(--enhe-border, #d8d8d8);
+  background: transparent;
+  color: var(--enhe-text-muted, #5f665f);
+}
+
 .forum-post-card,
 .forum-form-card,
 .forum-admin-card {

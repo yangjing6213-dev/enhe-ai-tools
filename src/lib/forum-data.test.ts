@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+  postCount: vi.fn(),
   postFindMany: vi.fn(),
   postFindFirst: vi.fn(),
   replyFindMany: vi.fn(),
@@ -8,12 +9,12 @@ const mocks = vi.hoisted(() => ({
   resolveAvatar: vi.fn(async (value?: string | null) => value ?? null),
 }));
 
-vi.mock("@/lib/db", () => ({ prisma: { forumPost: { findMany: mocks.postFindMany, findFirst: mocks.postFindFirst }, forumReply: { findMany: mocks.replyFindMany } } }));
+vi.mock("@/lib/db", () => ({ prisma: { forumPost: { count: mocks.postCount, findMany: mocks.postFindMany, findFirst: mocks.postFindFirst }, forumReply: { findMany: mocks.replyFindMany } } }));
 vi.mock("@/lib/membership", () => ({ userHasVip: mocks.userHasVip }));
 vi.mock("@/lib/user-avatar", () => ({ resolveUserAvatarSrc: mocks.resolveAvatar }));
 vi.mock("@/lib/default-avatar", () => ({ getDefaultAvatar: vi.fn(() => "/avatar.webp") }));
 
-import { buildForumReplyTree, getForumPost, getForumPosts } from "@/lib/forum-data";
+import { buildForumReplyTree, getForumPage, getForumPost, getForumPosts } from "@/lib/forum-data";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -25,6 +26,36 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllEnvs();
+});
+
+describe("forum pagination", () => {
+  it("makes all approved topics reachable across pages, preserving the category and stable sort", async () => {
+    const posts = Array.from({ length: 61 }, (_, id) => ({
+      id: String(id), author: { id: "writer", nickname: "Test", avatar: null }, content: "test",
+    }));
+    mocks.postCount.mockResolvedValue(posts.length);
+    mocks.postFindMany.mockImplementation(({ skip, take }) => posts.slice(skip, skip + take));
+    const pages = await Promise.all(["1", "2", "3"].map(page => getForumPage("workflow", "en", undefined, page)));
+    expect(pages.map(p => p.posts.length)).toEqual([30, 30, 1]);
+    expect(pages.flatMap(p => p.posts.map(post => post.id))).toEqual(posts.map(post => post.id));
+    expect(pages[2]).toMatchObject({ page: 3, totalPages: 3, total: 61 });
+    const where = { status: "approved", category: "workflow" };
+    expect(mocks.postCount).toHaveBeenCalledWith({ where });
+    expect(mocks.postFindMany).toHaveBeenNthCalledWith(2, expect.objectContaining({
+      where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: 30, take: 30,
+    }));
+  });
+
+  it("keeps stale and malformed page numbers within the available pages", async () => {
+    mocks.postCount.mockResolvedValue(60);
+    for (const raw of ["-1", "1.2", "2abc", "99"]) {
+      const page = await getForumPage(undefined, "zh", undefined, raw);
+      expect(page.page).toBe(raw === "99" ? 2 : 1);
+      expect(page.totalPages).toBe(2);
+    }
+    vi.stubEnv("DATABASE_URL", "");
+    expect(await getForumPage()).toEqual({ posts: [], page: 1, totalPages: 1, total: 0 });
+  });
 });
 
 describe("forum reply tree", () => {

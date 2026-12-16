@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import React from "react";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { ArrowUpRight, CalendarDays, LockKeyhole, Signal } from "lucide-react";
 import { ContentlessState } from "@/components/redesign/contentless-state";
 import { Badge, ButtonLink, Container, EmptyState, SectionTitle } from "@/components/ui";
@@ -10,6 +11,17 @@ import { type Locale } from "@/lib/dictionaries";
 import { absoluteUrl, buildLocalePath, buildMetaDescription, buildMetadataTitle, defaultOgImage, siteName } from "@/lib/seo";
 
 const archivePath = "/ai-trends/daily";
+const pageSize = 30;
+
+function archiveHref(locale: Locale, page: number) {
+  return buildLocalePath(archivePath, locale) + (page > 1 ? `?page=${page}` : "");
+}
+
+export function archivePagination(rawPage?: string | string[]) {
+  const page = typeof rawPage === "string" && /^[1-9]\d*$/.test(rawPage) ? Number(rawPage) : 1;
+  if (!Number.isSafeInteger(page) || (page - 1) * pageSize > 2_147_483_647) notFound();
+  return { page, languageHrefs: { zh: archiveHref("zh", page), en: archiveHref("en", page) } };
+}
 
 const copy = {
   zh: {
@@ -51,11 +63,11 @@ const copy = {
   }
 } as const;
 
-export function generateAiTrendDailyArchiveMetadata(locale: Locale = "zh"): Metadata {
+export function generateAiTrendDailyArchiveMetadata(locale: Locale = "zh", page = 1): Metadata {
   const text = copy[locale];
   const title = buildMetadataTitle({ pageTitle: text.title, brand: siteName });
   const description = buildMetaDescription(text.description);
-  const canonicalPath = buildLocalePath(archivePath, locale);
+  const canonicalPath = archiveHref(locale, page);
 
   return {
     title,
@@ -79,7 +91,7 @@ export function generateAiTrendDailyArchiveMetadata(locale: Locale = "zh"): Meta
   };
 }
 
-export async function AiTrendDailyArchivePageShell({ forceLocale = "zh" }: { forceLocale?: Locale } = {}) {
+export async function AiTrendDailyArchivePageShell({ forceLocale = "zh", page = 1 }: { forceLocale?: Locale; page?: number } = {}) {
   const text = copy[forceLocale];
   if (!process.env.DATABASE_URL?.trim()) {
     return (
@@ -110,9 +122,11 @@ export async function AiTrendDailyArchivePageShell({ forceLocale = "zh" }: { for
     );
   }
 
-  const [briefings, user] = await Promise.all([getAiTrendBriefingSummaries(30), getCurrentUser()]);
+  const [briefings, user] = await Promise.all([getAiTrendBriefingSummaries(pageSize + 1, (page - 1) * pageSize), getCurrentUser()]);
+  if (page > 1 && !briefings.length) notFound();
+  const hasNext = briefings.length > pageSize;
   const isLoggedIn = Boolean(user);
-  const localizedBriefings = briefings.map((briefing) => localizeAiTrendBriefingView(briefing, forceLocale));
+  const localizedBriefings = briefings.slice(0, pageSize).map((briefing) => localizeAiTrendBriefingView(briefing, forceLocale));
 
   return (
     <Container className="py-14">
@@ -199,6 +213,13 @@ export async function AiTrendDailyArchivePageShell({ forceLocale = "zh" }: { for
         ) : (
           <EmptyState title={text.emptyTitle} text={text.emptyText} />
         )}
+        {page > 1 || hasNext ? (
+          <nav aria-label={forceLocale === "en" ? "Archive pages" : "周报分页"} className="mt-8 flex flex-wrap items-center justify-center gap-4">
+            {page > 1 ? <ButtonLink variant="ghost" href={archiveHref(forceLocale, page - 1)}>{forceLocale === "en" ? "Previous" : "上一页"}</ButtonLink> : null}
+            <span aria-current="page">{forceLocale === "en" ? `Page ${page}` : `第 ${page} 页`}</span>
+            {hasNext ? <ButtonLink variant="ghost" href={archiveHref(forceLocale, page + 1)}>{forceLocale === "en" ? "Next" : "下一页"}</ButtonLink> : null}
+          </nav>
+        ) : null}
       </section>
     </Container>
   );

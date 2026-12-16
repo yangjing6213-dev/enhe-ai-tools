@@ -3,7 +3,7 @@ import Image from "next/image";
 import { ForumVipDialog } from "./forum-vip-download";
 import { UserAvatar } from "@/components/user-avatar";
 import { HoldDeleteForm } from "@/components/hold-delete-form";
-import { getForumCategoryLabel, type ForumCategory } from "@/lib/forum-rules";
+import { forumIndexPath, getForumCategoryLabel, type ForumCategory } from "@/lib/forum-rules";
 import type { Locale } from "@/lib/i18n";
 import { buildLocalePath } from "@/lib/seo";
 import type { getForumPost, getForumPosts } from "@/lib/forum-data";
@@ -145,7 +145,28 @@ function uninsertedAttachments(content: string, attachments: ForumPostView["atta
   return attachments.filter((attachment) => !inserted.has(attachment.id));
 }
 
-export function ForumIndexContent({ locale, posts, selectedCategory, isAuthenticated, isAdmin = false, postDeleted = false }: { locale: Locale; posts: ForumPosts; selectedCategory?: ForumCategory; isAuthenticated: boolean; isAdmin?: boolean; postDeleted?: boolean }) {
+type ForumPagination = { page: number; totalPages: number; total: number };
+
+function ForumPager({ locale, category, pagination }: { locale: Locale; category?: ForumCategory; pagination: ForumPagination }) {
+  const { page, totalPages, total } = pagination;
+  if (totalPages < 2) return null;
+  const en = locale === "en";
+  const previous = en ? "Previous" : "上一页";
+  const next = en ? "Next" : "下一页";
+  return (
+    <nav className="forum-pager" aria-label={en ? "Topic pages" : "话题分页"}>
+      {page > 1
+        ? <Link className="forum-primary-button" rel="prev" href={pageHref(locale, forumIndexPath(page - 1, category))}>{previous}</Link>
+        : <button type="button" className="forum-primary-button" disabled>{previous}</button>}
+      <span>{en ? `Page ${page} of ${totalPages} · ${total} topics` : `第 ${page} / ${totalPages} 页 · 共 ${total} 条`}</span>
+      {page < totalPages
+        ? <Link className="forum-primary-button" rel="next" href={pageHref(locale, forumIndexPath(page + 1, category))}>{next}</Link>
+        : <button type="button" className="forum-primary-button" disabled>{next}</button>}
+    </nav>
+  );
+}
+
+export function ForumIndexContent({ locale, posts, selectedCategory, isAuthenticated, isAdmin = false, postDeleted = false, pagination }: { locale: Locale; posts: ForumPosts; selectedCategory?: ForumCategory; isAuthenticated: boolean; isAdmin?: boolean; postDeleted?: boolean; pagination?: ForumPagination }) {
   const t = copy(locale);
   return (
     <main className="forum-page">
@@ -177,7 +198,8 @@ export function ForumIndexContent({ locale, posts, selectedCategory, isAuthentic
           <div className="forum-post-meta forum-topic-meta">{!post.vipPreview && <ForumPostActions locale={locale} postId={post.id} title={post.title} replyCount={post._count.replies} shareCount={post._count.shares} likeCount={post._count.likes} isLiked={post.isLiked} isBookmarked={post.isBookmarked} isAuthenticated={isAuthenticated} replyHref={`${pageHref(locale, `/forum/${post.id}`)}#replies`} />}{isAuthenticated && isAdmin ? <><ForumDeletePostButton locale={locale} postId={post.id} /><Link className="forum-primary-button forum-topic-edit" href={"/admin/forum/" + encodeURIComponent(post.id) + "/edit"}>{locale === "en" ? "Edit topic" : "编辑话题"}</Link></> : null}</div>
         </article>
       ))}</div> : <p className="forum-empty-state">{t.empty}</p>}
-      {!isAuthenticated ? <div className="forum-join-callout"><JoinLink locale={locale} /></div> : null}
+      {pagination && <ForumPager locale={locale} category={selectedCategory} pagination={pagination} />}
+      {!isAuthenticated ? <div className="forum-join-callout"><JoinLink locale={locale} returnTo={forumIndexPath(pagination?.page ?? 1, selectedCategory)} /></div> : null}
     </main>
   );
 }

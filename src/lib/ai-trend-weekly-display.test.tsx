@@ -26,7 +26,7 @@ vi.mock("@/lib/ai-trends", async (importOriginal) => {
 });
 
 import { getAiTrendBriefingByDateSlug, getAiTrendBriefingSummaries, toAiTrendBriefingView } from "@/lib/ai-trends";
-import { AiTrendDailyArchivePageShell, generateAiTrendDailyArchiveMetadata } from "@/app/ai-trends/daily/page-shell";
+import { AiTrendDailyArchivePageShell, archivePagination, generateAiTrendDailyArchiveMetadata } from "@/app/ai-trends/daily/page-shell";
 import { AiTrendDailyDetailPageShell, generateAiTrendDailyDetailMetadata } from "@/app/ai-trends/daily/[date]/page-shell";
 
 const date = new Date("2026-10-27T00:00:00Z");
@@ -56,6 +56,29 @@ describe("weekly briefing display without unsupported heat scores", () => {
     vi.mocked(getAiTrendBriefingSummaries).mockResolvedValue([toAiTrendBriefingView(briefing, false)]);
   });
   afterEach(() => vi.unstubAllEnvs());
+
+  it("preserves archive pages across languages without unbounded offsets", () => {
+    expect(archivePagination("2").languageHrefs).toEqual({ zh: "/ai-trends/daily?page=2", en: "/en/ai-trends/daily?page=2" });
+    expect(archivePagination("0").page).toBe(1);
+    expect(() => archivePagination("999999999999")).toThrow("not found");
+  });
+
+  it.each(["zh", "en"] as const)("keeps older %s briefs reachable in pages of thirty", async (locale) => {
+    const first = toAiTrendBriefingView(briefing, false);
+    const rows = Array.from({ length: 31 }, (_, index) => ({ ...first, id: String(index), slug: "report-" + index }));
+    vi.mocked(getAiTrendBriefingSummaries).mockImplementation(async (limit = 12, skip = 0) => rows.slice(skip, skip + limit));
+    const path = (locale === "zh" ? "" : "/en") + "/ai-trends/daily";
+    const start = renderToStaticMarkup(await AiTrendDailyArchivePageShell({ forceLocale: locale }));
+    expect(start.match(/<article /g)).toHaveLength(30);
+    expect(start).toContain(`href="${path}?page=2"`);
+    expect(start).not.toContain("report-30");
+    const end = renderToStaticMarkup(await AiTrendDailyArchivePageShell({ forceLocale: locale, page: 2 }));
+    expect(end.match(/<article /g)).toHaveLength(1);
+    expect(end).toContain("report-30");
+    expect(end).toContain(`href="${path}"`);
+    expect(end).not.toContain("?page=3");
+    await expect(AiTrendDailyArchivePageShell({ forceLocale: locale, page: 3 })).rejects.toThrow("not found");
+  });
 
   it.each(["zh", "en"] as const)("keeps %s archive cards and dates without numeric heat labels", async (locale) => {
     const html = renderToStaticMarkup(await AiTrendDailyArchivePageShell({ forceLocale: locale }));

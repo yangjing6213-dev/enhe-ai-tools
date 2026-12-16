@@ -591,12 +591,13 @@ const aiTrendSummarySelect = {
 } satisfies Prisma.AiTrendBriefingSelect;
 
 const getCachedAiTrendBriefingSummaries = unstable_cache(
-  async (limit: number) => {
+  async (limit: number, skip: number) => {
     try {
       const rows = await prisma.aiTrendBriefing.findMany({
         where: publishedWhere,
         select: aiTrendSummarySelect,
         orderBy: [{ publishedAt: "desc" }, { date: "desc" }],
+        skip,
         take: limit
       });
 
@@ -650,9 +651,9 @@ const getCachedLatestPublishedAiTrendBriefingWithVideo = unstable_cache(
   { revalidate: aiTrendBriefingCacheSeconds, tags: ["public-ai-trends"] }
 );
 
-export async function getAiTrendBriefingSummaries(limit = 12) {
+export async function getAiTrendBriefingSummaries(limit = 12, skip = 0) {
   if (!process.env.DATABASE_URL?.trim()) return [];
-  return getCachedAiTrendBriefingSummaries(Math.min(Math.max(1, limit), 60));
+  return getCachedAiTrendBriefingSummaries(Math.min(Math.max(1, limit), 60), skip);
 }
 
 export async function getAiTrendBriefingByDateSlug(slug: string) {

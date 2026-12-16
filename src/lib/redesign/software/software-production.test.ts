@@ -195,6 +195,14 @@ describe("production software catalog adapter", () => {
     expect(buildSoftwareCatalogPage({ rows: buildRows(2), locale: "zh", page: 1, catalogType: "ai_model" })?.items).toEqual([]);
   });
 
+  it.each(["software", "comfyui_workflow"] as const)("retains named %s products across English pages while their body awaits translation", catalogType => {
+    const rows = buildRows(13).map(row => ({ ...row, type: catalogType, shortDescription: "仅中文说明", content: "仅中文内容" }));
+    const pages = [1, 2].map(page => buildSoftwareCatalogPage({ rows, locale: "en", page, catalogType }));
+    expect(pages.map(p => p?.items.length)).toEqual([12, 1]);
+    expect(new Set(pages.flatMap(p => p?.items.map(item => item.id))).size).toBe(13);
+    expect(pages[1]?.items[0].name).toBe("Practical AI Tool 13");
+  });
+
   it("includes published local models with Chinese-only copy in the English catalog", () => {
     const rows = buildRows(6).map((row, index) => ({
       ...row,

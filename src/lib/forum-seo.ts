@@ -1,16 +1,20 @@
 import type { Metadata } from "next";
 import { prisma } from "@/lib/db";
 import { replaceProtectedModelLinks } from "@/lib/protected-model-downloads";
+import { forumIndexPath, forumPageNumber } from "@/lib/forum-rules";
 import type { Locale } from "@/lib/dictionaries";
 import { buildAvailableLanguageAlternates, buildMetadataTitle, buildPageMetadata } from "@/lib/seo";
 
-export function generateForumIndexMetadata(locale: Locale): Metadata {
+export function generateForumIndexMetadata(locale: Locale, rawPage?: string): Metadata {
+  const page = forumPageNumber(rawPage);
+  const pageTitle = locale === "en" ? "AI Community" : "AI社区";
+  const suffix = locale === "en" ? ` – Page ${page}` : ` · 第 ${page} 页`;
   return buildPageMetadata({
-    title: buildMetadataTitle({ pageTitle: locale === "en" ? "AI Community" : "AI社区" }),
+    title: buildMetadataTitle({ pageTitle: page > 1 ? pageTitle + suffix : pageTitle }),
     description: locale === "en"
       ? "Ask questions, share practical AI workflows, and exchange experience with the ENHE AI community. Browse discussions about AI tools, content creation, and everyday use."
       : "在 ENHE 的 AI社区提问、交流工具使用经验，分享实用工作流和创作成果。从日常办公到内容创作，与社区成员一起讨论 AI 的实际用法。",
-    path: "/forum",
+    path: forumIndexPath(page),
     localeKey: locale,
     locale: locale === "en" ? "en_US" : "zh_CN",
   });

@@ -973,7 +973,11 @@ export function buildLocalizedToolOfferName(
 }
 
 export function isPublicToolVisibleInLocale(tool: LocalizedToolInput, locale: Locale) {
-  if (locale === "en" && tool.type !== "ai_model") return shouldIndexEnglishToolPage(tool);
+  // A published product with an English display name can use the localized
+  // catalog fallback. Full-text SEO eligibility still applies to its metadata.
+  const namedDownload = (tool.type === "software" || tool.type === "comfyui_workflow") &&
+    isEnglishLike(normalizeText(tool.englishName), 1);
+  if (locale === "en" && tool.type !== "ai_model" && !namedDownload) return shouldIndexEnglishToolPage(tool);
   return Boolean(tool.name.trim() && buildLocalizedToolPreviewText(tool, "zh").trim());
 }
 

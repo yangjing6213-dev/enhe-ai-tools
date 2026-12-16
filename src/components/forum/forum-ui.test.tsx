@@ -16,6 +16,25 @@ const post = {
 } as unknown as Parameters<typeof ForumPostContent>[0]["post"];
 
 describe("forum public surfaces", () => {
+  it.each(["zh", "en"] as const)("links adjacent %s pages within the active category, disabling only the boundaries", locale => {
+    const path = locale === "en" ? "/en/forum" : "/forum";
+    const posts = [post] as unknown as Parameters<typeof ForumIndexContent>[0]["posts"];
+    const render = (page: number) => renderToStaticMarkup(<ForumIndexContent locale={locale} posts={posts}
+      selectedCategory="workflow" isAuthenticated pagination={{ page, total: 61, totalPages: 3 }} />);
+    const first = render(1);
+    expect(first).toContain(locale === "en" ? "Next" : "下一页");
+    expect(first).not.toContain('rel="prev"');
+    expect(first).toContain('rel="next"');
+    expect(first).toContain(`href="${path}?category=workflow&amp;page=2"`);
+    const middle = render(2);
+    expect(middle).toContain('rel="prev"');
+    expect(middle).toContain(`href="${path}?category=workflow&amp;page=3"`);
+    expect(middle).not.toContain("page=1");
+    const last = render(3);
+    expect(last).toContain(locale === "en" ? "Previous" : "上一页");
+    expect(last).toContain('rel="prev"');
+    expect(last).not.toContain('rel="next"');
+  });
   it("enables stickers only in topic comments and nested replies, not topic creation", () => {
     for (const locale of ["zh", "en"] as const) {
       const detail = renderToStaticMarkup(<ForumPostContent locale={locale} post={post} isAuthenticated replySubmitted={false} />);

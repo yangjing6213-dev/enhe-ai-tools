@@ -5,7 +5,7 @@ import { userHasVip } from "@/lib/membership";
 import { isLegacyForumDownload, isProtectedModelLink } from "@/lib/forum-links";
 import { replaceProtectedModelLinks } from "@/lib/protected-model-downloads";
 import { parseRichTextTarget } from "@/lib/rich-text-document";
-import type { ForumCategory } from "@/lib/forum-rules";
+import { forumPageNumber, type ForumCategory } from "@/lib/forum-rules";
 
 export type ForumReplyTreeNode<T> = T & { children: ForumReplyTreeNode<T>[] };
 
@@ -103,11 +103,27 @@ export async function hasFullForumAccess(post: { isMemberOnly: boolean }, viewer
   return !post.isMemberOnly || await userHasVip(viewerId);
 }
 
-export async function getForumPosts(category?: ForumCategory, locale: "zh" | "en" = "zh", viewerId?: string) {
+const forumPageSize = 30;
+
+function approvedForumFilter(category?: ForumCategory) {
+  return { status: "approved" as const, ...(category ? { category } : {}) };
+}
+
+export async function getForumPage(category?: ForumCategory, locale: "zh" | "en" = "zh", viewerId?: string, rawPage?: string) {
+  const total = process.env.DATABASE_URL?.trim()
+    ? await prisma.forumPost.count({ where: approvedForumFilter(category) })
+    : 0;
+  const totalPages = Math.max(1, Math.ceil(total / forumPageSize));
+  const page = Math.min(forumPageNumber(rawPage), totalPages);
+  const posts = total ? await getForumPosts(category, locale, viewerId, page) : [];
+  return { posts, page, totalPages, total };
+}
+
+export async function getForumPosts(category?: ForumCategory, locale: "zh" | "en" = "zh", viewerId?: string, page = 1) {
   if (!process.env.DATABASE_URL?.trim()) return [];
 
   const posts = await prisma.forumPost.findMany({
-    where: { status: "approved", ...(category ? { category } : {}) },
+    where: approvedForumFilter(category),
     include: {
       author: { select: { id: true, nickname: true, avatar: true } },
       likes: { where: { userId: viewerId ?? "" }, select: { id: true }, take: 1 },
@@ -115,8 +131,9 @@ export async function getForumPosts(category?: ForumCategory, locale: "zh" | "en
       attachments: { where: { discardedAt: null }, select: attachmentDisplaySelect, orderBy: { createdAt: "asc" } },
       _count: { select: { likes: true, shares: true, bookmarks: true, replies: { where: { status: "approved", content: { not: "" } } } } },
     },
-    orderBy: { createdAt: "desc" },
-    take: 30,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip: (page - 1) * forumPageSize,
+    take: forumPageSize,
   });
   const hasVip = posts.some((post) => post.isMemberOnly) && await userHasVip(viewerId);
   return Promise.all(posts.map(async ({ likes, bookmarks, ...row }) => {

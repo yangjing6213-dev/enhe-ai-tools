@@ -1,20 +1,47 @@
 import type { Metadata } from "next";
+import * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { findFirst } = vi.hoisted(() => ({ findFirst: vi.fn() }));
 vi.mock("@/lib/db", () => ({ prisma: { forumPost: { findFirst } } }));
 vi.mock("@/components/public-site-chrome", () => ({ PublicSiteChrome: vi.fn() }));
-vi.mock("@/components/forum/forum-ui", () => ({}));
+vi.mock("@/components/forum/forum-ui", () => ({ ForumIndexContent: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ getCurrentUser: vi.fn() }));
-vi.mock("@/lib/forum-data", () => ({}));
+vi.mock("@/lib/forum-data", () => ({ getForumPage: vi.fn() }));
 
 describe("forum route metadata", () => {
   beforeEach(() => {
+    vi.stubGlobal("React", React);
     findFirst.mockReset();
     vi.stubEnv("APP_URL", "https://www.enhe-tech.com.cn");
     vi.stubEnv("DATABASE_URL", "postgresql://unused-for-mocked-test");
   });
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+
+  it.each([
+    { path: "@/app/(zh-public)/forum/page", locale: "zh" },
+    { path: "@/app/en/forum/page", locale: "en" },
+  ])("carries the selected category and page between the $locale forum and its alternate", async ({ path, locale }) => {
+    const { getForumPage } = await import("@/lib/forum-data");
+    vi.mocked(getForumPage).mockResolvedValueOnce({ posts: [], page: 2, totalPages: 3, total: 61 });
+    const route = await import(path);
+    const result = await route.default({ searchParams: Promise.resolve({ category: "question", page: "2" }) });
+    expect(getForumPage).toHaveBeenCalledWith("question", locale, undefined, "2");
+    expect(result.props.languageHrefs).toEqual({
+      zh: "/forum?category=question&page=2", en: "/en/forum?category=question&page=2",
+    });
+    expect(result.props.children.props.pagination).toEqual({ page: 2, totalPages: 3, total: 61 });
+  });
+
+  it.each([
+    { path: "@/app/(zh-public)/forum/page", canonical: "/forum?page=2" },
+    { path: "@/app/en/forum/page", canonical: "/en/forum?page=2" },
+  ])("keeps $canonical distinct from the first page in metadata", async ({ path, canonical }) => {
+    const route = await import(path);
+    const metadata: Metadata = await route.generateMetadata({ searchParams: Promise.resolve({ page: "2" }) });
+    expect(metadata.alternates?.canonical).toBe(`https://www.enhe-tech.com.cn${canonical}`);
+    expect(metadata.title).toContain("2");
+  });
 
   it.each([
     { path: "@/app/(zh-public)/forum/page", locale: "zh", canonical: "/forum", title: "AI社区" },
