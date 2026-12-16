@@ -134,7 +134,7 @@ const analyticsAttributionMetadataKeySet = new Set<string>(analyticsAttributionM
 
 export function sanitizeAnalyticsClientPayload(payload: AnalyticsClientPayload): AnalyticsClientPayload {
   const metadata = sanitizeAnalyticsMetadata(payload.metadata);
-  if (payload.eventName === "search_ai_news" && metadata) delete metadata.query;
+  if ((payload.eventName === "search_ai_news" || payload.eventName === "view_site_search_results") && metadata) delete metadata.query;
   return {
     eventName: payload.eventName,
     path: normalizeAnalyticsPath(payload.path),
@@ -279,7 +279,7 @@ function sanitizeAnalyticsMetadata(metadata: Record<string, unknown> | undefined
       setIfDefined(
         sanitized,
         key,
-        typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 100
+        typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= (key === "resultCount" ? 1_000_000 : 100)
           ? value
           : undefined
       );

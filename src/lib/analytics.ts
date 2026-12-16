@@ -137,7 +137,7 @@ const clientMetadataRules: Partial<
   },
   view_site_search_results: {
     locale: stringRule(2, localePattern),
-    resultCount: { type: "integer", minimum: 0, maximum: 100 },
+    resultCount: { type: "integer", minimum: 0, maximum: 1_000_000 },
   },
   click_site_search_result: {
     category: stringRule(40, identifierPattern),

@@ -261,9 +261,14 @@ async function searchNews(query: string, locale: Locale) {
     orderBy: [{ publishedAt: "desc" }, { updatedAt: "desc" }, { id: "asc" }],
   });
 
-  return articles
-    .filter((article) => locale === "zh" || isEnglishNewsArticleIndexable(article))
-    .map((article): PublicSearchResult => ({
+  // Preserve ranking, but prefer the destination article over an old redirect alias.
+  const bySlug = new Map<string, (typeof articles)[number]>();
+  for (const article of articles) {
+    if (isEnglish && !isEnglishNewsArticleIndexable(article)) continue;
+    const slug = getCanonicalAiNewsSlug(article);
+    if (!bySlug.has(slug) || article.slug === slug) bySlug.set(slug, article);
+  }
+  return Array.from(bySlug, ([slug, article]): PublicSearchResult => ({
       id: `news-${article.id}`,
       type: "news",
       title: buildLocalizedNewsTitle(article, locale),
@@ -271,10 +276,7 @@ async function searchNews(query: string, locale: Locale) {
         buildLocalizedNewsSummary(article, locale),
         locale === "en" ? "Read this published AI news article." : "阅读这篇已发布的 AI 资讯。",
       ),
-      href: buildCanonicalAiNewsPath(
-        { ...article, slug: getCanonicalAiNewsSlug(article) },
-        locale,
-      ),
+      href: buildCanonicalAiNewsPath({ ...article, slug }, locale),
     }));
 }
 

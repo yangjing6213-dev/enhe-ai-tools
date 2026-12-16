@@ -71,7 +71,11 @@ export function PublicSearchDialog({
   const [isPending, startTransition] = useTransition();
   const { emptyText, errorText } = labels;
   const lastObservedQuery = useRef("");
-  const resultCount = results.length;
+  const resultCount = pagination.total;
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [query, pagination.page]);
 
   useEffect(() => {
     if (!analyticsLocale || failed || !query) {

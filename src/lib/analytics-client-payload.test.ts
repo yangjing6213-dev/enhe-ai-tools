@@ -71,6 +71,9 @@ describe("analytics client payload sanitization", () => {
       eventName: "view_site_search_results", metadata: { resultCount: 0, locale: "en" },
     }).metadata).toEqual({ resultCount: 0, locale: "en" });
     expect(sanitizeAnalyticsClientPayload({
+      eventName: "view_site_search_results", metadata: { resultCount: 693, query: "private term" },
+    }).metadata).toEqual({ resultCount: 693 });
+    expect(sanitizeAnalyticsClientPayload({
       eventName: "search_ai_news", metadata: { query: "private term", intent: "query" },
     }).metadata).toEqual({ intent: "query" });
   });

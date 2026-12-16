@@ -154,6 +154,15 @@ describe("E1-NB-R21 public search DB-free preview", () => {
     });
   });
 
+  it("only lists one result for duplicate articles with the same permanent destination", async () => {
+    process.env.DATABASE_URL = "postgresql://configured.invalid/enhe";
+    const { searchPublicContent } = await import("@/lib/public-search");
+    dataReads.newsArticleFindMany.mockResolvedValue(["anolisa-ai-2", "anolisa-ai", "github-copilot-cli-ai", "github-copilot-cli-ai-2"]
+      .map(slug => ({ id: slug, slug, title: "AI 资讯", summary: "简介" })));
+    const results = await searchPublicContent("AI", "zh");
+    expect(results.map(result => result.id)).toEqual(["news-anolisa-ai", "news-github-copilot-cli-ai"]);
+  });
+
   it("keeps distinct article paths, deduplicates by course, and includes older trend pages", async () => {
     process.env.DATABASE_URL = "postgresql://configured.invalid/enhe";
     const { searchPublicContent } = await import("@/lib/public-search");
