@@ -20,7 +20,7 @@ const assets = [
 
 export function protectedModelFile(toolId: string, asset: string | null = null) {
   const match = assets.find(item => item.toolId === toolId && (asset === null || item.asset === asset));
-  return match ? { filePath: `cos://${bucket}/${match.key}`, fileUrl: null } : null;
+  return match ? { filePath: `cos://${bucket}/${match.key}`, fileUrl: null, forceAttachment: true } : null;
 }
 
 function downloadUrl(item: typeof assets[number]) {

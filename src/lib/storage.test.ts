@@ -119,6 +119,18 @@ describe("storage helpers", () => {
     ).resolves.toEqual(new URL("https://public.example/app.zip"));
   });
 
+  it("signs the attachment override for models without changing ordinary COS media", async () => {
+    const env = { TENCENT_COS_SECRET_ID: "test-id", TENCENT_COS_SECRET_KEY: "test-key",
+      TENCENT_COS_BUCKET: "test-123", TENCENT_COS_REGION: "ap-shanghai" };
+    const file = { filePath: "cos://test-123/path/file.safetensors", fileUrl: null };
+    const ordinary = await getSecureFileDownloadUrl(file, "https://example.org", env);
+    expect(ordinary.searchParams.has("response-content-disposition")).toBe(false);
+    const signed = await getSecureFileDownloadUrl({ ...file, forceAttachment: true }, "https://example.org", env);
+    expect(signed.searchParams.get("response-content-disposition")).toBe("attachment");
+    expect(signed.searchParams.get("response-content-type")).toBe("application/octet-stream");
+    expect(signed.searchParams.get("q-url-param-list")).toContain("response-content-disposition");
+  });
+
   it("requires a public URL when COS signing is not available", async () => {
     await expect(
       getSecureFileDownloadUrl(

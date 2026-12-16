@@ -32,6 +32,7 @@ type SaveUploadOptions = {
 type DownloadFileRef = {
   filePath: string;
   fileUrl: string | null;
+  forceAttachment?: boolean;
 };
 
 export type CosFilePath = {
@@ -236,7 +237,7 @@ export function getCosSignedUrlExpiresSeconds(env: StorageEnv = process.env) {
 export async function getSecureFileDownloadUrl(file: DownloadFileRef, requestUrl: string, env: StorageEnv = process.env, cwd = process.cwd()) {
   const cosPath = parseCosFilePath(file.filePath);
   if (cosPath && isCosStorageConfigured(env)) {
-    return new URL(await createCosSignedObjectUrl(cosPath, env));
+    return new URL(await createCosSignedObjectUrl(cosPath, env, file.forceAttachment));
   }
 
   const publicUrl = file.fileUrl ?? derivePublicUploadUrlFromFilePath(file.filePath, env, cwd);
@@ -406,7 +407,7 @@ async function saveToCos(file: File, buffer: Buffer, objectKey: string, mimeType
   };
 }
 
-async function createCosSignedObjectUrl(cosPath: CosFilePath, env: StorageEnv = process.env) {
+async function createCosSignedObjectUrl(cosPath: CosFilePath, env: StorageEnv = process.env, forceAttachment = false) {
   const secretId = env.TENCENT_COS_SECRET_ID;
   const secretKey = env.TENCENT_COS_SECRET_KEY;
   const region = env.TENCENT_COS_REGION;
@@ -429,6 +430,10 @@ async function createCosSignedObjectUrl(cosPath: CosFilePath, env: StorageEnv = 
             Key: cosPath.key,
             Method: "GET",
             Sign: true,
+            ...(forceAttachment ? { Query: {
+              "response-content-disposition": "attachment",
+              "response-content-type": "application/octet-stream",
+            } } : {}),
             Expires: getCosSignedUrlExpiresSeconds(env)
           },
           (error: unknown, data: { Url?: string }) => {

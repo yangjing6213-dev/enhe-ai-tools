@@ -78,7 +78,7 @@ describe("download response preparation analytics", () => {
     expect(result.headers.get("cache-control")).toContain("no-store");
     expect(result.headers.get("referrer-policy")).toBe("no-referrer");
     expect(mocks.secureUrl).toHaveBeenCalledWith({
-      filePath: expect.stringMatching("^cos://enhe-downloads-.*/" + name + ".safetensors$"), fileUrl: null,
+      filePath: expect.stringMatching("^cos://enhe-downloads-.*/" + name + ".safetensors$"), fileUrl: null, forceAttachment: true,
     }, expect.any(String));
   });
 
