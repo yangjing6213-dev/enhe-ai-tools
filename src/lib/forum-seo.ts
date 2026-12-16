@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { prisma } from "@/lib/db";
+import { replaceProtectedModelLinks } from "@/lib/protected-model-downloads";
 import type { Locale } from "@/lib/dictionaries";
 import { buildAvailableLanguageAlternates, buildMetadataTitle, buildPageMetadata } from "@/lib/seo";
 
@@ -42,7 +43,7 @@ export async function generateForumPostMetadata(locale: Locale, postId: string):
   return {
     ...buildPageMetadata({
       title: buildMetadataTitle({ pageTitle: post.title }),
-      description: post.content,
+      description: replaceProtectedModelLinks(post.content),
       path,
       localeKey: "zh",
       locale: "zh_CN",

@@ -27,6 +27,7 @@ import { ToolRichContent } from "@/components/tool-rich-content";
 import { UserAvatar } from "@/components/user-avatar";
 import { EmojiText } from "@/components/emoji-text";
 import { MembershipDeliveryLinks } from "@/components/membership/membership-delivery-links";
+import { getProtectedModelDeliveryContent } from "@/lib/protected-model-downloads";
 import { MembershipDownloadGate } from "@/components/membership/membership-download-gate";
 import { userHasVip } from "@/lib/membership";
 import { getMemberDownloadDecision } from "@/lib/membership-plans";
@@ -1844,7 +1845,10 @@ export async function ToolDetailPageShell({
                     {td.protectedDownloadLink}
                   </p>
                   {revealMemberLinks ? <MembershipDeliveryLinks toolId={tool.id} locale={forceLocale} /> : (
-                    <LinkedDownloadLinkContent content={visibleDownloadLinkContent} downloadHrefs={publicDownloadHrefs} />
+                    <LinkedDownloadLinkContent
+                      content={getProtectedModelDeliveryContent(tool.id, visibleDownloadLinkContent, forceLocale)}
+                      downloadHrefs={publicDownloadHrefs}
+                    />
                   )}
                   <p className="mt-2 text-sm text-[#8F9DB2]">
                     {visibleDownloadFileName}

@@ -2,7 +2,8 @@ import { prisma } from "@/lib/db";
 import { getDefaultAvatar } from "@/lib/default-avatar";
 import { resolveUserAvatarSrc } from "@/lib/user-avatar";
 import { userHasVip } from "@/lib/membership";
-import { isLegacyForumDownload } from "@/lib/forum-links";
+import { isLegacyForumDownload, isProtectedModelLink } from "@/lib/forum-links";
+import { replaceProtectedModelLinks } from "@/lib/protected-model-downloads";
 import { parseRichTextTarget } from "@/lib/rich-text-document";
 import type { ForumCategory } from "@/lib/forum-rules";
 
@@ -34,8 +35,13 @@ async function safeAuthor<T extends { id: string; nickname: string | null; avata
 // thread so a literal copy in a reply, link label or code block stays protected.
 const forumLinkPattern = /\[((?:\\.|[^\[\]\\])*)\]\(([^)\s]+)\)/gu;
 
+function withProtectedLinks<T extends { content: string }>(item: T) {
+  return { ...item, content: replaceProtectedModelLinks(item.content ?? "") };
+}
+
 function previewLink(label: string, target: string) {
   const { href, forumLink } = parseRichTextTarget(target);
+  if (href && isProtectedModelLink(href)) return { href, forumLink: "public", locked: false };
   const locked = forumLink === "vip" || (!forumLink && !!href && isLegacyForumDownload(href, label));
   return { href, forumLink, locked };
 }
@@ -113,7 +119,8 @@ export async function getForumPosts(category?: ForumCategory, locale: "zh" | "en
     take: 30,
   });
   const hasVip = posts.some((post) => post.isMemberOnly) && await userHasVip(viewerId);
-  return Promise.all(posts.map(async ({ likes, bookmarks, ...post }) => {
+  return Promise.all(posts.map(async ({ likes, bookmarks, ...row }) => {
+    const post = withProtectedLinks(row);
     const preview = post.isMemberOnly && !hasVip ? forumPreview(post) : null;
     return {
       ...post,
@@ -129,7 +136,7 @@ export async function getForumPosts(category?: ForumCategory, locale: "zh" | "en
 export async function getForumPost(postId: string, locale: "zh" | "en" = "zh", viewerId?: string) {
   if (!process.env.DATABASE_URL?.trim()) return null;
 
-  const post = await prisma.forumPost.findFirst({
+  const row = await prisma.forumPost.findFirst({
     where: { id: postId, status: "approved" },
     include: {
       author: { select: { id: true, nickname: true, avatar: true } },
@@ -139,10 +146,11 @@ export async function getForumPost(postId: string, locale: "zh" | "en" = "zh", v
       _count: { select: { likes: true, shares: true, bookmarks: true } },
     },
   });
-  if (!post) return null;
+  if (!row) return null;
+  const post = withProtectedLinks(row);
   const vipPreview = !await hasFullForumAccess(post, viewerId);
 
-  const replies = await prisma.forumReply.findMany({
+  const replyRows = await prisma.forumReply.findMany({
     where: { postId, status: "approved" },
     include: {
       author: { select: { id: true, nickname: true, avatar: true } },
@@ -152,6 +160,7 @@ export async function getForumPost(postId: string, locale: "zh" | "en" = "zh", v
     },
     orderBy: { createdAt: "asc" },
   });
+  const replies = replyRows.map(withProtectedLinks);
   const preview = vipPreview ? forumPreview(post, replies) : null;
   const safeReplies = await Promise.all(replies.map(async ({ likes, ...reply }) => ({
     ...reply,

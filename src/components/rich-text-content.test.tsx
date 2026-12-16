@@ -6,6 +6,14 @@ import { RichTextContent } from "./rich-text-content";
 Object.assign(globalThis, { React });
 
 describe("RichTextContent", () => {
+  it("marks protected model links without blocking previous buyers or changing adjacent public links", () => {
+    const href = "https://www.enhe-tech.com.cn/api/tools/abc/download?asset=sulphur-encoder";
+    const html = renderToStaticMarkup(<RichTextContent content={`[编码器](${href}) [步骤](https://example.org/guide)`} />);
+    expect(html).toContain(`href="${href}"`);
+    expect(html.match(/class="forum-vip-link-badge"/g)).toHaveLength(1);
+    expect(html).not.toContain("data-forum-vip-download");
+    expect(html).toContain('href="https://example.org/guide"');
+  });
   it("separates public hyperlinks and protected downloads in the same VIP topic", () => {
     const content = "**[教程](public:https://example.org/guide)** [领取](vip:https://example.org/secret) [不安全](public:javascript:alert)";
     const html = renderToStaticMarkup(<RichTextContent content={content} vipPreview />);

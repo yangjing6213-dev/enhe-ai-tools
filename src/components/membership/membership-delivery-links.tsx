@@ -14,7 +14,7 @@ export function MembershipDeliveryLinks({ toolId, locale }: { toolId: string; lo
     setPending(true);
     setError(false);
     try {
-      const response = await fetch(`/api/tools/${encodeURIComponent(toolId)}/member-links`, { method: "POST" });
+      const response = await fetch(`/api/tools/${encodeURIComponent(toolId)}/member-links?locale=${locale}`, { method: "POST" });
       if (!response.ok) throw new Error("Member delivery unavailable.");
       const result: { content: string } = await response.json();
       setContent(result.content);

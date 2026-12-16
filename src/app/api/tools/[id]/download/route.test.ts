@@ -55,6 +55,33 @@ describe("download response preparation analytics", () => {
   });
   afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
 
+  const modelId = "cmx35gnp6000lpg01im88c4sh";
+  const modelParams = { params: Promise.resolve({ id: modelId }) };
+  const modelUrl = "https://www.enhe-tech.com.cn/api/tools/" + modelId + "/download";
+  it.each([
+    ["?asset=qwen-image", {}, 404], ["?asset=unknown", {}, 404],
+    ["?asset=sulphur-model&asset=sulphur-encoder", {}, 404],
+    ["?asset=sulphur-model", { "sec-fetch-site": "cross-site" }, 403],
+    ["", { referer: "https://www.enhe-tech.com.cn.example/" }, 403],
+  ] as const)("rejects invalid or third party model requests %s %o", async (query, headers, status) => {
+    const result = await GET(new Request(modelUrl + query, { headers }), modelParams);
+    expect(result.status).toBe(status);
+    expect(mocks.access).not.toHaveBeenCalled();
+    expect(mocks.secureUrl).not.toHaveBeenCalled();
+  });
+
+  it.each([["", "s3_w4a8"], ["?asset=sulphur-encoder", "qwen3vl_32b_minimax_h3_w4a8_int8down"]])("signs only the requested protected asset %s", async (query, name) => {
+    mocks.tool.mockResolvedValue({ type: "ai_model" });
+    mocks.access.mockResolvedValue({ ...file, downloadUserId: "buyer" });
+    const result = await GET(new Request(modelUrl + query), modelParams);
+    expect(result.status).toBe(302);
+    expect(result.headers.get("cache-control")).toContain("no-store");
+    expect(result.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(mocks.secureUrl).toHaveBeenCalledWith({
+      filePath: expect.stringMatching("^cos://enhe-downloads-.*/" + name + ".safetensors$"), fileUrl: null,
+    }, expect.any(String));
+  });
+
   it("prepares an ordinary signed redirect without recording the signed URL", async () => {
     const response = await GET(request(), params);
 

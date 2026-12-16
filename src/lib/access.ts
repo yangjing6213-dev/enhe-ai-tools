@@ -9,6 +9,7 @@ import { canDownloadPaidTool, canUsePaidOnlineTool, DownloadRateLimitError, getD
 import { getPrimaryToolPrice } from "@/lib/tool-price-specs";
 import { isAiWorkflowPurchaseReady } from "@/lib/ai-workflows/rules";
 import { userHasVip } from "@/lib/membership";
+import { protectedModelFile } from "@/lib/protected-model-downloads";
 
 async function assertBaseToolAccess(toolId: string) {
   const user = await getCurrentUser();
@@ -29,11 +30,13 @@ async function assertBaseToolAccess(toolId: string) {
 
 export async function assertDownloadAccess(toolId: string, anonymousVisitorKey?: string): Promise<File & { memberUserId?: string; downloadUserId?: string }> {
   const user = await getCurrentUser();
-  const tool = await prisma.tool.findUnique({
+  const listing = await prisma.tool.findUnique({
     where: { id: toolId },
     include: { downloadFile: true, priceSpecs: { where: { status: "active" } }, aiWorkflowCandidate: true }
   });
-  if (!tool) throw new Error("工具不存在或未发布");
+  if (!listing) throw new Error("工具不存在或未发布");
+  // Keep the three large assets protected independently of price and listing flags.
+  const tool = protectedModelFile(toolId) ? { ...listing, isMemberOnly: true } : listing;
   const isAiWorkflow = tool.type === "ai_workflow";
   const downloadPrice = isAiWorkflow ? Number(tool.downloadPrice) : getPrimaryToolPrice(tool.priceSpecs, tool.downloadPrice);
   const isPaid = tool.isDownloadPaid && downloadPrice > 0;

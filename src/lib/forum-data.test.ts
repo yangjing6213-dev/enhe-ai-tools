@@ -28,6 +28,22 @@ afterEach(() => {
 });
 
 describe("forum reply tree", () => {
+  it.each(["zh", "en"] as const)("routes model downloads through the product gate in %s without editing the stored topic", async (locale) => {
+    const key = encodeURI("Sulphur-3正式开源/Sulphur-3 正式开源/qwen3vl_32b_minimax_h3_w4a8_int8down.safetensors");
+    const raw = `https://download.enhe-tech.com.cn/${key}`;
+    const content = `[编码器](${raw}) [参考](https://example.org/guide)`;
+    const post = { id: "topic", title: "示例", content, author: { id: "writer", nickname: null, avatar: null } };
+    mocks.postFindFirst.mockResolvedValue(post);
+    mocks.postFindMany.mockResolvedValue([post]);
+    for (const result of [await getForumPost(post.id, locale), ...(await getForumPosts(undefined, locale))]) {
+      expect(result?.content).toContain("/download?asset=sulphur-encoder)");
+      expect(result?.content).toContain("[参考](https://example.org/guide)");
+      expect(result?.content).not.toContain(raw);
+    }
+    expect(post.content).toEqual(content);
+    mocks.postFindFirst.mockResolvedValue({ ...post, isMemberOnly: true });
+    expect((await getForumPost(post.id, locale))?.content).toMatch(/\]\(public:https:\/\/www\.enhe-tech\.com\.cn\/api\/tools\/\w+\/download\?asset=sulphur-encoder\)/u);
+  });
   it("nests replies while leaving top-level replies in publication order", () => {
     const tree = buildForumReplyTree([
       { id: "reply-2", parentId: "reply-1", content: "child" },

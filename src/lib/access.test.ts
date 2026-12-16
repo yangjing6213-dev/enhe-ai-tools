@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
+  userHasVip: vi.fn(),
   getCurrentUser: vi.fn(),
   prisma: {
     tool: { findUnique: vi.fn(), update: vi.fn() },
@@ -14,6 +15,7 @@ const db = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/db", () => ({ prisma: db.prisma }));
+vi.mock("@/lib/membership", () => ({ userHasVip: db.userHasVip }));
 vi.mock("@/lib/auth", () => ({ getCurrentUser: db.getCurrentUser }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/navigation", () => ({ redirect: (path: string) => { throw new Error(`REDIRECT:${path}`); } }));
@@ -46,6 +48,26 @@ describe("product download counting", () => {
     expect(db.prisma.tool.update).not.toHaveBeenCalled();
     expect(db.prisma.downloadLog.create).toHaveBeenCalledTimes(2);
     expect(db.prisma.file.update).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    { buyer: true, vip: false }, { buyer: false, vip: true }, { buyer: false, vip: false },
+  ])("protects the model even if its listing changes, buyer=$buyer VIP=$vip", async ({ buyer, vip }) => {
+    const id = "cmx35gnp6000lpg01im88c4sh";
+    db.prisma.tool.findUnique.mockResolvedValue({ ...paidTool, id, type: "ai_model", isMemberOnly: false, isDownloadPaid: false });
+    db.prisma.toolPurchase.findUnique.mockResolvedValue(buyer ? { id: "prior-order" } : null);
+    db.userHasVip.mockResolvedValue(vip);
+    if (!buyer && !vip) {
+      await expect(assertDownloadAccess(id)).rejects.toThrow("membership-required");
+      expect(db.prisma.downloadLog.create).not.toHaveBeenCalled();
+      return;
+    }
+    const delivery = await assertDownloadAccess(id);
+    expect(delivery.downloadUserId).toBe("user-1");
+    expect(delivery.memberUserId).toBe(vip ? "user-1" : undefined);
+    expect(db.prisma.toolPurchase.findUnique).toHaveBeenCalledWith({
+      where: { userId_toolId: { userId: "user-1", toolId: id } },
+    });
   });
 
   it("keeps actual free tool download counts", async () => {

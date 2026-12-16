@@ -3,7 +3,7 @@ import Image from "next/image";
 import type { ForumMediaAttachment } from "@/components/forum/forum-media-display";
 import { ForumVipLink } from "@/components/forum/forum-vip-download";
 import { MemberDownloadBadge } from "@/components/membership/membership-marks";
-import { isLegacyForumDownload } from "@/lib/forum-links";
+import { isLegacyForumDownload, isProtectedModelLink } from "@/lib/forum-links";
 import { EmojiText } from "@/components/emoji-text";
 import { resolveRichTextMediaSrc } from "@/lib/rich-text-media";
 import { parseRichTextBlocks, parseRichTextInline, type RichTextInline } from "@/lib/rich-text-document";
@@ -45,8 +45,8 @@ function InlineText({ text, ...options }: InlineProps & { text: string }) {
         return <ForumVipLink key={index} locale={locale}><VipDownloadLabel locale={locale}>{label}</VipDownloadLabel></ForumVipLink>;
       }
       if (!part.href) return <span key={index}>{label}</span>;
-      const vipDownload = options.vipTopic && (part.forumLink === "vip" ||
-        (!part.forumLink && isLegacyForumDownload(part.href, linkText(part.children))));
+      const vipDownload = isProtectedModelLink(part.href) || (options.vipTopic && (part.forumLink === "vip" ||
+        (!part.forumLink && isLegacyForumDownload(part.href, linkText(part.children)))));
       return <a key={index} href={part.href} {...(/^https?:\/\//i.test(part.href) ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
         {vipDownload ? <VipDownloadLabel locale={locale}>{label}</VipDownloadLabel> : label}
       </a>;

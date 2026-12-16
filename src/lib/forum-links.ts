@@ -1,3 +1,8 @@
+// Access is checked at the product endpoint, including purchases made before VIP.
+export function isProtectedModelLink(href: string) {
+  return /^https:\/\/www\.enhe-tech\.com\.cn\/api\/tools\/[a-z0-9]+\/download\?asset=[a-z0-9-]+$/u.test(href);
+}
+
 // New links store an explicit choice. Only infer the intent of older VIP posts.
 export function isLegacyForumDownload(href: string, label = "") {
   if (/下载|\bdownload\b/iu.test(label)) return true;

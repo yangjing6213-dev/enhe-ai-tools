@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { resolveFormRedirectUrlFromRequest } from "@/lib/redirect-url";
 import { authorizeMemberDelivery } from "@/lib/membership";
+import { getProtectedModelDeliveryContent } from "@/lib/protected-model-downloads";
 import { canOpenProtectedDownloadEntry, getDownloadLinkContent } from "@/lib/tool-download-link";
 
 const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
@@ -29,5 +30,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return message("暂未配置可显示的下载链接。", 404);
   }
   if (!await authorizeMemberDelivery(user.id)) return message("请开通会员后下载。", 403);
-  return NextResponse.json({ content }, { headers });
+  const locale = new URL(request.url).searchParams.get("locale") === "en" ? "en" : "zh";
+  return NextResponse.json({ content: getProtectedModelDeliveryContent(id, content, locale) }, { headers });
 }

@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { Readable } from "node:stream";
 import { after, NextResponse } from "next/server";
 import { assertDownloadAccess } from "@/lib/access";
+import { isExternalModelRequest, protectedModelFile } from "@/lib/protected-model-downloads";
 import { DownloadRateLimitError } from "@/lib/access-rules";
 import { getAiWorkflowDownloadUrl } from "@/lib/ai-workflows/cos";
 import { getSecureFileDownloadUrl, resolvePrivateLocalUploadPath } from "@/lib/storage";
@@ -94,6 +95,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     return new Response(null, { status: 204, headers: { "Cache-Control": "private, no-store" } });
   }
   const { id } = await params;
+  const assets = new URL(request.url).searchParams.getAll("asset");
+  const modelFile = protectedModelFile(id, assets[0] ?? null);
+  if (assets.length > 1 || (assets.length && !modelFile)) {
+    return new Response(null, { status: 404, headers: { "Cache-Control": "private, no-store" } });
+  }
+  if (modelFile && isExternalModelRequest(request)) {
+    return new Response(null, { status: 403, headers: { "Cache-Control": "private, no-store" } });
+  }
   const confirmedTool: { id?: string; userId?: string } = {};
   const recordDownloadEvent = createDownloadEventRecorder(request, confirmedTool);
   recordDownloadEvent("product_download_requested", { stage: "request" });
@@ -105,6 +114,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     throw error;
   });
   if (tool) confirmedTool.id = id;
+  if (modelFile && tool?.type !== "ai_model") return new Response(null, { status: 404 });
   if (tool?.deliveryMode === "how_to" && (tool.type === "software" || tool.type === "ai_workflow" || tool.type === "ai_model" || tool.type === "comfyui_workflow")) {
     recordDownloadEvent("product_download_request_failed", { stage: "access", reason: "delivery_mode_instructions" });
     return NextResponse.json({ message: "该产品通过使用说明交付。" }, { status: 404, headers: { "Cache-Control": "private, no-store" } });
@@ -145,7 +155,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       recordDownloadEvent("product_download_response_prepared", { stage: "response", responseKind });
       return prepared;
     }
-    const privateLocalPath = resolvePrivateLocalUploadPath(file.filePath);
+    const privateLocalPath = modelFile ? null : resolvePrivateLocalUploadPath(file.filePath);
     if (privateLocalPath) {
       responseKind = "private_stream";
       const fileStat = await stat(privateLocalPath);
@@ -166,12 +176,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       return prepared;
     }
     responseKind = "signed_redirect";
-    const url = String(await getSecureFileDownloadUrl(file, request.url));
+    const url = String(await getSecureFileDownloadUrl(modelFile ?? file, request.url));
     if (file.memberUserId && !await authorizeMemberDelivery(file.memberUserId)) return memberDownloadDenied();
     const response = new Response(null, {
       status: 302,
       headers: {
         Location: url,
+        ...(modelFile ? { "Referrer-Policy": "no-referrer" } : {}),
         "Cache-Control": "private, no-store",
         Pragma: "no-cache",
       },
