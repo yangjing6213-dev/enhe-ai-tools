@@ -194,6 +194,10 @@ test("reduced motion keeps product, review, and support controls functional", as
   await openFormalRoute(page, "/");
 
   const media = page.locator(".redesign-home-product-media");
+  // Only one panel is visible at first paint. The early, hidden alternatives
+  // are removed when the interactive carousel takes over.
+  await expect(page.locator(".redesign-home-product-media:visible")).toHaveCount(1);
+  await expect(media).toHaveCount(1);
   await media.evaluate((element) => {
     element.setAttribute("data-media-status", "loading");
   });

@@ -25,6 +25,7 @@ test("shows the homepage featured products in a smaller borderless window and ke
   expect(usableShowcaseRatio).toBeGreaterThan(0.73);
   expect(usableShowcaseRatio).toBeLessThan(0.77);
 
+  await expect(frame).toHaveCount(1);
   const frameStyle = await frame.evaluate((element) => {
     const style = getComputedStyle(element);
     return {

@@ -947,6 +947,7 @@ for (const route of homeSsrRoutes) {
       await page.locator("noscript").evaluate((element) => element.childElementCount),
     ).toBe(0);
     await expect(page.locator("[data-product-layer]:visible")).toHaveCount(1);
+    await expect(page.locator("[data-product-layer]")).toHaveCount(1);
     await expect(
       page.locator(".redesign-home-product-stage a[href]:visible"),
     ).toHaveCount(1);
