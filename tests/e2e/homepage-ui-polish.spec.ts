@@ -31,6 +31,8 @@ test("mini orbits stay clear of home content and respect motion and theme prefer
   await expect(orbits).toHaveCount(2);
   await expect(page.locator(".redesign-home-review-card:visible")).toHaveCount(1);
   await expect(page.locator(".redesign-home-review-card:visible")).toHaveAttribute("data-active", "true");
+  await expect(page.locator(".redesign-home-review-card:visible")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(page.locator(".redesign-home-product-content")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   for (const orbit of await orbits.all()) {
     await expect(orbit).toHaveAttribute("aria-hidden", "true");
     await expect(orbit).toHaveCSS("pointer-events", "none");

@@ -911,10 +911,14 @@
     clip-path: inset(50% 0 0);
   }
 
-  html:not(.dark) .enhe-redesign-production .redesign-home-product-content,
-  html:not(.dark) .enhe-redesign-production .redesign-home-review-card {
+  html:not(.dark) .enhe-redesign-production .redesign-home-product-content {
     background: transparent;
-    border-color: transparent;
+  }
+
+  /* Override the light theme's global white surface and border for article cards. */
+  html:not(.dark) .enhe-redesign-production .redesign-home-review-card {
+    background: transparent !important;
+    border-color: transparent !important;
     box-shadow: none;
   }
 
