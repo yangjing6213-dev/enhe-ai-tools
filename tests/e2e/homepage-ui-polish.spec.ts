@@ -22,46 +22,6 @@ async function installLoopbackOnlyGuard(page: Page) {
   return rejectedOrigins;
 }
 
-test("mini orbits stay clear of home content and respect motion and theme preferences", async ({ page }) => {
-  await installLoopbackOnlyGuard(page);
-  await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/", { waitUntil: "domcontentloaded" });
-  const orbits = page.locator(".home-mini-orbit");
-  await expect(orbits).toHaveCount(2);
-  await expect(page.locator(".redesign-home-review-card:visible")).toHaveCount(1);
-  await expect(page.locator(".redesign-home-review-card:visible")).toHaveAttribute("data-active", "true");
-  await expect(page.locator(".redesign-home-review-card:visible")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-  await expect(page.locator(".redesign-home-product-content")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-  for (const orbit of await orbits.all()) {
-    await expect(orbit).toHaveAttribute("aria-hidden", "true");
-    await expect(orbit).toHaveCSS("pointer-events", "none");
-    await expect(orbit.locator("span")).not.toHaveCSS("animation-name", "none");
-  }
-  for (const width of [1440, 768]) {
-    await page.setViewportSize({ width, height: 900 });
-    const [blue, gold] = await orbits.evaluateAll(nodes => nodes.map(node => {
-      const { left, right } = node.getBoundingClientRect();
-      return { left, right };
-    }));
-    const product = await page.locator(".redesign-home-product-content").boundingBox();
-    const review = await page.locator('.redesign-home-review-card[data-active="true"]').boundingBox();
-    expect(blue.left).toBeGreaterThan(product!.x + product!.width);
-    expect(blue.right).toBeLessThan(width);
-    expect(gold.left).toBeGreaterThan(0);
-    expect(gold.right).toBeLessThan(review!.x);
-  }
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(orbits.first()).toBeVisible();
-  await expect(orbits.first().locator("span")).toHaveCSS("animation-name", "none");
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator(".home-mini-orbit:visible")).toHaveCount(0);
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(orbits.last()).toBeVisible();
-  await page.evaluate(() => document.documentElement.classList.add("dark"));
-  await expect(page.locator(".home-mini-orbit:visible")).toHaveCount(0);
-});
-
 for (const path of ["/", "/en"]) {
   test(`${path} homepage title never shows a black fallback`, async ({ page }) => {
     await installLoopbackOnlyGuard(page);

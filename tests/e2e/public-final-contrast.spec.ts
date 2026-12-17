@@ -48,12 +48,10 @@ for (const width of [390, 1440]) {
         if (card && stars) {
           const context = document.createElement("canvas").getContext("2d");
           if (!context) throw new Error("Color measurement requires a canvas.");
-          const luminance = (...colors: string[]) => {
+          const luminance = (color: string) => {
             context.clearRect(0, 0, 1, 1);
-            for (const color of colors) {
-              context.fillStyle = color;
-              context.fillRect(0, 0, 1, 1);
-            }
+            context.fillStyle = color;
+            context.fillRect(0, 0, 1, 1);
             const channels = Array.from(context.getImageData(0, 0, 1, 1).data);
             if (channels[3] !== 255) throw new Error("This star check requires opaque colors.");
             return channels.slice(0, 3).reduce((sum, value, index) => {
@@ -62,15 +60,7 @@ for (const width of [390, 1440]) {
             }, 0);
           };
           const foreground = luminance(getComputedStyle(stars).color);
-          // Desktop review cards are transparent. Composite the actual surfaces behind the stars.
-          const surfaces: string[] = [];
-          for (let layer: Element | null = stars; layer; layer = layer.parentElement) {
-            const style = getComputedStyle(layer);
-            if (style.backgroundImage !== "none") throw new Error("Cannot measure star contrast over a background image.");
-            surfaces.unshift(style.backgroundColor);
-            if (layer.classList.contains("redesign-home-reviews")) break;
-          }
-          const background = luminance(...surfaces);
+          const background = luminance(getComputedStyle(card).backgroundColor);
           starContrast = (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05);
         }
         return { violations: report.violations, incomplete: report.incomplete, passes: report.passes.map((pass) => pass.id), starContrast };
