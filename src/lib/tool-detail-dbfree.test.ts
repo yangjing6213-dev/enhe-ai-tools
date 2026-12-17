@@ -287,6 +287,8 @@ describe("public tool detail DB-free boundary", () => {
     const html = await renderFixtureDetail("ai_skill", "zh");
     expect(html).not.toContain("product-safety-info-card");
     expect(html).not.toContain("creator-profile-card");
-    expect(html).not.toContain("data-refund-guarantee");
+    expect(html).toContain("data-refund-guarantee");
+    expect(html).toContain("不单独收费");
+    expect(html).not.toContain("符合退款条件时可提交申请");
   });
 });

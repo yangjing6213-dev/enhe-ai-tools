@@ -123,6 +123,43 @@ describe.each(["zh", "en"] as const)("%s product purchase login return", (locale
     expect(elements(access).some((element) => element.props.href === "#tool-purchase")).toBe(true);
   });
 
+  it.each([...productTypes, "ai_model", "comfyui_workflow"] as const)("shows the authored %s value directly below the summary in the selected language", async (type) => {
+    const fixture = {
+      ...toolFixture(type),
+      valueProposition: "批量整理素材，省去逐个归档的步骤。",
+      englishValueProposition: "Organize assets in batches without filing them one at a time.",
+      version: "v9.1",
+    };
+    mocks.findTool.mockResolvedValue(fixture);
+    const page = await ToolDetailPageShell({ slug: fixture.slug, forceLocale: locale, expectedType: type });
+    const summary = elements(page).find(element => element.props.className === "tool-detail-summary");
+    const paragraphs = elements(summary).filter(element => element.type === "p");
+    const index = paragraphs.findIndex(element => element.props.children === fixture.shortDescription);
+
+    expect(index).toBeGreaterThanOrEqual(0);
+    const value = renderToStaticMarkup(paragraphs[index + 1]);
+    expect(value).toContain(locale === "en" ? "Value" : "价值");
+    expect(value).toContain(locale === "en" ? fixture.englishValueProposition : fixture.valueProposition);
+    expect(value).not.toContain(locale === "en" ? fixture.valueProposition : fixture.englishValueProposition);
+    expect(renderToStaticMarkup(page)).not.toMatch(/商品版本|Product version/);
+  });
+
+  it("omits a blank or redundant value without substituting another language", async () => {
+    const fixture = toolFixture("software");
+    for (const copy of ["  ", fixture.shortDescription]) {
+      mocks.findTool.mockResolvedValue({
+        ...fixture,
+        valueProposition: locale === "zh" ? copy : "其他语言",
+        englishValueProposition: locale === "en" ? copy : "Other language",
+      });
+      const page = await ToolDetailPageShell({ slug: fixture.slug, forceLocale: locale, expectedType: "software" });
+      const summary = elements(page).find(element => element.props.className === "tool-detail-summary");
+      const html = renderToStaticMarkup(summary);
+      expect(html).not.toMatch(/其他语言|Other language|价值|Value/);
+      expect(html.split(fixture.shortDescription)).toHaveLength(2);
+    }
+  });
+
   it("links the mobile purchase bar to the existing purchase panel", async () => {
     mocks.findTool.mockResolvedValue(toolFixture("software"));
     const page = await ToolDetailPageShell({ slug: "purchase-fixture", forceLocale: locale, expectedType: "software" });
@@ -134,13 +171,17 @@ describe.each(["zh", "en"] as const)("%s product purchase login return", (locale
   });
 
   it("shows membership access in the mobile bar without a standalone offer", async () => {
-    mocks.findTool.mockResolvedValue({ ...toolFixture("software"), isMemberOnly: true });
+    mocks.findTool.mockResolvedValue({ ...toolFixture("software"), isMemberOnly: true, securityReviewedAt: new Date("2026-11-11") });
     const page = await ToolDetailPageShell({ slug: "purchase-fixture", forceLocale: locale, expectedType: "software" });
     const bar = elements(page).find((element) => element.props.className === "tool-detail-mobile-purchase-bar");
 
     expect(bar).toBeDefined();
     expect(renderToStaticMarkup(bar)).toContain(locale === "en" ? "Members-only download" : "会员专享下载");
     expect(renderToStaticMarkup(bar)).not.toContain("¥29.00");
+    const refund = elements(page).find(element => element.props["data-refund-guarantee"]);
+    expect(renderToStaticMarkup(refund)).toContain(locale === "en" ? "membership order" : "会员订单");
+    expect(renderToStaticMarkup(refund)).toContain(`href="${locale === "en" ? "/en" : ""}/legal/membership-refund"`);
+    expect(renderToStaticMarkup(page)).toMatch(/product-safety-info-card[\s\S]*?<\/div><div class="product-refund-policy-card"/);
     expect(elements(bar).some((element) => element.props.href === "#tool-purchase")).toBe(true);
   });
 
@@ -185,6 +226,7 @@ describe.each(["zh", "en"] as const)("%s product purchase login return", (locale
     mocks.getCurrentUser.mockResolvedValue({ id: "user-1", role: "user" });
     mocks.findTool.mockResolvedValue({
       ...toolFixture("online"), slug: "chatgpt-plus-100",
+      valueProposition: "暂停展示的价值文案", englishValueProposition: "Paused value copy",
       tagLinks: [{ tag: { id: "promised-ban", name: "不封号" } }],
       priceSpecs: [{ id: "offer-1", name: "卡密自助", price: 195, sortOrder: 0, status: "active" }],
     });
@@ -195,6 +237,7 @@ describe.each(["zh", "en"] as const)("%s product purchase login return", (locale
     expect(html).not.toContain('class="tool-detail-mobile-purchase-bar"');
     expect(html).not.toContain('"price":"195.00"');
     expect(html).not.toContain("不封号");
+    expect(html).not.toMatch(/暂停展示的价值文案|Paused value copy/);
   });
 
   it.each(productTypes)("hides the download count on %s product details", async (type) => {
@@ -323,7 +366,7 @@ describe.each(["zh", "en"] as const)("%s product purchase login return", (locale
     expect(html).toContain("tool-detail-purchase-submit");
   });
 
-  it("omits the refund card for free products while keeping creator layout", async () => {
+  it("explains that a free product has no separate charge while keeping creator layout", async () => {
     mocks.findTool.mockResolvedValue({
       ...toolFixture("ai_skill"),
       isDownloadPaid: false,
@@ -333,11 +376,12 @@ describe.each(["zh", "en"] as const)("%s product purchase login return", (locale
       supportedAgents: ["Codex"],
     });
 
-    const page = await ToolDetailPageShell({ slug: "purchase-fixture", forceLocale: "zh", expectedType: "ai_skill" });
+    const page = await ToolDetailPageShell({ slug: "purchase-fixture", forceLocale: locale, expectedType: "ai_skill" });
     const html = renderToStaticMarkup(page);
 
     expect(html).toContain('class="tool-detail-product-layout has-creator"');
-    expect(html).toContain("适用 AI 智能体");
-    expect(html).not.toContain("退款保障");
+    expect(html).toContain("product-supported-agents-card");
+    expect(html).toContain(locale === "en" ? "Refund guarantee" : "退款保障");
+    expect(html).toContain(locale === "en" ? "no separate charge" : "不单独收费");
   });
 });

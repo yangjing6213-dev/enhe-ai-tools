@@ -391,6 +391,9 @@ export async function ToolDetailPageShell({
     : isAiWorkflow
       ? buildLocalizedToolOptionalText(tool.shortDescription, forceLocale, { allowUntranslated: true })
       : buildLocalizedToolSummary(toolLocalizationInput, forceLocale, { preferAuthored: true });
+  const localizedValue = accountServiceCheckoutPaused
+    ? null
+    : (forceLocale === "en" ? tool.englishValueProposition : tool.valueProposition)?.trim();
   const authoredContent = isAiWorkflow
     ? buildLocalizedToolOptionalText(tool.content, forceLocale, { allowUntranslated: true }) || localizedSummary
     : buildLocalizedToolLongContent(toolLocalizationInput, forceLocale, { preferAuthored: true });
@@ -506,21 +509,30 @@ export async function ToolDetailPageShell({
     : tool.downloadFile;
   const isPurchasableAccountService = isAccountService && servicePrice > 0;
   const paidSkillCourse = isSkillLearning && servicePrice > 0;
-  const hasRefundPolicy = paidDownloadProduct || isPurchasableAccountService || paidSkillCourse;
-  const refundPolicyCard = hasRefundPolicy ? (
+  const hasStandalonePrice = paidDownloadProduct || isPurchasableAccountService || paidSkillCourse;
+  const refundDescription = memberOnly
+    ? forceLocale === "en"
+      ? "For membership access, check the refund rules for your membership order. For earlier individual purchases, refer to the original order."
+      : "通过会员权益获取的商品，请查看会员订单的退款规则。此前单独购买的商品按原订单处理。"
+    : hasStandalonePrice || accountServiceCheckoutPaused
+      ? forceLocale === "en"
+        ? "Refund requests are handled under the published rules. Activated, downloaded, or used digital services are generally not eligible for no-reason refunds."
+        : "符合退款条件时可提交申请；已开通、下载或使用的数字服务通常不支持无理由退款。"
+      : forceLocale === "en"
+        ? "There is no separate charge for this item. If you paid for it previously, refer to your original order."
+        : "本商品当前不单独收费。如曾付费购买，请按原订单查看退款规则。";
+  const refundPolicyCard = (
     <div className="product-refund-policy-card" data-refund-guarantee>
       <RotateCcw size={19} aria-hidden="true" />
       <div>
         <strong>{forceLocale === "en" ? "Refund guarantee" : "退款保障"}</strong>
-        <p>{forceLocale === "en"
-          ? "Refund requests are handled under the published rules. Activated, downloaded, or used digital services are generally not eligible for no-reason refunds."
-          : "符合退款条件时可提交申请；已开通、下载或使用的数字服务通常不支持无理由退款。"}</p>
+        <p>{refundDescription}</p>
         <Link href={forceLocale === "en" ? "/en/legal/membership-refund" : "/legal/membership-refund"}>
           {forceLocale === "en" ? "Read the refund rules" : "查看完整退款规则"}
         </Link>
       </div>
     </div>
-  ) : null;
+  );
   const isFreeSkillCourse = isSkillLearning && servicePrice <= 0;
   const coverImage = accountServiceCheckoutPaused ? null :
     resolveToolImageSrc(tool.coverImage) || (isAiWorkflow ? `/api/ai-workflows/covers/${encodeURIComponent(tool.slug)}` : null);
@@ -558,8 +570,7 @@ export async function ToolDetailPageShell({
         .then(Boolean)
     : false;
   const memberDownloadBlocked = getMemberDownloadDecision(memberOnly, memberHasAccess, hasDownloadPurchase) === "membership-required";
-  const shouldShowPurchaseForm = !accountServiceCheckoutPaused && !memberOnly && !hasDownloadPurchase &&
-    (paidDownloadProduct || isPurchasableAccountService || paidSkillCourse);
+  const shouldShowPurchaseForm = !accountServiceCheckoutPaused && !memberOnly && !hasDownloadPurchase && hasStandalonePrice;
   const PurchaseFormTag = user ? "form" : "div";
   const purchaseReturnPath = resolveSafeReturnPath(
     `${buildCanonicalToolPath(tool, forceLocale)}#tool-purchase`,
@@ -568,7 +579,7 @@ export async function ToolDetailPageShell({
   const purchaseLoginHref = `${buildLocalePath("/login", forceLocale)}?returnTo=${encodeURIComponent(purchaseReturnPath)}`;
   const downloadLinkContent = isAiWorkflow || memberDownloadBlocked ? "" : getDownloadLinkContent(effectiveDownloadFile);
   const hasDownloadLink = Boolean(effectiveDownloadFile?.id);
-  const downloadRequiresPurchase = memberOnly || paidDownloadProduct || isPurchasableAccountService || paidSkillCourse;
+  const downloadRequiresPurchase = memberOnly || hasStandalonePrice;
   const publicLinks = isAiWorkflow ? [] : getPublicDownloadLinks(effectiveDownloadFile, downloadRequiresPurchase);
   const publicDownloadHrefs = new Map(publicLinks.map((href, index) => [href, `/api/tools/${encodeURIComponent(tool.id)}/public-download?index=${index}`]));
   const publicDownloadHref = publicLinks.length === 1 && downloadLinkContent.trim() === publicLinks[0] ? publicDownloadHrefs.get(publicLinks[0]) : null;
@@ -999,12 +1010,18 @@ export async function ToolDetailPageShell({
               <p className="enhe-authored-text whitespace-pre-wrap break-words mt-5 max-w-3xl text-base leading-8 text-[#8F9DB2] md:text-lg">
                 {localizedSummary}
               </p>
+              {localizedValue && localizedValue !== localizedSummary.trim() ? (
+                <p className="enhe-authored-text mt-2 max-w-3xl whitespace-pre-wrap break-words text-base leading-8 md:text-lg">
+                  <strong className="text-[var(--marketing-accent)]">{t.toolCard.valuePrefix}{forceLocale === "en" ? ": " : "："}</strong>
+                  <EmojiText text={localizedValue} />
+                </p>
+              ) : null}
             </div>
 
             <div className="tool-detail-main-content flex min-w-0 flex-col gap-7">
               <div className={`tool-detail-product-layout${creatorProfile ? " has-creator" : ""}`}>
                 <div className="tool-detail-product-main">
-                <div className={`tool-detail-facts-grid${hasRefundPolicy ? " has-refund" : ""}`}>
+                <div className="tool-detail-facts-grid has-refund">
                   {isAccountService ? (
                     <>
                       <Info
@@ -1048,10 +1065,6 @@ export async function ToolDetailPageShell({
                       ) : null}
                       {isDownloadProduct && !workflowLinkOnly ? (
                         <div id="tool-requirements" className="grid min-w-0 gap-3 scroll-mt-24">
-                          <Info
-                            label={forceLocale === "en" ? "Product version" : "商品版本"}
-                            value={tool.version?.trim() || (forceLocale === "en" ? "Not recorded" : "尚未登记")}
-                          />
                           <Info
                             label={forceLocale === "en" ? "Publisher's system requirements" : "发布者填写的运行要求"}
                             value={localizedSystemRequirement?.trim() || (forceLocale === "en" ? "Contact support to check compatibility" : "请联系客服确认适配条件")}

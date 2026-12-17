@@ -148,7 +148,7 @@ test.describe("product trust and creator contact", () => {
     const workNameFont = await page.locator(".creator-profile-work-list a").first().evaluate(element => getComputedStyle(element).fontSize);
     const workCountFont = await page.locator(".creator-profile-products").evaluate(element => getComputedStyle(element).fontSize);
     expect(workNameFont).toBe(workCountFont);
-    await expect(page.locator(".product-refund-policy-card")).toHaveCount(0);
+    await expect(page.locator(".product-safety-info-card + .product-refund-policy-card")).toBeVisible();
     await page.locator(".tool-detail-product-layout").screenshot({ path: testInfo.outputPath("creator-desktop.png") });
     await page.setViewportSize({ width: 390, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -166,7 +166,8 @@ test.describe("product trust and creator contact", () => {
       await page.setViewportSize({ width, height: 1000 });
       await page.goto(`${prefix}/software/${slug}`);
       await expect(stableCards).toHaveCount(2);
-      await expect(page.locator(".product-refund-policy-card")).toHaveCount(0);
+      await expect(page.locator(".product-safety-info-card + .product-refund-policy-card")).toContainText(prefix ? "no separate charge" : "不单独收费");
+      await expect(page.locator("#tool-requirements")).not.toContainText(prefix ? "Product version" : "商品版本");
       await expect(page.locator(".product-refund-policy-slot")).toHaveCount(0);
       await page.evaluate(() => document.fonts.ready);
       freeSizes.set(`${prefix}:${width}`, await cardSizes());
