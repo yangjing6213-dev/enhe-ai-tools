@@ -851,3 +851,106 @@
     opacity: 1;
   }
 }
+
+.home-mini-orbit {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  html:not(.dark) .enhe-redesign-production .home-mini-orbit {
+    display: block;
+    position: absolute;
+    pointer-events: none;
+    width: clamp(42px, 4.3vw, 62px);
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+  }
+
+  .redesign-home-product-stage .home-mini-orbit {
+    --tilt: -24deg;
+    top: clamp(40px, 4.15vw, 60px);
+    left: 91.67%;
+  }
+
+  .redesign-home-reviews-heading-row .home-mini-orbit {
+    --tilt: 25deg;
+    top: calc(100% + clamp(46px, 5.35vw, 77px));
+    left: calc(50% - min(506px, 42.5vw, 25vw + 150px));
+  }
+
+  .home-mini-orbit::before {
+    content: "";
+    position: absolute;
+    inset: 95% 8% -15%;
+    background: radial-gradient(ellipse closest-side, rgb(28 69 170 / 13%), transparent);
+  }
+
+  /* The sprite stacks the ring, blue sphere and yellow sphere. Draw the near rim over the sphere. */
+  .home-mini-orbit span,
+  .home-mini-orbit span::before,
+  .home-mini-orbit span::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url("/redesign/home/ai-orbit/mini-orbit.webp") center top / 100% 300% no-repeat;
+  }
+
+  .home-mini-orbit span {
+    transform: rotate(var(--tilt));
+  }
+
+  .home-mini-orbit span::before {
+    background-position: center;
+  }
+
+  .redesign-home-reviews .home-mini-orbit span::before {
+    background-position: center bottom;
+  }
+
+  .home-mini-orbit span::after {
+    clip-path: inset(50% 0 0);
+  }
+
+  html:not(.dark) .enhe-redesign-production .redesign-home-product-content,
+  html:not(.dark) .enhe-redesign-production .redesign-home-review-card {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  /* Neighbouring reviews overlap behind the active card during a slide. */
+  html:not(.dark) .enhe-redesign-production .redesign-home-review-card[data-active="false"] {
+    visibility: hidden;
+  }
+}
+
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .home-mini-orbit span {
+    animation: home-orbit-float 4.83s ease-in-out -2.42s infinite alternate,
+      home-orbit-tilt 5.42s ease-in-out -2.71s infinite alternate;
+  }
+
+  .redesign-home-reviews .home-mini-orbit span {
+    animation-duration: 4.49s, 5.42s;
+    animation-delay: -4.49s, -3.41s;
+  }
+
+  .redesign-home-reviews .home-mini-orbit span::before {
+    animation: home-orbit-breathe 2.8s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes home-orbit-float {
+  from { translate: 0 -4px; }
+  to { translate: 0 4px; }
+}
+
+@keyframes home-orbit-tilt {
+  from { transform: rotate(calc(var(--tilt) - 9deg)); }
+  to { transform: rotate(calc(var(--tilt) + 9deg)); }
+}
+
+@keyframes home-orbit-breathe {
+  from { transform: scale(0.958); }
+  to { transform: scale(1.042); }
+}

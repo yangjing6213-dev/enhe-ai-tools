@@ -327,6 +327,7 @@ export function EnheRedesignExperienceReviews({
     >
       <div className="redesign-home-reviews-inner">
         <div className="redesign-home-reviews-heading-row">
+          <span className="home-mini-orbit" aria-hidden="true"><span /></span>
           <h2 id="redesign-home-reviews-heading" className="redesign-bold-copy">{copy.heading}</h2>
           <button
             type="button"

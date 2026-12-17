@@ -430,6 +430,7 @@ export function EnheRedesignProductShowcase({
               : "Product showcase, use left and right arrow keys to switch"
           }
         >
+          <span className="home-mini-orbit" aria-hidden="true"><span /></span>
           <div
             id={panelId}
             className={`redesign-home-product-content ${styles.viewport}`}
