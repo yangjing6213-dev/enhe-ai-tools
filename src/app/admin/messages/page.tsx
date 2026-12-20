@@ -1,6 +1,8 @@
 ﻿import Link from "next/link";
 import { AdminSection } from "@/app/admin/admin-ui";
 import { prisma } from "@/lib/db";
+import { requireAdmin } from "@/lib/auth";
+import { getNotificationDisplay } from "@/lib/notification-display";
 import {
   countAdminMessagesByType,
   getAdminMessageTypeLabels,
@@ -11,11 +13,18 @@ import { getCurrentLocale } from "@/lib/i18n";
 
 export default async function AdminMessagesPage() {
   const locale = await getCurrentLocale();
+  const admin = await requireAdmin(locale);
   const labels = getAdminMessageTypeLabels(locale);
   const copy = messageCopy[locale];
   const dateLocale = locale === "en" ? "en-US" : "zh-CN";
 
-  const [pendingProofs, pendingRefunds, uploadErrors] = await Promise.all([
+  const [transactions, pendingProofs, pendingRefunds, uploadErrors] = await Promise.all([
+    prisma.notification.findMany({
+      where: { userId: admin.id, type: { startsWith: "admin_transaction_" } },
+      select: { id: true, type: true, title: true, content: true, linkUrl: true, readAt: true, createdAt: true },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: 5,
+    }),
     prisma.paymentProof.findMany({
       where: { reviewStatus: "pending" },
       include: { order: true, user: true },
@@ -79,6 +88,30 @@ export default async function AdminMessagesPage() {
         ))}
       </div>
 
+      <section className="surface-panel mt-6 p-5" aria-labelledby="transaction-notices">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold" id="transaction-notices">{copy.transactions}</h2>
+          <Link href={locale === "en" ? "/en/user#notifications" : "/user#notifications"} className="text-sm font-semibold text-[var(--marketing-accent)]">
+            {copy.inbox}
+          </Link>
+        </div>
+        {transactions.length ? transactions.map(notice => {
+          const display = getNotificationDisplay(notice, locale);
+          return (
+            <Link key={notice.id} href={notice.linkUrl ?? "/admin/orders"} prefetch={false}
+              className="mt-3 block border-t border-[var(--enhe-border)] pt-3 text-sm [overflow-wrap:anywhere]">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <strong>{!notice.readAt && <span className="mr-2 text-[var(--marketing-accent)]">{copy.unread}</span>}{display.title}</strong>
+                <time className="text-xs text-[var(--marketing-muted)]" dateTime={notice.createdAt.toISOString()}>
+                  {notice.createdAt.toLocaleString(dateLocale, { timeZone: "Asia/Shanghai" })}
+                </time>
+              </div>
+              <p className="mt-1 leading-6">{display.content}</p>
+            </Link>
+          );
+        }) : <p className="mt-3 text-sm text-[var(--marketing-muted)]">{copy.noTransactions}</p>}
+      </section>
+
       <div className="mt-8 space-y-3">
         {sortedMessages.length ? sortedMessages.map((message) => (
           <Link key={message.id} href={message.href} className="glass block rounded-2xl p-5 transition hover:border-[#48F5D3]/40 hover:bg-[#48F5D3]/8">
@@ -109,7 +142,11 @@ export default async function AdminMessagesPage() {
 const messageCopy = {
   zh: {
     title: "管理员消息中心",
-    intro: "集中查看待审核付款、退款申请和上传异常，减少运营漏处理。",
+    intro: "查看交易通知、待审核付款、退款申请和上传异常。",
+    transactions: "最近交易通知",
+    inbox: "查看站内信",
+    unread: "未读",
+    noTransactions: "暂无交易通知。",
     paymentReviewTitle: "付款待审核：{orderNo}",
     refundTitle: "退款申请：{orderNo}",
     uploadFailedTitle: "文件上传异常",
@@ -119,7 +156,11 @@ const messageCopy = {
   },
   en: {
     title: "Admin message center",
-    intro: "Review pending payments, refund requests, and upload issues in one place.",
+    intro: "Review transaction notifications, pending payments, refund requests, and upload issues.",
+    transactions: "Recent transaction notifications",
+    inbox: "Open inbox",
+    unread: "Unread",
+    noTransactions: "No transaction notifications yet.",
     paymentReviewTitle: "Payment pending review: {orderNo}",
     refundTitle: "Refund request: {orderNo}",
     uploadFailedTitle: "File upload issue",

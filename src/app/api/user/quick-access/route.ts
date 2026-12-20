@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getNotificationDisplay } from "@/lib/notification-display";
+import { getNotificationInboxWhere } from "@/lib/notification-history";
 import type { Locale } from "@/lib/i18n";
 
 export const runtime = "nodejs";
@@ -20,6 +21,7 @@ export async function GET(request: Request) {
   }
 
   const locale: Locale = new URL(request.url).searchParams.get("locale") === "en" ? "en" : "zh";
+  const inbox = getNotificationInboxWhere(user);
   const [orders, notifications, unreadCount] = await Promise.all([
     prisma.order.findMany({
       where: { userId: user.id },
@@ -37,7 +39,7 @@ export async function GET(request: Request) {
       take: 5,
     }),
     prisma.notification.findMany({
-      where: { userId: user.id },
+      where: inbox,
       select: {
         id: true,
         type: true,
@@ -51,7 +53,7 @@ export async function GET(request: Request) {
       take: 5,
     }),
     prisma.notification.count({
-      where: { userId: user.id, readAt: null },
+      where: { ...inbox, readAt: null },
     }),
   ]);
 

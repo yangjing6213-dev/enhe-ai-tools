@@ -1,5 +1,6 @@
 import { Prisma, type Order, type PaymentMethod, type PaymentTransaction, type Tool } from "@prisma/client";
 import { createAdminAuditCreateData } from "@/lib/admin-audit";
+import { notifyAdminTransaction } from "@/lib/admin-transaction-notifications";
 import { trackAnalyticsEvent } from "@/lib/analytics";
 import { prisma } from "@/lib/db";
 import { isOrderPaymentExpired, unpaidOrderTimeoutMs } from "@/lib/order-payment-deadline";
@@ -315,6 +316,7 @@ async function persistZpayPaymentCreationState(
         }
         throw createZpayPaymentStatePersistError();
       }
+      await notifyAdminTransaction(tx, claim.orderId, creationState === "failed" ? "payment_failed" : "payment_uncertain");
       return { kind: "persisted" as const };
     });
   } catch (error) {
@@ -540,6 +542,7 @@ export async function ensureZpayPaymentForOrder(
         }
         throw createZpayPaymentStatePersistError();
       }
+      await notifyAdminTransaction(tx, order.id, "payment_uncertain");
       return { kind: "reconciliation_required" as const };
     }
 
@@ -857,6 +860,7 @@ export async function activateOrderFromZpayNotify(
 
     if (current.orderStatus === "cancelled") {
       if (current.paymentTransaction?.status !== "paid") {
+        await notifyAdminTransaction(tx, current.id, "late_after_cancel");
         await tx.adminAuditLog.create({ data: createAdminAuditCreateData({
           action: "order.payment.zpay_late_after_cancel",
           targetType: "order", targetId: current.id,
@@ -867,6 +871,7 @@ export async function activateOrderFromZpayNotify(
       return { validationFailure: null, purchaseEvents: [] };
     }
     if (isNewLatePaymentAfterLocalRefund) {
+      await notifyAdminTransaction(tx, current.id, "late_after_refund", { refundId: lateRefundRecordId });
       await tx.adminAuditLog.create({
         data: createAdminAuditCreateData({
           action: "order.payment.zpay_late_after_refund",
@@ -948,6 +953,9 @@ export async function activateOrderFromZpayNotify(
       });
     }
 
+    if (!wasActivated || !wasPaid) {
+      await notifyAdminTransaction(tx, current.id, wasActivated ? "payment_after_activation" : "paid");
+    }
     if (!wasPaid) {
       await tx.adminAuditLog.create({
         data: createAdminAuditCreateData({

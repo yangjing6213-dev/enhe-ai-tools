@@ -5,6 +5,7 @@ import {
   type RefundStatus,
 } from "@prisma/client";
 import { createAdminAuditCreateData } from "@/lib/admin-audit";
+import { notifyAdminTransaction } from "@/lib/admin-transaction-notifications";
 import { prisma } from "@/lib/db";
 import {
   assertRefundEntitlementRevocationIsSafe,
@@ -326,6 +327,7 @@ async function claimRefundDispatch(
       },
     });
 
+    await notifyAdminTransaction(tx, refund.order.id, "refund_processing", { refundId: refund.id });
     return {
       paymentId: payment.id,
       refundId: refund.id,
@@ -409,6 +411,14 @@ async function persistProviderResult(
         },
       }),
     });
+    if (nextState !== "provider_succeeded") {
+      await notifyAdminTransaction(
+        tx,
+        claim.orderId,
+        nextState === "ambiguous" ? "refund_ambiguous" : "refund_rejected",
+        { refundId: claim.refundId },
+      );
+    }
     return { ...outcomeForStoredState(nextState), changed: true };
   });
 }
@@ -459,6 +469,9 @@ async function recordFinalizeRetry(
         },
       }),
     });
+    if (payment.refundState !== "finalize_retry") {
+      await notifyAdminTransaction(tx, refund.order.id, "refund_finalize_retry", { refundId: refund.id });
+    }
     return { outcome: "finalize_retry" } as const;
   });
 }
@@ -570,6 +583,7 @@ async function finalizeRefund(
           },
         }),
       });
+      await notifyAdminTransaction(tx, refund.order.id, "refund_completed", { refundId: refund.id });
       return { outcome: "finalized", changed: true };
     });
   } catch (error) {
@@ -724,6 +738,9 @@ export async function resolveAmbiguousZpayRefund(
         },
       }),
       });
+      if (input.resolution === "provider_rejected") {
+        await notifyAdminTransaction(tx, refund.order.id, "refund_rejected", { refundId: refund.id });
+      }
       return {
         ...outcomeForStoredState(input.resolution),
         changed: input.resolution === "provider_rejected",
@@ -802,6 +819,7 @@ export async function markStaleZpayRefundDispatchesAmbiguous(
           },
         }),
       });
+      await notifyAdminTransaction(tx, payment.orderId, "refund_ambiguous", { refundId: payment.refundRecordId });
     }
 
     return { markedAmbiguous };

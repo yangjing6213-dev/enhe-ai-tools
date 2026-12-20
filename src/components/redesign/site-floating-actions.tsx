@@ -2,6 +2,7 @@
 
 import { Bell, Menu, MessageCircle, ShoppingCart, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { watchUnreadStatus } from "@/lib/watch-unread-status";
 
 import type { Locale } from "@/lib/dictionaries";
 import { getDictionary } from "@/lib/dictionaries";
@@ -120,24 +121,10 @@ export function SiteFloatingActions({
 
   useEffect(() => {
     if (!isAuthenticated) return;
-
-    let active = true;
-    void fetch("/api/user/notifications/unread-status", { cache: "no-store" })
-      .then(async (response) => {
-        if (!response.ok) return false;
-        const payload = (await response.json()) as { hasUnread?: unknown };
-        return payload.hasUnread === true;
-      })
-      .then((unread) => {
-        if (active) setHasUnread(unread);
-      })
-      .catch(() => {
-        if (active) setHasUnread(false);
-      });
-
-    return () => {
-      active = false;
-    };
+    return watchUnreadStatus(setHasUnread, () => {
+      setData(null);
+      setOpenPanel(null);
+    });
   }, [isAuthenticated]);
 
   useEffect(() => {

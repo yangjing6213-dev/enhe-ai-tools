@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getCurrentLocale, type Locale } from "@/lib/i18n";
 import { getNotificationDisplay } from "@/lib/notification-display";
-import { getNotificationHistoryWhere } from "@/lib/notification-history";
+import { getNotificationHistoryWhere, getNotificationInboxWhere } from "@/lib/notification-history";
 import { buildLocalePath } from "@/lib/seo";
 
 const PAGE_SIZE = 20;
@@ -20,19 +20,19 @@ export async function NotificationHistoryPageShell({
   const locale = forceLocale ?? (await getCurrentLocale());
   const user = await requireUser(locale);
   const newest = await prisma.notification.findMany({
-    where: { userId: user.id },
-    orderBy: { createdAt: "desc" },
+    where: getNotificationInboxWhere(user),
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: 3,
     select: { id: true },
   });
-  const where = getNotificationHistoryWhere(user.id, newest.map(({ id }) => id));
+  const where = getNotificationHistoryWhere(user, newest.map(({ id }) => id));
   const total = await prisma.notification.count({ where });
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const requestedPage = Number.parseInt(params.page ?? "1", 10);
   const page = Number.isInteger(requestedPage) && requestedPage > 0 ? Math.min(requestedPage, pageCount) : 1;
   const notifications = await prisma.notification.findMany({
     where,
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: PAGE_SIZE,
     skip: (page - 1) * PAGE_SIZE,
   });

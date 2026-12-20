@@ -4,6 +4,7 @@ const db = vi.hoisted(() => ({
   trackEvent: vi.fn(),
   tx: {
     $queryRaw: vi.fn(),
+    $executeRaw: vi.fn().mockResolvedValue(1),
     order: {
       findUnique: vi.fn(),
       findFirst: vi.fn(),
@@ -78,6 +79,17 @@ describe("membership service", () => {
     db.tx.seoAuditSubscription.update.mockImplementation(({ data }) => ({ id: "subscription-1", ...data }));
     db.tx.seoAuditRun.count.mockResolvedValue(0);
     db.tx.vipAdjustmentLog.findFirst.mockResolvedValue(null);
+  });
+
+  it("does not approve or notify against a replaced proof", async () => {
+    const { activateVipForOrder } = await import("@/lib/membership");
+    db.tx.order.findUnique.mockResolvedValue({
+      id: "order-1", userId: "user-1", orderType: "vip", orderStatus: "pending_review",
+      paymentProof: { updatedAt: new Date(2000), reviewStatus: "pending" },
+    });
+    await expect(activateVipForOrder("order-1", "admin-1", "ok", new Date(1000))).rejects.toThrow("付款凭证或订单状态已变化");
+    expect(db.tx.$executeRaw).not.toHaveBeenCalled();
+    expect(db.tx.order.update).not.toHaveBeenCalled();
   });
 
   it("creates membership when a VIP order is approved", async () => {

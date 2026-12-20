@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { createAdminAuditCreateData } from "@/lib/admin-audit";
+import { notifyAdminTransaction } from "@/lib/admin-transaction-notifications";
 import { isOrderPaymentExpired, unpaidOrderTimeoutMs } from "@/lib/order-payment-deadline";
 import { loadZpayConfig, type ZpayConfig } from "@/lib/zpay-config";
 import { getMembershipPlan, membershipPlans } from "@/lib/membership-plans";
@@ -75,6 +76,7 @@ export async function expireUnpaidOrder(orderId: string, dependencies: Dependenc
       data: { orderStatus: "cancelled" },
     });
     if (updated.count !== 1) return "unchanged";
+    await notifyAdminTransaction(tx, orderId, "expired");
     await tx.adminAuditLog.create({ data: createAdminAuditCreateData({
       action: "order.payment.expired", targetType: "order", targetId: orderId,
       summary: "Unpaid online order cancelled after its ten-minute deadline.",

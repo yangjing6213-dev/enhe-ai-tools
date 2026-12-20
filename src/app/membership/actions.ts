@@ -8,6 +8,7 @@ import { assertValidCsrfToken } from "@/lib/csrf";
 import { lockVipEntitlementUser } from "@/lib/membership";
 import { getMembershipPlan } from "@/lib/membership-plans";
 import { createOrderNo } from "@/lib/order";
+import { notifyAdminTransaction } from "@/lib/admin-transaction-notifications";
 import { trackAnalyticsEvent } from "@/lib/analytics";
 import { isOrderPaymentExpired } from "@/lib/order-payment-deadline";
 import { expireUnpaidOrder } from "@/lib/order-expiry";
@@ -48,6 +49,7 @@ export async function createMembershipOrderAction(formData: FormData) {
       if (current) {
         if (!current.paymentTransaction && current.paymentMethod !== method.data) {
           await tx.order.update({ where: { id: current.id }, data: { paymentMethod: method.data } });
+          await notifyAdminTransaction(tx, current.id, "method_changed", { occurrence: crypto.randomUUID() });
         }
         return { orderId: current.id, channelKept: Boolean(current.paymentTransaction && current.paymentMethod !== method.data) } as const;
       }
@@ -59,6 +61,7 @@ export async function createMembershipOrderAction(formData: FormData) {
       },
       select: { id: true },
     });
+    await notifyAdminTransaction(tx, order.id, "created");
     return { orderId: order.id, created: true } as const;
   });
   if ("status" in result) redirect(`${path}?status=${result.status}`);

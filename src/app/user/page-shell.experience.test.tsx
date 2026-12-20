@@ -95,7 +95,9 @@ describe("account center product access and navigation", () => {
       expect(html).toContain(`href="#${id}"`);
       expect(html).toContain(`id="${id}"`);
     }
-    expect(mocks.unread).toHaveBeenCalledWith({ where: { userId: "user-1", readAt: null } });
+    expect(mocks.unread).toHaveBeenCalledWith({ where: {
+      userId: "user-1", readAt: null, NOT: { type: { startsWith: "admin_transaction_" } },
+    } });
   });
 
   it("does not tell automatically paid customers to submit a missing payment proof", async () => {

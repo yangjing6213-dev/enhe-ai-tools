@@ -132,6 +132,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               <AdminNav
                 groups={adminNav.map(({ label, items }) => ({ label: label[locale], items }))}
                 labels={t.nav}
+                unreadLabel={locale === "en" ? "Unread transactions" : "有未读交易"}
                 ariaLabel={locale === "en" ? "Admin navigation" : "后台导航"}
               />
             </aside>

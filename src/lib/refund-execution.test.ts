@@ -1,21 +1,26 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Prisma, type PrismaClient } from "@prisma/client";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   canTransitionPaymentRefundState,
   executeZpayRefund,
   getRefundReviewStatusForPaymentState,
+  markStaleZpayRefundDispatchesAmbiguous,
+  resolveAmbiguousZpayRefund,
   retryZpayRefundFinalization,
   sanitizeRefundErrorDetail,
 } from "@/lib/refund-execution";
+
+const notify = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/admin-transaction-notifications", () => ({ notifyAdminTransaction: notify }));
 
 const refundExecutionSource = readFileSync(
   join(process.cwd(), "src/lib/refund-execution.ts"),
   "utf8",
 );
 
-function createVipRefundDatabase(refundState: null | "provider_succeeded") {
+function createVipRefundDatabase(refundState: null | "provider_succeeded" | "ambiguous" | "finalized" | "finalize_retry") {
   const amount = new Prisma.Decimal("19.90");
   const activatedAt = new Date("2026-07-25T00:00:00.000Z");
   const refund = {
@@ -73,6 +78,7 @@ function createVipRefundDatabase(refundState: null | "provider_succeeded") {
       update: vi.fn()
     },
     paymentTransaction: {
+      findMany: vi.fn(),
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       update: vi.fn(),
       findUniqueOrThrow: vi.fn()
@@ -100,6 +106,59 @@ function createVipRefundDatabase(refundState: null | "provider_succeeded") {
 }
 
 describe("payment refund state transitions", () => {
+  beforeEach(() => { notify.mockClear(); });
+
+  it.each([
+    [{ kind: "rejected", providerCode: "0", payload: { code: "0" } }, "refund_rejected"],
+    [{ kind: "ambiguous", errorCode: "timeout" }, "refund_ambiguous"],
+  ] as const)("reports dispatch and %s only for the refund that was claimed", async (result, event) => {
+    const { db, tx } = createVipRefundDatabase(null);
+    tx.order.findFirst.mockResolvedValue(null);
+    await executeZpayRefund({ refundId: "refund-1", adminId: "admin-1" }, {
+      db, consumeConfirmation: vi.fn(), providerRefund: vi.fn().mockResolvedValue(result),
+    });
+    expect(notify.mock.calls).toEqual([
+      [tx, "order-1", "refund_processing", { refundId: "refund-1" }],
+      [tx, "order-1", event, { refundId: "refund-1" }],
+    ]);
+  });
+
+  it("alerts only for stale dispatches successfully moved to reconciliation", async () => {
+    const { db, tx } = createVipRefundDatabase(null);
+    tx.paymentTransaction.findMany.mockResolvedValue([
+      { id: "p0", orderId: "order-0", refundRecordId: "refund-0" },
+      { id: "p1", orderId: "order-1", refundRecordId: "refund-1" },
+    ]);
+    tx.paymentTransaction.updateMany.mockResolvedValueOnce({ count: 0 });
+    await markStaleZpayRefundDispatchesAmbiguous({ adminId: "admin-1", startedBefore: new Date() }, { db });
+    expect(notify.mock.calls).toEqual([[tx, "order-1", "refund_ambiguous", { refundId: "refund-1" }]]);
+  });
+
+  it("reports manually reconciled rejection without exposing evidence", async () => {
+    const { db, tx } = createVipRefundDatabase("ambiguous");
+    await resolveAmbiguousZpayRefund({
+      refundId: "refund-1", adminId: "admin-1", resolution: "provider_rejected", note: "internal",
+    }, { db });
+    expect(notify.mock.calls).toEqual([[tx, "order-1", "refund_rejected", { refundId: "refund-1" }]]);
+  });
+
+  it("reports the first local failure and completion, not repeated retries or callbacks", async () => {
+    const { db, tx, refund } = createVipRefundDatabase("provider_succeeded");
+    tx.order.findFirst.mockResolvedValue(null);
+    const retry = () => retryZpayRefundFinalization({ refundId: "refund-1", adminId: "admin-1" }, { db });
+    tx.membership.findFirst.mockRejectedValueOnce(new Error("local")).mockRejectedValueOnce(new Error("local"));
+    await retry();
+    refund.order.paymentTransaction.refundState = "finalize_retry";
+    await retry();
+    await retry();
+    refund.order.paymentTransaction.refundState = "finalized";
+    await retry();
+    expect(notify.mock.calls).toEqual([
+      [tx, "order-1", "refund_finalize_retry", { refundId: "refund-1" }],
+      [tx, "order-1", "refund_completed", { refundId: "refund-1" }],
+    ]);
+  });
+
   it("locks the order before the payment row during local finalization", () => {
     const finalizeSource = refundExecutionSource.slice(
       refundExecutionSource.indexOf("async function finalizeRefund"),
@@ -251,5 +310,6 @@ describe("payment refund state transitions", () => {
     });
     expect(tx.paymentTransaction.update).not.toHaveBeenCalled();
     expect(tx.adminAuditLog.create).not.toHaveBeenCalled();
+    expect(notify).not.toHaveBeenCalled();
   });
 });

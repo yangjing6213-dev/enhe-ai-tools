@@ -1,5 +1,6 @@
 import { Prisma, type OrderType, type PaymentRefundState } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { notifyAdminTransaction } from "@/lib/admin-transaction-notifications";
 import { trackAnalyticsEvent } from "@/lib/analytics";
 import { applyVipCancellation, applyVipGrant, type MembershipSnapshot } from "@/lib/membership-rules";
 import { buildMembershipPeriod, getMembershipPlan, selectActiveMembership } from "@/lib/membership-plans";
@@ -582,7 +583,7 @@ export async function manuallyAdjustVip(input: {
   });
 }
 
-export async function activateVipForOrder(orderId: string, reviewerId?: string, reviewNote?: string) {
+export async function activateVipForOrder(orderId: string, reviewerId?: string, reviewNote?: string, proofUpdatedAt?: Date) {
   let completionEvent: Parameters<typeof trackAnalyticsEvent>[0] | null = null;
   const activatedOrder = await prisma.$transaction(async (tx) => {
     const orderReference = await tx.order.findUnique({
@@ -637,6 +638,10 @@ export async function activateVipForOrder(orderId: string, reviewerId?: string, 
     ) {
       throw new Error("Order binding changed during activation.");
     }
+    if (proofUpdatedAt && (
+      order.paymentProof?.updatedAt.getTime() !== proofUpdatedAt.getTime() ||
+      !["pending_review", "rejected"].includes(order.orderStatus)
+    )) throw new Error("付款凭证或订单状态已变化，请刷新后重新核对。");
     if (order.orderStatus === "refunded" || order.orderStatus === "cancelled") return order;
 
     if (order.orderType === "vip") {
@@ -713,6 +718,7 @@ export async function activateVipForOrder(orderId: string, reviewerId?: string, 
       return order;
     }
 
+    await notifyAdminTransaction(tx, order.id, "proof_approved");
     if (!order.isTestData) completionEvent = {
       eventName: "purchase_completed",
       path: `/orders/${order.id}`,

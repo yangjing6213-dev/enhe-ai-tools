@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { notifyAdminTransaction } from "@/lib/admin-transaction-notifications";
 import { resolveSeoAuditRunAccess } from "@/lib/seo-audit/public-access";
 
 type PurchasableSourceRunRecord = {
@@ -95,6 +96,7 @@ type PendingOrderWhere = {
 };
 
 type PendingOrderTransaction = {
+  $executeRaw: Prisma.TransactionClient["$executeRaw"];
   $queryRaw<T = unknown>(query: Prisma.Sql): Promise<T>;
   order: {
     findFirst(args: {
@@ -395,6 +397,7 @@ export async function createOrReusePendingSeoAuditOrder(
       data,
       select: { id: true },
     });
+    await notifyAdminTransaction(transaction, created.id, "created");
     return { id: created.id, reused: false };
   });
 }

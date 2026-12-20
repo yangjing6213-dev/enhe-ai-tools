@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { getNotificationDisplay } from "@/lib/notification-display";
 
+it("shows the transaction status, product and payment channel in the admin inbox", () => {
+  const message = { type: "admin_transaction_paid", title: "付款成功，权益已开通", content: "#ORDER · Demo · ¥9.90 · WeChat Pay" };
+  expect(getNotificationDisplay(message, "en")).toEqual({ title: "Payment received and access granted", content: message.content });
+  expect(getNotificationDisplay(message, "zh").content).toBe("#ORDER · Demo · ¥9.90 · 微信支付");
+});
+
 describe("getNotificationDisplay", () => {
   it("keeps stored notification copy in Chinese mode", () => {
     const display = getNotificationDisplay(

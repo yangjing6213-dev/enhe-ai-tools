@@ -1,5 +1,6 @@
 "use server";
 
+import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -7,6 +8,8 @@ import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { parseAccountCredentials } from "@/lib/account-identity";
 import { writeAdminAuditLog } from "@/lib/admin-audit";
+import { notifyAdminTransaction } from "@/lib/admin-transaction-notifications";
+import { getNotificationInboxWhere } from "@/lib/notification-history";
 import { trackAnalyticsEvent } from "@/lib/analytics";
 import { prisma } from "@/lib/db";
 import { createOrderNo } from "@/lib/order";
@@ -291,19 +294,23 @@ export async function createSoftwareDownloadOrderAction(formData: FormData) {
   if (existingPurchase) redirect(redirectTarget);
   if (isAccountServiceCheckoutPaused(tool)) redirect(`${buildCanonicalToolPath(tool, locale)}#tool-purchase`);
 
-  const order = await prisma.order.create({
-    data: {
-      orderNo: createOrderNo(),
-      userId: user.id,
-      toolId: tool.id,
-      toolFileId: tool.downloadFileId,
-      toolPriceSpecId: selectedPriceSpec?.id ?? null,
-      toolPriceSpecName: selectedPriceSpec?.name ?? null,
-      orderType: "software_download",
-      amount: orderAmount,
-      paymentMethod,
-      orderStatus: "pending_payment"
-    }
+  const order = await prisma.$transaction(async (tx) => {
+    const created = await tx.order.create({
+      data: {
+        orderNo: createOrderNo(),
+        userId: user.id,
+        toolId: tool.id,
+        toolFileId: tool.downloadFileId,
+        toolPriceSpecId: selectedPriceSpec?.id ?? null,
+        toolPriceSpecName: selectedPriceSpec?.name ?? null,
+        orderType: "software_download",
+        amount: orderAmount,
+        paymentMethod,
+        orderStatus: "pending_payment"
+      }
+    });
+    await notifyAdminTransaction(tx, created.id, "created");
+    return created;
   });
   await trackAnalyticsEvent({
     eventName: "create_order",
@@ -334,21 +341,24 @@ export async function cancelOrderAction(formData: FormData) {
     throw new Error("当前订单状态不允许取消。");
   }
 
-  const cancelled = await prisma.order.updateMany({
-    where: {
-      id: order.id,
-      userId: user.id,
-      orderStatus: { in: ["pending_payment", "pending_review", "rejected"] },
-      paidAt: null,
-      activatedAt: null,
-      OR: [
-        { paymentTransaction: { is: null } },
-        { paymentTransaction: { is: { status: { in: ["pending", "failed"] } } } },
-      ],
-    },
-    data: { orderStatus: "cancelled" }
+  await prisma.$transaction(async (tx) => {
+    const cancelled = await tx.order.updateMany({
+      where: {
+        id: order.id,
+        userId: user.id,
+        orderStatus: { in: ["pending_payment", "pending_review", "rejected"] },
+        paidAt: null,
+        activatedAt: null,
+        OR: [
+          { paymentTransaction: { is: null } },
+          { paymentTransaction: { is: { status: { in: ["pending", "failed"] } } } },
+        ],
+      },
+      data: { orderStatus: "cancelled" }
+    });
+    if (cancelled.count !== 1) throw new Error("订单状态已经更新，请刷新后查看，不能重复取消。");
+    await notifyAdminTransaction(tx, order.id, "cancelled");
   });
-  if (cancelled.count !== 1) throw new Error("订单状态已经更新，请刷新后查看，不能重复取消。");
 
   revalidatePath(buildLocalePath("/user", locale));
   redirect(`${buildLocalePath("/user", locale)}?order=cancelled`);
@@ -427,7 +437,7 @@ export async function createRefundRequestAction(formData: FormData) {
       currentOrder.amount.toString(),
       Number(currentOrder.amount),
     );
-    await tx.orderRefundRecord.create({
+    const refund = await tx.orderRefundRecord.create({
       data: {
         orderId: currentOrder.id,
         requesterId: user.id,
@@ -438,6 +448,7 @@ export async function createRefundRequestAction(formData: FormData) {
         refundReceiverQr
       }
     });
+    await notifyAdminTransaction(tx, currentOrder.id, "refund_requested", { refundId: refund.id });
     return { id: currentOrder.id, orderNo: currentOrder.orderNo };
   });
   await trackAnalyticsEvent({
@@ -470,6 +481,9 @@ export async function submitOrderReceiptAction(formData: FormData) {
   });
   if (!order) throw new Error("订单不存在。");
 
+  const occurrence = createHash("sha256")
+    .update(JSON.stringify([formData.get("submissionId"), receipt])).digest("hex");
+  await notifyAdminTransaction(prisma, order.id, "receipt_submitted", { occurrence });
   await sendUserFlowAdminEmail(() => sendOrderReceiptAdminEmail(order.id, {
     receipt,
     actorLabel: user.email ?? user.nickname ?? user.id
@@ -492,7 +506,7 @@ export async function markNotificationReadAction(formData: FormData) {
   const user = await requireUser();
   const id = z.string().min(1).parse(formData.get("id"));
   await prisma.notification.updateMany({
-    where: { id, userId: user.id, readAt: null },
+    where: { ...getNotificationInboxWhere(user), id, readAt: null },
     data: { readAt: new Date() }
   });
   revalidatePath(buildLocalePath("/user", locale));
@@ -502,7 +516,7 @@ export async function markAllNotificationsReadAction(_formData?: FormData) {
   const locale = await getCurrentLocale();
   const user = await requireUser();
   await prisma.notification.updateMany({
-    where: { userId: user.id, readAt: null },
+    where: { ...getNotificationInboxWhere(user), readAt: null },
     data: { readAt: new Date() }
   });
   revalidatePath(buildLocalePath("/user", locale));
@@ -656,16 +670,24 @@ export async function reviewPaymentProofAction(formData: FormData) {
   const decision = z.enum(["approved", "rejected"]).parse(formData.get("decision"));
   const reviewNote = z.string().optional().parse(formData.get("reviewNote") ?? undefined);
   const order = await prisma.order.findUnique({ where: { id: orderId }, select: { id: true, userId: true, orderNo: true } });
-  const proof = await prisma.paymentProof.findUnique({ where: { orderId }, select: { id: true } });
+  const proof = await prisma.paymentProof.findUnique({ where: { orderId }, select: { id: true, updatedAt: true, reviewStatus: true } });
   if (!proof) throw new Error("付款记录不存在。");
   if (!order) throw new Error("订单不存在。");
+  if (formData.get("proofUpdatedAt") !== proof.updatedAt.toISOString() || proof.reviewStatus === "approved") {
+    throw new Error("付款凭证或订单状态已变化，请刷新后重新核对。");
+  }
 
   if (decision === "approved") {
-    await activateVipForOrder(orderId, admin.id, reviewNote);
+    await activateVipForOrder(orderId, admin.id, reviewNote, proof.updatedAt);
   } else {
+    if (proof.reviewStatus === "rejected") redirect(`/admin/payments/${proof.id}?review=rejected`);
     await prisma.$transaction([
-      prisma.paymentProof.update({ where: { orderId }, data: { reviewStatus: "rejected", reviewerId: admin.id, reviewedAt: new Date(), reviewNote } }),
-      prisma.order.update({ where: { id: orderId }, data: { orderStatus: "rejected" } })
+      prisma.order.update({ where: { id: orderId, orderStatus: "pending_review" }, data: { orderStatus: "rejected" } }),
+      prisma.paymentProof.update({
+        where: { orderId, reviewStatus: "pending", updatedAt: proof.updatedAt },
+        data: { reviewStatus: "rejected", reviewerId: admin.id, reviewedAt: new Date(), reviewNote }
+      }),
+      notifyAdminTransaction(prisma, orderId, "proof_rejected", { occurrence: proof.updatedAt.toISOString() }),
     ]);
   }
   await createUserNotification(

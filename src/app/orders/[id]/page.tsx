@@ -145,6 +145,7 @@ export default async function OrderDetailPage({ params, searchParams }: OrderDet
           </p>
           <form action={submitOrderReceiptAction} className="mt-5 grid gap-3">
             <input type="hidden" name="orderId" value={order.id} />
+            <input type="hidden" name="submissionId" value={crypto.randomUUID()} />
             <textarea
               name="receipt"
               placeholder="请输入你的回执内容，可自由填写，不限制格式。"

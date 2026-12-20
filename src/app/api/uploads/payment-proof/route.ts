@@ -1,7 +1,9 @@
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { sendPaymentProofSubmittedAdminEmail } from "@/lib/admin-email-notifications";
+import { notifyAdminTransaction } from "@/lib/admin-transaction-notifications";
 import { prisma } from "@/lib/db";
 import { getMembershipPlan } from "@/lib/membership-plans";
 import { resolveFormRedirectUrlFromRequest } from "@/lib/redirect-url";
@@ -75,7 +77,15 @@ export async function POST(request: Request) {
     invalidTypeMessage: "付款凭证必须是图片。"
   });
 
+  // A replay retains its multipart boundary. A fresh submission, even after rejection, gets a new one.
+  const occurrence = createHash("sha256")
+    .update(JSON.stringify([request.headers.get("content-type"), paymentMethodResult.data, paymentRemark]))
+    .update(new Uint8Array(await file.arrayBuffer())).digest("hex");
   await prisma.$transaction([
+    prisma.order.update({
+      where: { id: orderId, userId: user.id, orderStatus: order.orderStatus, updatedAt: order.updatedAt },
+      data: { orderStatus: "pending_review", paymentMethod: paymentMethodResult.data }
+    }),
     prisma.paymentProof.upsert({
       where: { orderId },
       update: {
@@ -96,10 +106,7 @@ export async function POST(request: Request) {
         reviewStatus: "pending"
       }
     }),
-    prisma.order.update({
-      where: { id: orderId },
-      data: { orderStatus: "pending_review", paymentMethod: paymentMethodResult.data }
-    })
+    notifyAdminTransaction(prisma, orderId, "proof_submitted", { occurrence }),
   ]);
 
   await sendUserFlowAdminEmail(() => sendPaymentProofSubmittedAdminEmail(orderId), "payment_proof_submitted");

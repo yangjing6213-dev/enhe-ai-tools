@@ -129,6 +129,7 @@ export default async function AdminPaymentDetailPage({ params, searchParams }: A
 
         <form action={reviewPaymentProofAction} className="enhe-admin-payment-review-form mt-6 grid gap-3 border-t border-white/10 pt-6 md:grid-cols-[1fr_120px_120px]">
           <input type="hidden" name="orderId" value={proof.orderId} />
+          <input type="hidden" name="proofUpdatedAt" value={proof.updatedAt.toISOString()} />
           <input name="reviewNote" placeholder={t.reviewPlaceholder} className={inputClass} />
           <SubmitButton name="decision" value="approved" variant="success" pendingLabel={t.approving}>
             {t.approve}

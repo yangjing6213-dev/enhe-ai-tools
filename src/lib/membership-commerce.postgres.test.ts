@@ -31,6 +31,45 @@ describe.skipIf(!url)("membership commerce on isolated PostgreSQL", () => {
   beforeAll(() => { db = new PrismaClient({ datasourceUrl: url }); });
   afterAll(() => db?.$disconnect());
 
+  it("notifies each active administrator once on concurrent VIP payment callbacks and never on invalid payment", async () => {
+    const users = await Promise.all(([
+      { role: "admin" }, { role: "admin" }, { role: "admin", status: "disabled" },
+      { role: "admin", isTestData: true }, { role: "user" },
+    ] as const).map(data => db.user.create({ data: { ...data, passwordHash: "isolated-fixture" } })));
+    const [admin, other, disabled, testAdmin, buyer] = users;
+    const plan = membershipPlans[0];
+    const order = await db.order.create({ data: {
+      userId: buyer.id, orderNo: `LOCAL-${randomUUID()}`, orderType: "vip", planId: plan.id,
+      amount: plan.amount, paymentMethod: "wechat",
+    } });
+    const callback = (amount = order.amount.toFixed(2)) => activateOrderFromZpayNotify(buildZpaySignedParams({
+      pid: config.pid, out_trade_no: order.orderNo, trade_no: "private-provider-reference",
+      money: amount, type: "wxpay", trade_status: "TRADE_SUCCESS",
+    }, config.key), { db, config });
+    const inbox = () => db.notification.findMany({ where: {
+      userId: { in: users.map(u => u.id) }, linkUrl: `/admin/orders/${order.id}`,
+    } });
+    try {
+      expect((await callback("0.01")).ok).toBe(false);
+      expect(await inbox()).toHaveLength(0);
+      expect((await Promise.all([callback(), callback()])).every(r => r.ok)).toBe(true);
+      const rows = await inbox();
+      expect(rows.map(n => n.userId).sort()).toEqual([admin.id, other.id].sort());
+      for (const row of rows) {
+        expect(row).toMatchObject({ type: "admin_transaction_paid", readAt: null });
+        expect(row.content).toContain(order.orderNo);
+        expect(row.content).toContain(order.amount.toFixed(2));
+        expect(row.content).not.toContain("private-provider-reference");
+      }
+      await db.notification.update({ where: { id: rows[0].id }, data: { readAt: new Date() } });
+      await callback();
+      expect((await inbox()).filter(row => row.readAt)).toHaveLength(1);
+      expect(await inbox()).toHaveLength(2);
+    } finally {
+      await db.user.deleteMany({ where: { id: { in: [admin.id, other.id, disabled.id, testAdmin.id] } } });
+    }
+  }, 20_000);
+
   it("activates the specified plan once, renews in order, and revokes only the refunded order", async () => {
     const user = await db.user.create({
       data: { email: `member-fixture-${randomUUID()}@example.test`, passwordHash: "isolated-fixture" },

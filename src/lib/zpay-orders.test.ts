@@ -240,6 +240,7 @@ describe("activateOrderFromZpayNotify", () => {
     };
     const calls: string[] = [];
     const tx = {
+      $executeRaw: vi.fn().mockResolvedValue(1),
       $queryRaw: vi.fn().mockResolvedValue([{ id: order.id }]),
       order: {
         findUnique: vi.fn().mockResolvedValue(current),
@@ -282,6 +283,7 @@ describe("activateOrderFromZpayNotify", () => {
       paymentTransaction: null
     };
     const tx = {
+      $executeRaw: vi.fn().mockResolvedValue(1),
       $queryRaw: vi.fn().mockResolvedValue([{ id: order.id }]),
       order: {
         findUnique: vi.fn().mockResolvedValue(softwareOrder),
@@ -364,6 +366,7 @@ describe("activateOrderFromZpayNotify", () => {
       refundRecords: [],
     };
     const tx = {
+      $executeRaw: vi.fn().mockResolvedValue(1),
       $queryRaw: vi.fn().mockResolvedValue([{ id: order.id }]),
       order: {
         findUnique: vi.fn().mockResolvedValue(workflowOrder),
@@ -499,6 +502,21 @@ describe("activateOrderFromZpayNotify", () => {
 
     expect(trackEvent).toHaveBeenCalledTimes(1);
     expect(trackEvent).toHaveBeenCalledWith(expect.objectContaining({ eventName: "purchase_completed" }));
+  });
+
+  it("flags a first provider payment after a manual software activation", async () => {
+    const fixture = seoAuditFixture({
+      orderType: "software_download", toolId: "tool-1", orderStatus: "activated",
+      activatedAt: new Date(), paymentTransaction: null,
+    });
+    const trackEvent = vi.fn();
+    const result = await activateOrderFromZpayNotify(successfulPayload("after-manual-approval"), {
+      db: fixture.db as never, config, trackEvent,
+    });
+    expect(result.ok).toBe(true);
+    expect(fixture.tx.$executeRaw.mock.calls[0]?.[0].values).toContain("admin_transaction_payment_after_activation");
+    expect(fixture.tx.order.update).not.toHaveBeenCalled();
+    expect(trackEvent).not.toHaveBeenCalled();
   });
 
   it("activates a verified automatic test order without counting an ordinary purchase completion", async () => {

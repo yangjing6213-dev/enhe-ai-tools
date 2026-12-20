@@ -1,4 +1,5 @@
 import type { Locale } from "@/lib/i18n";
+import { getAdminTransactionTitle } from "@/lib/admin-transaction-notifications";
 import { reviewCompletionNoticeEn } from "@/lib/review-copy";
 
 type NotificationLike = {
@@ -8,6 +9,13 @@ type NotificationLike = {
 };
 
 export function getNotificationDisplay(notification: NotificationLike, locale: Locale) {
+  const transactionTitle = getAdminTransactionTitle(notification.type);
+  if (transactionTitle) {
+    return locale === "en" ? { title: transactionTitle, content: notification.content } : {
+      title: notification.title,
+      content: notification.content.replace(/ · WeChat Pay$/, " · 微信支付").replace(/ · Alipay$/, " · 支付宝"),
+    };
+  }
   if (locale === "zh") {
     return {
       title: notification.title,

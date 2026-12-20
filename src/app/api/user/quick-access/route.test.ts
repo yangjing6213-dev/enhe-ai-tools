@@ -27,7 +27,7 @@ function request(locale = "zh") {
 describe("GET /api/user/quick-access", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.getCurrentUser.mockResolvedValue({ id: "user-1" });
+    mocks.getCurrentUser.mockResolvedValue({ id: "user-1", role: "user" });
     mocks.orderFindMany.mockResolvedValue([{
       id: "order-1",
       orderNo: "ENHE202610110001",
@@ -81,9 +81,20 @@ describe("GET /api/user/quick-access", () => {
       take: 5,
     }));
     expect(mocks.notificationFindMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { userId: "user-1" },
+      where: { userId: "user-1", NOT: { type: { startsWith: "admin_transaction_" } } },
       orderBy: { createdAt: "desc" },
       take: 5,
+    }));
+    expect(mocks.notificationCount).toHaveBeenCalledWith({
+      where: { userId: "user-1", readAt: null, NOT: { type: { startsWith: "admin_transaction_" } } },
+    });
+  });
+
+  it("includes transaction notices in the current admin's list and unread count", async () => {
+    mocks.getCurrentUser.mockResolvedValueOnce({ id: "user-1", role: "admin" });
+    await GET(request());
+    expect(mocks.notificationFindMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { userId: "user-1" },
     }));
     expect(mocks.notificationCount).toHaveBeenCalledWith({
       where: { userId: "user-1", readAt: null },

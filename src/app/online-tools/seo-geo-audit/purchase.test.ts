@@ -328,6 +328,7 @@ describe("SEO audit purchase input", () => {
 
   it("reuses a matching pending order after taking the database idempotency lock", async () => {
     const tx = {
+      $executeRaw: vi.fn().mockResolvedValue(1),
       $queryRaw: vi.fn().mockResolvedValue([{ lockAcquired: true }]),
       order: {
         findFirst: vi.fn().mockResolvedValue({ id: "order-existing" }),
@@ -358,6 +359,7 @@ describe("SEO audit purchase input", () => {
       createOrReusePendingSeoAuditOrder(data, { db }),
     ).resolves.toEqual({ id: "order-existing", reused: true });
     expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(tx.$executeRaw).not.toHaveBeenCalled();
     expect(tx.order.findFirst).toHaveBeenCalledWith({
       where: {
         userId: "user-1",
@@ -375,6 +377,7 @@ describe("SEO audit purchase input", () => {
 
   it("creates one pending order when no matching order exists", async () => {
     const tx = {
+      $executeRaw: vi.fn().mockResolvedValue(1),
       $queryRaw: vi.fn().mockResolvedValue([{ lockAcquired: true }]),
       order: {
         findFirst: vi.fn().mockResolvedValue(null),
@@ -404,6 +407,7 @@ describe("SEO audit purchase input", () => {
     await expect(
       createOrReusePendingSeoAuditOrder(data, { db }),
     ).resolves.toEqual({ id: "order-new", reused: false });
+    expect(tx.$executeRaw.mock.calls[0][0].values).toContain("admin_transaction_created");
     expect(tx.order.findFirst).toHaveBeenCalledWith({
       where: {
         userId: "user-1",

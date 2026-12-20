@@ -3,6 +3,7 @@ import {
   createAdminAuditCreateData,
   type AuditRequestContext,
 } from "@/lib/admin-audit";
+import { notifyAdminTransaction } from "@/lib/admin-transaction-notifications";
 import { getMembershipPlan } from "@/lib/membership-plans";
 import { getOrderTimestampPatch } from "@/lib/admin-order";
 import { lockVipEntitlementUser, revokeEntitlementsForRefundedOrder } from "@/lib/membership";
@@ -81,7 +82,7 @@ export async function updateOrderForAdmin(input: UpdateOrderForAdminInput) {
         activatedAt: true,
       },
     });
-    await tx.adminAuditLog.create({
+    const audit = await tx.adminAuditLog.create({
       data: createAdminAuditCreateData(
         {
           adminId: input.adminId,
@@ -100,6 +101,13 @@ export async function updateOrderForAdmin(input: UpdateOrderForAdminInput) {
       ),
     });
 
+    if (
+      order.orderStatus !== updated.orderStatus ||
+      order.paymentMethod !== updated.paymentMethod ||
+      Number(order.amount) !== Number(updated.amount)
+    ) {
+      await notifyAdminTransaction(tx, order.id, "updated", { occurrence: audit.id });
+    }
     return { order: { ...updated, amount: Number(updated.amount) } };
   });
 }
@@ -176,6 +184,7 @@ export async function createRefundRecordForAdmin(input: CreateRefundRecordForAdm
       ),
     });
 
+    await notifyAdminTransaction(tx, order.id, "refund_requested", { refundId: refund.id });
     return {
       refund,
       order: {
@@ -267,6 +276,7 @@ export async function prepareRefundExecutionForAdmin(input: PrepareRefundExecuti
       }),
     });
 
+    await notifyAdminTransaction(tx, refund.orderId, "refund_completed", { refundId: refund.id });
     return { kind: "manual_finalized" as const, outcome: "finalized" as const };
   });
 }
@@ -320,6 +330,7 @@ export async function rejectRefundRecordForAdmin(input: PrepareRefundExecutionFo
       }),
     });
 
+    await notifyAdminTransaction(tx, refund.orderId, "refund_rejected", { refundId: refund.id });
     return { outcome: "provider_rejected" as const };
   });
 }

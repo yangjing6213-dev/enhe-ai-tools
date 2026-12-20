@@ -6,6 +6,7 @@ const now = new Date("2026-10-08T13:20:00Z");
 function fixture(overrides: Record<string, unknown> = {}) {
   const current = { id: "unit-expiry", orderNo: "UNIT-EXPIRY", orderStatus: "pending_payment", orderType: "software_download", paymentMethod: "alipay", amount: new Prisma.Decimal("1"), createdAt: new Date(now.getTime() - 600_000), updatedAt: new Date(now.getTime() - 600_000), paidAt: null, activatedAt: null, paymentTransaction: null, paymentProof: null, toolPurchase: null, seoAuditCredit: null, seoAuditSubscriptionOrder: null, ...overrides };
   const tx = {
+    $executeRaw: vi.fn().mockResolvedValue(1),
     $queryRaw: vi.fn().mockResolvedValue([{ id: current.id }]),
     order: { findUnique: vi.fn().mockResolvedValue(current), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
     adminAuditLog: { create: vi.fn() },
@@ -24,6 +25,7 @@ describe("ten-minute pending order cancellation", () => {
     expect(f.queryOrder).not.toHaveBeenCalled();
     expect(f.tx.order.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ orderStatus: "pending_payment" }), data: expect.objectContaining({ orderStatus: "cancelled" }) }));
     expect(f.tx.adminAuditLog.create).toHaveBeenCalledTimes(1);
+    expect(f.tx.$executeRaw.mock.calls[0][0].values).toContain("admin_transaction_expired");
   });
   it("does not cancel one millisecond before the deadline", async () => {
     const f = fixture({ createdAt: new Date(now.getTime() - 599_999) });

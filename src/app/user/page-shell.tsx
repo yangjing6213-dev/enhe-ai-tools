@@ -15,6 +15,7 @@ import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getCurrentLocale, getDictionary, type Locale } from "@/lib/i18n";
 import { getNotificationDisplay } from "@/lib/notification-display";
+import { getNotificationInboxWhere } from "@/lib/notification-history";
 import { buildCanonicalToolPath } from "@/lib/public-slugs";
 import { buildLocalePath } from "@/lib/seo";
 import { reviewCompletionNotice, reviewCompletionNoticeEn } from "@/lib/review-copy";
@@ -51,6 +52,7 @@ export async function UserCenterPageShell({
       ? (locale === "en" ? "Use a PNG, JPEG, or WebP image under 700 KB." : "请上传 700 KB 以内的 PNG、JPEG 或 WebP 图片。")
       : null;
   const user = await requireUser(locale);
+  const inbox = getNotificationInboxWhere(user);
   const avatarSourcePromise = resolveUserAvatarSrc(user.avatar);
 
   const [avatarSrc, membership, userData] = await Promise.all([
@@ -58,12 +60,12 @@ export async function UserCenterPageShell({
     getActiveMembership(user.id),
     Promise.all([
     prisma.notification.findMany({
-      where: { userId: user.id },
-      orderBy: { createdAt: "desc" },
+      where: inbox,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: 3
     }),
     prisma.notification.findMany({
-      where: { userId: user.id, readAt: null },
+      where: { ...inbox, readAt: null },
       orderBy: { createdAt: "desc" }
     }),
     prisma.order.findMany({
@@ -111,7 +113,7 @@ export async function UserCenterPageShell({
       where: { id: user.id },
       select: { recoveryVerifiedAt: true }
     }),
-    prisma.notification.count({ where: { userId: user.id, readAt: null } })
+    prisma.notification.count({ where: { ...inbox, readAt: null } })
     ])
   ]);
   const [latestNotifications, unreadNotifications, orders, orderCount, downloads, usages, comments, purchases, publishedTools, recovery, unreadNotificationCount] = userData;
