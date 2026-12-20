@@ -1,7 +1,8 @@
 import type { ToolType } from "@prisma/client";
 import Link from "next/link";
 import { buildContentActivity, formatDashboardAmount } from "@/lib/admin-dashboard";
-import { getAdminDashboardData } from "@/lib/admin-dashboard-data";
+import { getAdminDashboardData, getAdminDownloadHistory, type DownloadSearchParams } from "@/lib/admin-dashboard-data";
+import { DownloadHistory, dashboardHref } from "./download-history";
 import { getAdminDictionary } from "@/lib/admin-i18n";
 import { buildCanonicalToolPath } from "@/lib/public-slugs";
 import { requireAdmin } from "@/lib/auth";
@@ -11,12 +12,13 @@ import styles from "./dashboard.module.css";
 const pendingPaymentsPath = "/admin/payments?status=pending";
 const pendingRefundsPath = "/admin/refunds?status=pending";
 
-export default async function AdminDashboardPage({ searchParams }: { searchParams: Promise<{ activitySort?: string }> }) {
+export default async function AdminDashboardPage({ searchParams }: { searchParams: Promise<DownloadSearchParams> }) {
   await requireAdmin();
-  const locale = await getCurrentLocale();
+  const [locale, params] = await Promise.all([getCurrentLocale(), searchParams]);
   const { dashboard: t, nav } = getAdminDictionary(locale);
   const data = await getAdminDashboardData();
-  const activitySort = (await searchParams).activitySort === "likes" ? "likes" : "views";
+  const downloads = await getAdminDownloadHistory(params);
+  const activitySort = params.activitySort === "likes" ? "likes" : "views";
   const contentActivity = buildContentActivity(data.contentActivity, locale, activitySort);
   const activityCopy = t.contentActivity;
   const en = locale === "en";
@@ -36,7 +38,12 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
 
   return (
     <div className={styles.dashboard}>
-      <h1 className="text-3xl font-black text-[var(--marketing-text)]">{t.title}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-black text-[var(--marketing-text)]">{t.title}</h1>
+        <a href="#download-history" className="text-sm font-semibold text-[var(--marketing-accent)] underline underline-offset-4">
+          {en ? "View product downloads" : "查看产品下载明细"}
+        </a>
+      </div>
       <p className="mt-3 max-w-3xl text-sm leading-6 text-[#8B95A7]">
         {t.intro}
       </p>
@@ -108,6 +115,8 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
           ? `Excluded ${acquisition.excludedAutomationEvents} events matching automation signals. Delivery and search metrics use the new recording rules.`
           : `已排除 ${acquisition.excludedAutomationEvents} 条带自动化访问特征的事件。交付与搜索按新口径启用之后的记录统计。`}</p>
       </section>
+
+      <DownloadHistory history={downloads} locale={locale} typeLabels={typeLabels} activitySort={activitySort} />
 
       <div className={`${styles.trendAndReminders} mt-8 gap-6`}>
         <section className="surface-panel p-6">
@@ -200,7 +209,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
             {(["views", "likes"] as const).map((sort) => (
               <Link
                 key={sort}
-                href={sort === "likes" ? "/admin?activitySort=likes#content-activity" : "/admin#content-activity"}
+                href={dashboardHref(downloads, sort, "content-activity")}
                 aria-current={activitySort === sort ? "true" : undefined}
                 className={`rounded-full border px-3 py-2 text-sm font-semibold ${activitySort === sort
                   ? "border-[var(--marketing-accent)] bg-[var(--marketing-accent)] text-white"

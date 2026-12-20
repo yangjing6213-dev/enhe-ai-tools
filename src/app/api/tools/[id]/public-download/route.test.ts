@@ -2,7 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   findTool: vi.fn(), updateTool: vi.fn(), updateFile: vi.fn(), transaction: vi.fn(), revalidateTag: vi.fn(),
+  after: vi.fn<(callback: () => Promise<void>) => void>(), getCurrentUser: vi.fn(), track: vi.fn(),
 }));
+vi.mock("next/server", async importOriginal => ({ ...await importOriginal<typeof import("next/server")>(), after: mocks.after }));
+vi.mock("@/lib/auth", () => ({ getCurrentUser: mocks.getCurrentUser }));
+vi.mock("@/lib/analytics", () => ({ trackAnalyticsEvent: mocks.track }));
 vi.mock("@/lib/db", () => ({ prisma: {
   tool: { findUnique: mocks.findTool },
   $transaction: mocks.transaction,
@@ -56,6 +60,35 @@ describe("public free download counting", () => {
     expect(mocks.updateFile.mock.invocationCallOrder[0]).toBeLessThan(mocks.revalidateTag.mock.invocationCallOrder[0]);
   });
 
+  it.each([
+    { session: "authenticated", userId: "user-1" },
+    { session: "anonymous", userId: null },
+    { session: "unavailable", userId: null },
+  ])("attributes all three events after redirect using only the $session session", async ({ session, userId }) => {
+    if (session === "unavailable") mocks.getCurrentUser.mockRejectedValueOnce(new Error("session lookup failed"));
+    else mocks.getCurrentUser.mockResolvedValueOnce(userId ? { id: userId } : null);
+
+    const response = await GET(request("?index=0", { "x-user-id": "spoofed" }), params);
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(publicUrl);
+    expect(mocks.transaction).toHaveBeenCalledTimes(1);
+    expect(mocks.after).toHaveBeenCalledTimes(1);
+    expect(mocks.getCurrentUser).not.toHaveBeenCalled();
+    expect(mocks.track).not.toHaveBeenCalled();
+
+    await mocks.after.mock.calls[0][0]();
+    expect(mocks.getCurrentUser).toHaveBeenCalledTimes(1);
+    expect(mocks.track.mock.calls.map(([event]) => event.eventName)).toEqual([
+      "product_download_requested", "product_download_access_granted", "product_download_response_prepared",
+    ]);
+    for (const [event] of mocks.track.mock.calls) {
+      expect(event).toMatchObject({
+        userId, entityType: "tool", entityId: "tool-free", path: "/api/tools/[id]/public-download",
+        metadata: { responseKind: "public_redirect" }, networkContext: { ip: null, userAgent: null },
+      });
+    }
+  });
+
   it("selects the requested entry only from the saved public link list", async () => {
     const content = `${publicUrl}\n${backupUrl}`;
     mocks.findTool.mockResolvedValue({ ...fixture(), downloadFile: { id: "file-free", filePath: content, fileUrl: content } });
@@ -69,9 +102,10 @@ describe("public free download counting", () => {
     expect((await GET(request(), params)).headers.get("location")).toBe(new URL(url).href);
   });
 
-  it.each(["?index=-1", "?index=1.5", "?index=abc", "?index=9007199254740992", "?index=0&index=1", "?index=0&url=https://evil.test", "?target=https://evil.test", "?index=0&ip=192.0.2.200"])("rejects invalid or arbitrary query %s without counting", async query => {
+  it.each(["?index=-1", "?index=1.5", "?index=abc", "?index=9007199254740992", "?index=0&index=1", "?index=0&url=https://evil.test", "?target=https://evil.test", "?index=0&ip=192.0.2.200", "?userId=spoofed"])("rejects invalid or arbitrary query %s without counting", async query => {
     const response = await GET(request(query), params);
     expect(response.status).toBe(400);
+    expect(mocks.after).not.toHaveBeenCalled();
     expect(mocks.findTool).not.toHaveBeenCalled();
     expect(mocks.transaction).not.toHaveBeenCalled();
     expect(response.headers.get("location")).toBeNull();
@@ -92,6 +126,7 @@ describe("public free download counting", () => {
   ])("does not use the public route for unavailable or paid products %#", async tool => {
     mocks.findTool.mockResolvedValue(tool);
     expect((await GET(request(), params)).status).toBe(404);
+    expect(mocks.after).not.toHaveBeenCalled();
     expect(mocks.transaction).not.toHaveBeenCalled();
     expect(mocks.revalidateTag).not.toHaveBeenCalled();
   });
@@ -115,6 +150,7 @@ describe("public free download counting", () => {
 
   it.each(prefetchHeaders)("does not count or redirect prefetch requests %j", async headers => {
     expect((await GET(request("?index=0", headers), params)).status).toBe(204);
+    expect(mocks.after).not.toHaveBeenCalled();
     expect(mocks.findTool).not.toHaveBeenCalled();
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
@@ -141,6 +177,7 @@ describe("public free download counting", () => {
     expect((await GET(request(), params)).status).toBe(302);
     const limited = await GET(request(), params);
     expect(limited.status).toBe(429);
+    expect(mocks.after).toHaveBeenCalledTimes(2);
     expect(mocks.transaction).toHaveBeenCalledTimes(2);
     expect(limited.headers.get("retry-after")).toBe("60");
     now.mockReturnValue(160_000);
@@ -152,6 +189,7 @@ describe("public free download counting", () => {
     mocks.transaction.mockRejectedValueOnce(new Error("database unavailable"));
     const response = await GET(request(), params);
     expect(response.status).toBe(503);
+    expect(mocks.after).not.toHaveBeenCalled();
     expect(response.headers.get("location")).toBeNull();
     expect(mocks.revalidateTag).not.toHaveBeenCalled();
     expect(await response.text()).not.toContain("database unavailable");

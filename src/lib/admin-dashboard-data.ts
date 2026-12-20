@@ -1,4 +1,4 @@
-import type { Prisma, ToolType } from "@prisma/client";
+import { Prisma, type ToolType } from "@prisma/client";
 import { analyticsFunnelSteps } from "@/lib/analytics";
 import { forumTopicViewEvent } from "@/lib/analytics-client";
 import {
@@ -13,6 +13,82 @@ import { prisma } from "@/lib/db";
 import { hasAutomatedUserAgent, productDeliveryEvents, productDeliveryMeasurementVersion } from "@/lib/product-delivery-metrics";
 
 export const pendingPaymentReviewWhere = { reviewStatus: "pending" } as const;
+
+export type DownloadSearchParams = {
+  downloadView?: string;
+  downloadRole?: string;
+  downloadQ?: string;
+  downloadPage?: string;
+  activitySort?: string;
+};
+
+const productSelect = { id: true, name: true, englishName: true, type: true, slug: true, status: true } as const;
+const accountSelect = { id: true, nickname: true, role: true } as const;
+const downloadOrder = [{ createdAt: "desc" }, { id: "desc" }] satisfies Prisma.DownloadLogOrderByWithRelationInput[];
+
+// Access logs can precede delivery errors. Never merge them into the prepared-response count.
+export async function getAdminDownloadHistory(params: DownloadSearchParams, db: Prisma.TransactionClient = prisma, now = new Date()) {
+  const view = params.downloadView === "access" ? "access" : "responses";
+  const role = params.downloadRole === "admin" || params.downloadRole === "user" ? params.downloadRole : undefined;
+  const q = typeof params.downloadQ === "string" ? params.downloadQ.trim().slice(0, 80) : "";
+  const match = { contains: q.replace(/[\\%_]/g, "\\$&"), mode: "insensitive" } as const;
+  const byUser: Prisma.UserWhereInput = { OR: [{ nickname: match }, { id: { endsWith: match.contains } }] };
+  const byProduct: Prisma.ToolWhereInput = { OR: [{ name: match }, { englishName: match }, { slug: match }] };
+  const account: Prisma.UserWhereInput = { isTestData: false, role };
+  const createdAt = { lte: now };
+  const pageSize = 10;
+  function paginate(total: number) {
+    const pages = Math.max(1, Math.ceil(total / pageSize));
+    const requested = Number(params.downloadPage);
+    const page = Number.isSafeInteger(requested) && requested > 0 ? Math.min(requested, pages) : 1;
+    return { total, page, pages, q, role, view, skip: (page - 1) * pageSize };
+  }
+
+  if (view === "access") {
+    const where: Prisma.DownloadLogWhereInput = {
+      createdAt, user: account,
+      ...(q ? { OR: [{ user: byUser }, { tool: byProduct }] } : {}),
+    };
+    const paging = paginate(await db.downloadLog.count({ where }));
+    const logs = await db.downloadLog.findMany({
+      where, orderBy: downloadOrder, take: pageSize, skip: paging.skip,
+      select: { id: true, createdAt: true, user: { select: accountSelect }, tool: { select: productSelect } },
+    });
+    return { ...paging, rows: logs.map(row => ({ ...row, kind: "access" as const })) };
+  }
+
+  const publicPath = "/api/tools/[id]/public-download";
+  const matchingTools = q ? await db.tool.findMany({ where: byProduct, select: { id: true } }) : [];
+  const where: Prisma.AnalyticsEventWhereInput = {
+    eventName: "product_download_response_prepared", entityType: "tool", entityId: { not: null },
+    path: { in: [publicPath, "/api/tools/[id]/download"] }, createdAt,
+    AND: [
+      { metadata: { path: ["measurementVersion"], equals: productDeliveryMeasurementVersion } },
+      { metadata: { path: ["automated"], equals: false } },
+      { OR: [
+        { metadata: { path: ["isTestData"], equals: Prisma.AnyNull } },
+        { metadata: { path: ["isTestData"], equals: false } },
+      ] },
+      role ? { user: account } : { OR: [{ userId: null }, { user: account }] },
+      ...(q ? [{ OR: [{ user: byUser }, { entityId: { in: matchingTools.map(t => t.id) } }] }] : []),
+    ],
+  };
+  const paging = paginate(await db.analyticsEvent.count({ where }));
+  const responses = await db.analyticsEvent.findMany({
+    where, orderBy: downloadOrder, take: pageSize, skip: paging.skip,
+    select: { id: true, createdAt: true, path: true, entityId: true, user: { select: accountSelect } },
+  });
+  const ids = [...new Set(responses.flatMap(row => row.entityId ? [row.entityId] : []))];
+  const tools = ids.length ? await db.tool.findMany({ where: { id: { in: ids } }, select: productSelect }) : [];
+  const products = new Map(tools.map(t => [t.id, t]));
+  return {
+    ...paging,
+    rows: responses.map(({ id, createdAt, user, path, entityId }) => ({
+      id, createdAt, user, tool: products.get(entityId ?? "") ?? null,
+      kind: path === publicPath ? "public" as const : "protected" as const,
+    })),
+  };
+}
 
 export async function getAdminDashboardData(now = new Date(), db: Prisma.TransactionClient = prisma) {
   const { trendStart, recentStart, previousStart } = getDashboardWindows(now);

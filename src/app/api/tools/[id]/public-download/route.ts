@@ -3,6 +3,7 @@ import { revalidateTag } from "next/cache";
 import { after, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getDownloadRateLimitConfig } from "@/lib/access-rules";
+import { getCurrentUser } from "@/lib/auth";
 import { getPublicDownloadLinks } from "@/lib/tool-download-link";
 import { getPrimaryToolPrice } from "@/lib/tool-price-specs";
 import { trackAnalyticsEvent } from "@/lib/analytics";
@@ -90,9 +91,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     try {
       const automated = hasAutomatedUserAgent(request.headers.get("user-agent"));
       after(async () => {
+        const user = await getCurrentUser().catch(() => null);
         for (const eventName of ["product_download_requested", "product_download_access_granted", "product_download_response_prepared"] as const) {
           try {
             await trackAnalyticsEvent({
+              userId: user?.id ?? null,
               eventName, entityType: "tool", entityId: tool.id, path: "/api/tools/[id]/public-download",
               metadata: { responseKind: "public_redirect", measurementVersion: productDeliveryMeasurementVersion, automated },
               networkContext: { ip: null, userAgent: null },

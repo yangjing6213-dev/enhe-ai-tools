@@ -778,6 +778,26 @@ test("Admin content editors and remaining lists fit mobile screens", async ({ pa
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
+test("Dashboard download history keeps the selected filters when switching records", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto("/admin?activitySort=likes", { waitUntil: "load" });
+  const history = page.getByRole("region", { name: "产品下载明细" });
+  await expect(history).toBeVisible();
+  await history.getByRole("searchbox").fill("Local model");
+  await history.getByRole("combobox").selectOption("user");
+  await history.getByRole("button", { name: "筛选" }).click();
+  await expect(page).toHaveURL(/downloadQ=Local\+model/);
+  await history.getByRole("link", { name: "授权记录" }).click();
+  await expect(page).toHaveURL(/downloadView=access/);
+  await expect(history.getByRole("searchbox")).toHaveValue("Local model");
+  await expect(history.getByRole("combobox")).toHaveValue("user");
+  expect(new URL(page.url()).searchParams.get("activitySort")).toBe("likes");
+  await history.getByRole("link", { name: "清除筛选" }).click();
+  await expect(history.getByRole("searchbox")).toHaveValue("");
+  await expect(history.getByRole("combobox")).toHaveValue("");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
 test("Dashboard cards share desktop rows and stack on phones", async ({ page }) => {
   await page.goto("/admin", { waitUntil: "load" });
   const card = (label: string) => page.getByText(label, { exact: true }).evaluate((element) => {

@@ -2,6 +2,88 @@
   container-type: inline-size;
 }
 
+.downloadFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .625rem;
+  margin-block: 1rem;
+}
+
+.downloadFilters input[type="search"] {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.downloadFilters select {
+  flex: 0 1 9rem;
+  min-width: 0;
+}
+
+.downloadTable {
+  width: 100%;
+  table-layout: fixed;
+  font-size: .875rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.downloadTable :is(th, td) {
+  padding: .875rem .625rem;
+  border-bottom: 1px solid var(--enhe-border);
+}
+
+.downloadTable th:nth-child(2) {
+  width: 36%;
+}
+
+.downloadTable th:last-child {
+  width: 11.75rem;
+}
+
+.downloadTable small {
+  display: block;
+  margin-top: .25rem;
+  color: var(--enhe-text-muted);
+  font-size: .75rem;
+}
+
+.downloadTable time {
+  font-variant-numeric: tabular-nums;
+}
+
+@container (max-width: 48rem) {
+  .downloadTable,
+  .downloadTable tbody,
+  .downloadTable td {
+    display: block;
+  }
+
+  .downloadTable thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .downloadTable tr {
+    display: grid;
+    gap: .5rem;
+    padding-block: 1rem;
+    border-top: 1px solid var(--enhe-border);
+  }
+
+  .downloadTable td {
+    padding: 0;
+    border: 0;
+  }
+
+  .downloadTable td:nth-child(n+3) {
+    color: var(--enhe-text-muted);
+    font-size: .8125rem;
+  }
+}
+
 .stats,
 .funnel,
 .trendAndReminders {
