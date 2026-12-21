@@ -545,6 +545,10 @@ const StarBorder = <T extends React.ElementType = 'button'>({
     };
     wakeRef.current = wake;
 
+    // A dialog can take hover and focus away. A reduced-motion lap stays static.
+    const wakeForInteraction = () => {
+      if (!reduce || settingsRef.current.hover !== 'lap') wake();
+    };
     const onEnter = (event: PointerEvent) => {
       if (event.pointerType === 'touch') return;
       const s = settingsRef.current;
@@ -555,11 +559,11 @@ const StarBorder = <T extends React.ElementType = 'button'>({
         state.velocity = 0;
       }
       if (s.hover === 'lap' && state.lap < 0 && !reduce) state.lap = 0;
-      wake();
+      wakeForInteraction();
     };
     const onLeave = () => {
       state.hovered = false;
-      wake();
+      wakeForInteraction();
     };
     const pulse = (origin: number) => {
       if (!settingsRef.current.clickPulse || reduce) return;
@@ -580,11 +584,11 @@ const StarBorder = <T extends React.ElementType = 'button'>({
     const onFocus = () => {
       state.focused = root.matches(':focus-visible');
       if (state.focused && settingsRef.current.hover === 'lap' && state.lap < 0 && !reduce) state.lap = 0;
-      wake();
+      wakeForInteraction();
     };
     const onBlur = () => {
       state.focused = false;
-      wake();
+      wakeForInteraction();
     };
 
     const updateVisibility = () => {

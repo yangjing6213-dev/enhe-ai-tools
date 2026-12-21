@@ -93,6 +93,12 @@ test("StarBorder stops drawing when offscreen or hidden and responds to reduced 
   const reduced = await draws();
   await page.waitForTimeout(150);
   expect(await draws()).toBe(reduced);
+  // Opening or closing a modal transfers both pointer and keyboard focus.
+  await link.focus();
+  await page.mouse.move(1, 1);
+  await link.blur();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(await draws()).toBe(reduced);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect.poll(draws).toBeGreaterThan(reduced);
 });
