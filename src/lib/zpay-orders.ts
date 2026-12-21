@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { isOrderPaymentExpired, unpaidOrderTimeoutMs } from "@/lib/order-payment-deadline";
 import { grantPurchasedMembership, lockSoftwareEntitlement, lockVipEntitlementUser } from "@/lib/membership";
 import { getMembershipPlan, membershipPlans } from "@/lib/membership-plans";
+import { matchesMembershipOrderQuote } from "@/lib/membership-order-quote";
 import { LATE_PAYMENT_AFTER_LOCAL_REFUND_ERROR_CODE } from "@/lib/refund-reconciliation";
 import { grantSeoAuditEntitlementsForPaidOrderInTransaction } from "@/lib/seo-audit/entitlements";
 import {
@@ -448,8 +449,7 @@ export async function ensureZpayPaymentForOrder(
     if (!order) throw new Error("Order does not exist or is not payable by ZPAY.");
 
     if (order.orderType === "vip") {
-      const plan = getMembershipPlan(order.planId);
-      if (!plan || !order.paymentMethod || !order.amount.equals(plan.amount)) throw new Error("MEMBERSHIP_ORDER_BINDING_MISMATCH");
+      if (!order.paymentMethod || !(await matchesMembershipOrderQuote(tx, order))) throw new Error("MEMBERSHIP_ORDER_BINDING_MISMATCH");
     }
     const currentTransaction = order.paymentTransaction;
     if (order.orderStatus === "cancelled") throw new Error("ZPAY_ORDER_CANCELLED");
@@ -745,7 +745,7 @@ export async function activateOrderFromZpayNotify(
     });
     if (!current) throw new Error("Order disappeared during ZPAY callback.");
     if (approvedMembershipPlan && (current.userId !== order.userId || current.orderType !== "vip" ||
-      current.planId !== approvedMembershipPlan.id || !current.amount.equals(approvedMembershipPlan.amount) ||
+      current.planId !== approvedMembershipPlan.id || !(await matchesMembershipOrderQuote(tx, current)) ||
       !current.paymentMethod || mapPaymentMethodToZpayType(current.paymentMethod) !== payload.type || !String(payload.trade_no ?? "").trim())) {
       throw new Error("MEMBERSHIP_ORDER_BINDING_MISMATCH");
     }

@@ -8,6 +8,7 @@ export type SiteBreadcrumb = {
 
 const sectionLabels: Record<string, { zh: string; en: string }> = {
   about: { zh: "关于恩禾", en: "About ENHE" },
+  contact: { zh: "联系我们", en: "Contact Us" },
   "account-services": { zh: "AI账号服务", en: "Account services" },
   "ai-news": { zh: "AI资讯", en: "AI News" },
   "ai-skills": { zh: "AI Skills", en: "AI Skills" },

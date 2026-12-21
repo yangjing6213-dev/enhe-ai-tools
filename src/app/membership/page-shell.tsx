@@ -11,6 +11,7 @@ import { getOrCreateCsrfToken } from "@/lib/csrf";
 import { prisma } from "@/lib/db";
 import { getActiveMembership } from "@/lib/membership";
 import { buildMembershipPath } from "@/lib/membership-navigation";
+import { getMembershipQuote, readMembershipOfferEnabled } from "@/lib/membership-pricing";
 import { getMembershipPlan, membershipPlans, memberDownloadProductTypes, type MembershipTier } from "@/lib/membership-plans";
 import { buildCanonicalToolPath } from "@/lib/public-slugs";
 import { isAiWorkflowPurchaseReady } from "@/lib/ai-workflows/rules";
@@ -49,7 +50,8 @@ export async function MembershipPageShell({ locale, status, product, plan: reque
   const en = locale === "en";
   const databaseReady = Boolean(process.env.DATABASE_URL?.trim());
   const user = databaseReady ? await getCurrentUser() : null;
-  const [offers, membership, csrfToken, resources] = await Promise.all([
+  const [offerEnabled, offers, membership, csrfToken, resources] = await Promise.all([
+    databaseReady ? readMembershipOfferEnabled(prisma) : false,
     databaseReady ? prisma.vipPlan.findMany({
       where: { id: { in: membershipPlans.map(plan => plan.id) }, status: "active" },
       select: { id: true, durationDays: true, price: true },
@@ -91,6 +93,10 @@ export async function MembershipPageShell({ locale, status, product, plan: reque
   const selectedPlan = getMembershipPlan(requestedPlan);
   const statusMessage = status === "already-active"
     ? (en ? "The Ultimate plan is already active on your account." : "你的账号已开通至尊会员。")
+    : status === "price-changed"
+      ? (en ? "The price has changed. Review the latest price and select your plan again." : "价格已更新，请核对最新价格后重新选择套餐。")
+    : status === "price-pending"
+      ? (en ? "You already have an unpaid order at a different price. Review it or wait for it to expire before ordering again." : "已有一笔价格不同的待付款订单。请先查看原订单，或等它过期后按新价格下单。")
     : status === "unavailable"
       ? (en ? "This plan is temporarily unavailable. Please refresh and try again." : "该套餐暂不可购买，请刷新后重试。")
       : null;
@@ -110,12 +116,15 @@ export async function MembershipPageShell({ locale, status, product, plan: reque
             {membership.isLifetime ? (en ? "Lifetime" : "永久") : membership.endTime?.toLocaleDateString(en ? "en-GB" : "zh-CN", { timeZone: "Asia/Shanghai" })}
           </p>
         ) : null}
-        {statusMessage ? <p role="status" className="status-warning mt-4">{statusMessage}</p> : null}
+        {statusMessage ? <p role="status" className="status-warning mt-4">
+          {statusMessage} {status === "price-pending" ? <Link className="underline" href={buildLocalePath("/user", locale) + "#orders"}>{en ? "View orders" : "查看订单"}</Link> : null}
+        </p> : null}
         <section className="enhe-membership-plan-grid" data-no-card-glow aria-label={en ? "Membership plans" : "会员套餐"}>
           {membershipPlans.map(plan => {
             const title = en ? plan.englishName : plan.name;
             const duration = plan.days ? (en ? `${plan.days} days` : `${plan.days} 天`) : (en ? "Lifetime" : "永久");
-            const available = offers.some(offer => offer.id === plan.id && offer.durationDays === plan.days && offer.price.equals(plan.amount));
+            const offer = offers.find(item => item.id === plan.id && item.durationDays === plan.days);
+            const quote = offer ? getMembershipQuote(plan, Number(offer.price), offerEnabled) : null;
             const alreadyActive = plan.days === 0 && membership?.planId === plan.id;
             const selected = selectedPlan?.id === plan.id;
             const returnTo = buildMembershipPath(locale, plan, sourceResource?.id);
@@ -145,18 +154,22 @@ export async function MembershipPageShell({ locale, status, product, plan: reque
                   {selected ? <MembershipPlanFocus planId={plan.id} /> : null}
                   <MembershipCrown tier={plan.tier} label="" size={76} />
                   <h2>{title}{selected ? <span className="enhe-membership-selection">{en ? "Selected" : "已选"}</span> : null}</h2>
-                  <p className="enhe-membership-price"><strong>¥{plan.amount}</strong><span>/ {duration}</span></p>
+                  <p className="enhe-membership-price">
+                    {quote || !databaseReady ? <strong>¥{quote?.amount ?? plan.amount}</strong> : null}
+                    <span>{quote || !databaseReady ? "/ " : ""}{duration}</span>
+                    {quote?.special ? <span className="enhe-membership-special">{en ? "Limited offer" : "限时特惠"}</span> : null}
+                  </p>
                   <ul className="enhe-membership-benefits">
                     {[en ? "Unlimited downloads of member resources" : "会员专享资源不限次下载", ...benefits[locale][plan.tier]].map(benefit => (
                       <li key={benefit}><Check size={15} aria-hidden="true" />{benefit}</li>
                     ))}
                   </ul>
-                  {alreadyActive || !available ? (
+                  {alreadyActive || !quote ? (
                     <Button disabled className="enhe-membership-plan-action">
                       {alreadyActive ? (en ? "Already active" : "已开通") : (en ? "Temporarily unavailable" : "暂不可购买")}
                     </Button>
                   ) : csrfToken ? (
-                    <MembershipCheckoutButton planId={plan.id} title={title} amount={plan.amount} locale={locale} csrfToken={csrfToken} />
+                    <MembershipCheckoutButton key={quote.amount} planId={plan.id} title={title} amount={quote.amount} locale={locale} csrfToken={csrfToken} />
                   ) : (
                     <Button asChild className="enhe-membership-plan-action">
                       <Link href={loginPath} data-analytics-event="click_open_vip" data-analytics-entity-type="plan" data-analytics-entity-id={plan.id}>{en ? `Sign in to choose ${title}` : `登录后选择${title}`}<ArrowRight size={16} aria-hidden="true" /></Link>
@@ -209,6 +222,7 @@ export async function MembershipPageShell({ locale, status, product, plan: reque
   return (
     <PublicSiteChrome
       forceLocale={locale}
+      offerSurface="membership"
       showFooterMascot={false}
       languageHrefs={{
         zh: buildMembershipPath("zh", selectedPlan, sourceResource?.id),

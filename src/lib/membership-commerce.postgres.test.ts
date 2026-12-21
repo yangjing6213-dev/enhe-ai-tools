@@ -7,8 +7,14 @@ import { expireUnpaidOrder } from "@/lib/order-expiry";
 import type { ZpayConfig } from "@/lib/zpay-config";
 import { membershipPlans, selectActiveMembership } from "@/lib/membership-plans";
 import { authorizeMemberDelivery, revokeEntitlementsForRefundedOrder } from "@/lib/membership";
+import { createMembershipOrderAction } from "@/app/membership/actions";
 
-vi.mock("@/lib/analytics", () => ({ trackAnalyticsEvent: vi.fn() }));
+vi.mock("@/lib/analytics", () => ({ trackAnalyticsEvent: vi.fn(async () => {}) }));
+const fixture = vi.hoisted(() => ({ user: vi.fn(), db: undefined as PrismaClient | undefined }));
+vi.mock("@/lib/db", () => ({ get prisma() { return fixture.db; } }));
+vi.mock("@/lib/auth", () => ({ requireUser: fixture.user }));
+vi.mock("@/lib/csrf", () => ({ assertValidCsrfToken: vi.fn() }));
+vi.mock("next/navigation", () => ({ redirect: (path: string) => { throw new Error(path); } }));
 
 const url = process.env.ENHE_MEMBERSHIP_TEST_DATABASE_URL;
 if (url) {
@@ -28,8 +34,49 @@ describe.skipIf(!url)("membership commerce on isolated PostgreSQL", () => {
   const fixtureTime = new Date(Date.now() - 1000);
   const day = 24 * 60 * 60 * 1000;
 
-  beforeAll(() => { db = new PrismaClient({ datasourceUrl: url }); });
+  beforeAll(() => { db = new PrismaClient({ datasourceUrl: url }); fixture.db = db; });
   afterAll(() => db?.$disconnect());
+
+  it("binds the campaign quote through payment and callback, including expiry and changed prices", async () => {
+    const buyer = await db.user.create({ data: { passwordHash: "isolated-fixture" } });
+    const plan = membershipPlans[2];
+    fixture.user.mockResolvedValue(buyer);
+    const request = new FormData();
+    request.set("planId", plan.id);
+    request.set("paymentMethod", "wechat");
+    request.set("expectedAmount", "1");
+    const now = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2027-01-05T08:00:00Z"));
+    try {
+      await expect(createMembershipOrderAction(request)).rejects.toThrow("price-changed");
+      expect(await db.order.count({ where: { userId: buyer.id } })).toBe(0);
+      request.set("expectedAmount", "99");
+      await expect(createMembershipOrderAction(request)).rejects.toThrow(/\/orders\/[^/]+\/pay/);
+      now.mockReturnValue(Date.parse("2027-02-01T08:00:00Z"));
+      await expect(createMembershipOrderAction(request)).rejects.toThrow("price-changed");
+      request.set("expectedAmount", "299");
+      await expect(createMembershipOrderAction(request)).rejects.toThrow("price-pending");
+    } finally {
+      now.mockRestore();
+    }
+    const orders = await db.order.findMany({ where: { userId: buyer.id } });
+    expect(orders).toHaveLength(1);
+    const [order] = orders;
+    expect(order.amount.toFixed(2)).toBe("99.00");
+    const provider = vi.fn(async () => ({ code: 1, qrcode: "https://payment.example.test/local-qr", trade_no: "local-offer" }));
+    const prepare = () => ensureZpayPaymentForOrder({ orderId: order.id, userId: buyer.id }, { db, config, requestPayment: provider });
+    await db.order.update({ where: { id: order.id }, data: { amount: plan.amount } });
+    await expect(prepare()).rejects.toThrow("MEMBERSHIP_ORDER_BINDING_MISMATCH");
+    expect(provider).not.toHaveBeenCalled();
+    await db.order.update({ where: { id: order.id }, data: { amount: order.amount } });
+    expect((await prepare()).transaction.amount.toFixed(2)).toBe("99.00");
+    const pay = (money: string) => activateOrderFromZpayNotify(buildZpaySignedParams({
+      pid: config.pid, out_trade_no: order.orderNo, trade_no: "local-offer",
+      money, type: "wxpay", trade_status: "TRADE_SUCCESS",
+    }, config.key), { db, config });
+    expect((await pay("1.00")).ok).toBe(false);
+    expect((await pay("99.00")).ok).toBe(true);
+    expect(await db.membership.count({ where: { userId: buyer.id, isLifetime: true, status: "active" } })).toBe(1);
+  }, 20_000);
 
   it("notifies each active administrator once on concurrent VIP payment callbacks and never on invalid payment", async () => {
     const users = await Promise.all(([

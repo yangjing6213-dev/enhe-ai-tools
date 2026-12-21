@@ -1461,6 +1461,11 @@ body .redesign-footer nav {
   margin-inline: 0;
 }
 
+body .customer-support-widget button[type="submit"] {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+
 body .customer-support-widget[data-support-open="false"] {
   width: 44px;
   height: 44px;

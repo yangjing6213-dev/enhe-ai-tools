@@ -13,7 +13,7 @@ describe("site entry notice", () => {
     const chrome = readFileSync(resolve(root, "src/components/public-site-chrome.tsx"), "utf8");
     const config = readFileSync(resolve(root, "src/lib/site-entry-notice.ts"), "utf8");
 
-    expect(chrome).toContain("<SiteEntryNotice locale={forceLocale} config={entryNoticeConfig} />");
+    expect(chrome).toContain("<SiteEntryNotice locale={forceLocale} config={entryNoticeConfig} offerActive={offerActive} />");
     expect(component).toContain("usePathname");
     expect(component).toContain("isSiteEntryNoticeHomePath");
     expect(component).toContain("sessionStorage.getItem(SITE_ENTRY_NOTICE_SESSION_KEY)");

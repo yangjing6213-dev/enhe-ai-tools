@@ -144,6 +144,9 @@ export function EnheRedesignHeader({
                       {locale === "en" ? "Membership plans" : "会员方案"}
                     </PrefetchLink>
                     {account.isAdmin ? <PrefetchLink href={account.adminHref} prefetch={false} role="menuitem">{account.adminLabel}</PrefetchLink> : null}
+                    <PrefetchLink href={locale === "en" ? "/en/about" : "/about"} prefetch={false} role="menuitem">
+                      {locale === "en" ? "About ENHE" : "关于恩禾"}
+                    </PrefetchLink>
                   </div>
                 </EnheAccountMenu>
               )}

@@ -24,6 +24,8 @@ import {
 } from "@/lib/settings";
 import type { RedesignLanguageHrefs } from "@/components/redesign/types";
 import { SiteEntryNotice } from "@/components/site-entry-notice";
+import { OfferBoundary } from "@/components/membership/offer-boundary";
+import { canAdvertiseMembershipOffer } from "@/lib/home-membership-offer";
 import { parseSiteEntryNotice, SITE_ENTRY_NOTICE_KEY } from "@/lib/site-entry-notice";
 
 export async function PublicSiteChrome({
@@ -31,14 +33,18 @@ export async function PublicSiteChrome({
   forceLocale,
   languageHrefs,
   showFooterMascot = true,
+  offerSurface,
 }: React.PropsWithChildren<{
   forceLocale: Locale;
   languageHrefs?: RedesignLanguageHrefs;
   showFooterMascot?: boolean;
+  offerSurface?: "home" | "membership";
 }>) {
-  const [settings, headerUser] = await Promise.all([
+  const serverNow = Date.now();
+  const [settings, headerUser, offerActive] = await Promise.all([
     getSettingsMap(),
     getHeaderUserSnapshot(),
+    offerSurface === "home" ? canAdvertiseMembershipOffer(serverNow) : false,
   ]);
   const entryNoticeConfig = parseSiteEntryNotice(settings[SITE_ENTRY_NOTICE_KEY]);
   const t = getDictionary(forceLocale);
@@ -82,7 +88,8 @@ export async function PublicSiteChrome({
           locale={forceLocale}
           languageHrefs={languageHrefs}
         />
-        <SiteEntryNotice locale={forceLocale} config={entryNoticeConfig} />
+        {offerSurface ? <OfferBoundary serverNow={serverNow} /> : null}
+        <SiteEntryNotice locale={forceLocale} config={entryNoticeConfig} offerActive={offerActive} />
         <SiteFloatingActions locale={forceLocale} isAuthenticated={Boolean(headerUser)} />
         <div id="main-content" tabIndex={-1}>
           {children}

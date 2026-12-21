@@ -1,6 +1,7 @@
 "use server";
 
 import { supportsMemberDownloads } from "@/lib/membership-plans";
+import { MEMBERSHIP_OFFER_KEY } from "@/lib/membership-pricing";
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
@@ -1731,6 +1732,7 @@ export async function deleteToolChangelogAction(formData: FormData) {
 export async function updateSiteSettingAction(formData: FormData) {
   const admin = await requireAdmin();
   const key = z.string().min(1).parse(formData.get("key"));
+  if (key === MEMBERSHIP_OFFER_KEY) redirect("/admin/settings#membership-pricing");
   const value = z.string().parse(formData.get("value") ?? "");
   const description = parseOptionalString(formData.get("description"));
   await prisma.siteSetting.upsert({

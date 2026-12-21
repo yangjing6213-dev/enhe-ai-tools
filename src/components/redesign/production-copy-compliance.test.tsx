@@ -51,7 +51,7 @@ describe("ENHE Phase 2C.1.2 production copy compliance", () => {
       "AI社区",
       "AI资源",
       "AI资讯",
-      "关于恩禾",
+      "支持",
     ]);
     expect(REDESIGN_EN_NAV_ITEMS.map(({ label }) => label)).toEqual([
       "Home",
@@ -60,7 +60,7 @@ describe("ENHE Phase 2C.1.2 production copy compliance", () => {
       "AI Community",
       "AI Resources",
       "AI News",
-      "About ENHE",
+      "Support",
     ]);
   });
 

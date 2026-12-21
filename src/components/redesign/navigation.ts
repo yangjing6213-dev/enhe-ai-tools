@@ -12,6 +12,8 @@ export function isCurrentNavigationItem(pathname: string | undefined, item: Rede
   return matchesPath(item.href) || Boolean(item.children?.some((child) => matchesPath(child.href)));
 }
 
+export const supportChatPath = "/chat/invite/m7njMY1arIbqYKeT57KNiQfi8Tt8p_BiXRkkY3-nkeQ";
+
 export const REDESIGN_NAV_ITEMS = {
   zh: [
     { label: "首页", href: "/" },
@@ -28,7 +30,14 @@ export const REDESIGN_NAV_ITEMS = {
       ],
     },
     { label: "AI资讯", href: "/ai-news" },
-    { label: "关于恩禾", href: "/about" },
+    {
+      label: "支持",
+      href: "/contact",
+      children: [
+        { label: "24/7在线支持", href: supportChatPath },
+        { label: "联系我们", href: "/contact" },
+      ],
+    },
   ],
   en: [
     { label: "Home", href: "/en" },
@@ -45,7 +54,14 @@ export const REDESIGN_NAV_ITEMS = {
       ],
     },
     { label: "AI News", href: "/en/ai-news" },
-    { label: "About ENHE", href: "/en/about" },
+    {
+      label: "Support",
+      href: "/en/contact",
+      children: [
+        { label: "24/7 Online Support", href: supportChatPath },
+        { label: "Contact Us", href: "/en/contact" },
+      ],
+    },
   ],
 } as const satisfies Record<RedesignLocale, ReadonlyArray<RedesignNavItem>>;
 

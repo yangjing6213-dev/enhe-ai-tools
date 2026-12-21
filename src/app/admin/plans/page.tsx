@@ -4,6 +4,7 @@ import { getCurrentLocale } from "@/lib/i18n";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { membershipPlans } from "@/lib/membership-plans";
+import { getMembershipQuote, readMembershipOfferEnabled } from "@/lib/membership-pricing";
 
 const copy = {
   zh: {
@@ -31,20 +32,24 @@ export default async function AdminPlansPage() {
     select: { id: true, price: true, durationDays: true, status: true },
   }) : [];
   if (entries.length) {
+    const enabled = await readMembershipOfferEnabled(prisma);
     const en = locale === "en";
     return (
       <AdminSection title={en ? "Membership plans" : "会员套餐"} intro={en ? "Review prices, terms and sales status for the three plans." : "查看三档套餐价格、有效期和销售状态。"}>
         <div className="enhe-admin-content-management enhe-admin-plans grid gap-4 md:grid-cols-3">
           {membershipPlans.map(plan => {
-            const active = entries.some(entry => entry.id === plan.id && entry.status === "active" && entry.price.equals(plan.amount) && entry.durationDays === plan.days);
+            const entry = entries.find(item => item.id === plan.id);
+            const quote = entry ? getMembershipQuote(plan, Number(entry.price), enabled) : null;
+            const active = quote && entry?.status === "active" && entry.durationDays === plan.days;
             return <article key={plan.id} className="enhe-admin-plans-disabled-card">
               <div className="enhe-admin-plans-status">
                 <strong>{en ? plan.englishName : plan.name}</strong>
-                <span>¥{plan.amount} · {plan.days ? `${plan.days} ${en ? "days" : "天"}` : en ? "Lifetime" : "永久"}</span>
+                <span>{quote ? "¥" + quote.amount : "—"} · {plan.days ? `${plan.days} ${en ? "days" : "天"}` : en ? "Lifetime" : "永久"}</span>
                 <span>{active ? en ? "Available" : "可购买" : t.status}</span>
               </div>
             </article>;
           })}
+          <Link href="/admin/settings#membership-pricing" className="enhe-admin-plans-cta md:col-span-3">{en ? "Manage prices and offer" : "管理价格与特惠"}</Link>
           <Link href="/admin/orders" className="enhe-admin-plans-cta md:col-span-3">{en ? "View orders" : "查看订单"}</Link>
         </div>
       </AdminSection>

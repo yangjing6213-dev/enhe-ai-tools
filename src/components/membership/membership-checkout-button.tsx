@@ -38,6 +38,7 @@ export function MembershipCheckoutButton({ planId, title, amount, locale, csrfTo
         <h2 id={titleId}>{title} · ¥{amount}</h2>
         <form action={createMembershipOrderAction}>
           <input type="hidden" name="planId" value={planId} />
+          <input type="hidden" name="expectedAmount" value={amount} />
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="csrfToken" value={csrfToken} />
           <fieldset>

@@ -835,7 +835,7 @@ test("navigation and language links remain immediate after search moves into the
     "AI社区",
     "AI资源AI SkillsAI 工作流AI应用场景",
     "AI资讯",
-    "关于恩禾",
+    "支持24/7在线支持联系我们",
   ]);
   await expect(drawer.locator("[aria-selected]")).toHaveCount(0);
 

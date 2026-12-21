@@ -47,7 +47,9 @@ describe("ENHE redesign public shell candidate", () => {
       "AI 工作流",
       "AI应用场景",
       "AI资讯",
-      "关于恩禾",
+      "支持",
+      "24/7在线支持",
+      "联系我们",
     ];
     let lastIndex = -1;
     for (const label of expectedOrder) {

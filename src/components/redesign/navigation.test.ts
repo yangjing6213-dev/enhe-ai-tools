@@ -28,7 +28,8 @@ describe("public navigation current-page state", () => {
     const resources = REDESIGN_NAV_ITEMS.zh.find((item) => item.href === "/ai-skills");
     expect(isCurrentNavigationItem("/forum/topic/example", forum!)).toBe(true);
     expect(isCurrentNavigationItem("/comfyui-workflows/example", resources!)).toBe(true);
-    expect(isCurrentNavigationItem("/about/team", REDESIGN_NAV_ITEMS.zh.at(-1)!)).toBe(true);
+    expect(isCurrentNavigationItem("/contact", REDESIGN_NAV_ITEMS.zh.at(-1)!)).toBe(true);
+    expect(isCurrentNavigationItem("/about/team", REDESIGN_NAV_ITEMS.zh.at(-1)!)).toBe(false);
     expect(isCurrentNavigationItem("/software", forum!)).toBe(false);
   });
 
@@ -76,6 +77,21 @@ describe("public navigation current-page state", () => {
     expect(accountControlIndex).toBeGreaterThanOrEqual(0);
     expect(headerSource).not.toContain("ThemeToggle");
     expect(languageSwitchIndex).toBeGreaterThan(accountControlIndex);
+  });
+
+  it("ends both menus with support and places About last in the account menus", () => {
+    for (const locale of ["zh", "en"] as const) {
+      const en = locale === "en";
+      const items = REDESIGN_NAV_ITEMS[locale];
+      expect(items.some(item => item.href.endsWith("/about"))).toBe(false);
+      expect(items.at(-1)).toMatchObject({ label: en ? "Support" : "支持", children: [
+        { label: en ? "24/7 Online Support" : "24/7在线支持", href: expect.stringMatching(/^\/chat\/invite\/[\w-]+$/) },
+        { label: en ? "Contact Us" : "联系我们", href: en ? "/en/contact" : "/contact" },
+      ] });
+    }
+    for (const source of [headerSource, mobileMenuSource]) {
+      expect(source.indexOf("关于恩禾")).toBeGreaterThan(source.indexOf("account.adminLabel"));
+    }
   });
 
   it("omits the automatic all-items link from the AI Skill dropdown", () => {

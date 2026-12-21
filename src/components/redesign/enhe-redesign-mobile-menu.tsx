@@ -540,6 +540,9 @@ export function EnheRedesignMobileMenu({
                       {account.adminLabel}
                     </a>
                   ) : null}
+                  <a href={locale === "en" ? "/en/about" : "/about"} onClick={(event) => close(getClickModality(event))}>
+                    {locale === "en" ? "About ENHE" : "关于恩禾"}
+                  </a>
                 </>
               )}
             </div>

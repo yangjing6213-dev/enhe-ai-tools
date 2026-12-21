@@ -1,5 +1,9 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
+import { getOrCreateCsrfToken } from "@/lib/csrf";
+import { membershipPlans } from "@/lib/membership-plans";
+import { isMembershipOfferEnabled, MEMBERSHIP_OFFER_KEY } from "@/lib/membership-pricing";
+import { MembershipPricingForm } from "./membership-pricing-form";
 import { emojiCatalogKey } from "@/lib/emojis";
 import { HOME_PRODUCT_SHOWCASE_SETTING_KEY } from "@/lib/redesign/home/home-product-showcase";
 import { updateSiteSettingAction } from "@/app/admin/actions";
@@ -10,10 +14,16 @@ import { EntryNoticeForm } from "./entry-notice-form";
 import { parseSiteEntryNotice, SITE_ENTRY_NOTICE_KEY } from "@/lib/site-entry-notice";
 
 export default async function AdminSettingsPage() {
-  const settings = await prisma.siteSetting.findMany({ where: { NOT: { key: { startsWith: "card-like:" } } }, orderBy: { key: "asc" } });
+  const [settings, plans, csrfToken] = await Promise.all([
+    prisma.siteSetting.findMany({ where: { NOT: { key: { startsWith: "card-like:" } } }, orderBy: { key: "asc" } }),
+    prisma.vipPlan.findMany({ where: { id: { in: membershipPlans.map(plan => plan.id) } }, select: { id: true, price: true } }),
+    getOrCreateCsrfToken(),
+  ]);
+  const prices = membershipPlans.map(plan => Number(plans.find(row => row.id === plan.id)?.price));
+  const offerEnabled = isMembershipOfferEnabled(settings.find(setting => setting.key === MEMBERSHIP_OFFER_KEY)?.value);
   const announcement = parseSiteAnnouncement(settings.find((setting) => setting.key === SITE_ANNOUNCEMENT_KEY)?.value);
   const entryNotice = parseSiteEntryNotice(settings.find((setting) => setting.key === SITE_ENTRY_NOTICE_KEY)?.value);
-  const dedicatedKeys = [SITE_ANNOUNCEMENT_KEY, SITE_ENTRY_NOTICE_KEY, "alipay_qr", "wechat_qr", emojiCatalogKey, HOME_PRODUCT_SHOWCASE_SETTING_KEY];
+  const dedicatedKeys = [SITE_ANNOUNCEMENT_KEY, SITE_ENTRY_NOTICE_KEY, MEMBERSHIP_OFFER_KEY, "alipay_qr", "wechat_qr", emojiCatalogKey, HOME_PRODUCT_SHOWCASE_SETTING_KEY];
   const generalSettings = settings.filter((setting) => !dedicatedKeys.includes(setting.key));
   return (
     <AdminSection title="网站设置" intro="维护网站公告、首页文案和其他通用配置。">
@@ -22,9 +32,11 @@ export default async function AdminSettingsPage() {
           <Link href="/admin/payment-codes">收款码管理</Link>
           <Link href="/admin/emojis">表情素材</Link>
           <Link href="/admin/product-demos">首页推荐产品管理</Link>
+          <a href="#membership-pricing">会员价格与限时特惠</a>
         </nav>
         <AnnouncementForm initial={announcement} />
         <EntryNoticeForm initial={entryNotice} />
+        <MembershipPricingForm prices={prices} enabled={offerEnabled} csrfToken={csrfToken} />
         <section className="enhe-admin-settings-create-card">
           <div className="enhe-admin-settings-section-heading">
             <div>

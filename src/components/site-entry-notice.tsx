@@ -1,6 +1,7 @@
 "use client";
 
 import { Bell, X } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import type { Locale } from "@/lib/dictionaries";
@@ -12,8 +13,11 @@ import { FavoriteSiteButton } from "@/components/favorite-site-button";
 import { supportsPopoverSelector } from "./redesign/early-mobile-menu";
 import styles from "./site-entry-notice.module.css";
 
-export function SiteEntryNotice({ locale, config }: { locale: Locale; config: SiteEntryNoticeConfig }) {
+const HomeMembershipOffer = dynamic(() => import("./membership/home-membership-offer").then(module => module.HomeMembershipOffer));
+
+export function SiteEntryNotice({ locale, config, offerActive = false }: { locale: Locale; config: SiteEntryNoticeConfig; offerActive?: boolean }) {
   const [visible, setVisible] = useState(false);
+  const [offerReady, setOfferReady] = useState(false);
   const e2eDismissed = useRef<boolean | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -25,23 +29,25 @@ export function SiteEntryNotice({ locale, config }: { locale: Locale; config: Si
   const ending = english ? config.enEnding : config.zhEnding;
 
   useEffect(() => {
-    if (!config.enabled || !isHomePath) {
+    if ((!config.enabled && !offerActive) || !isHomePath) {
       setVisible(false);
+      setOfferReady(false);
       return;
-    }
-    if (e2eDismissed.current === null) {
-      e2eDismissed.current = ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname) && window.localStorage.getItem("enhe-e2e-entry-notice-dismissed-v1") === "1";
     }
     let dismissedInThisSession = false;
     try {
+      if (e2eDismissed.current === null) {
+        e2eDismissed.current = ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname) && window.localStorage.getItem("enhe-e2e-entry-notice-dismissed-v1") === "1";
+      }
       dismissedInThisSession = window.sessionStorage.getItem(SITE_ENTRY_NOTICE_SESSION_KEY) === "1";
     } catch {
       // Treat blocked storage as a fresh visit instead of preventing the page from rendering.
     }
-    if (e2eDismissed.current || dismissedInThisSession) {
-      setVisible(false);
-      return;
-    }
+    const showNotice = config.enabled && !e2eDismissed.current && !dismissedInThisSession;
+    const showNext = () => {
+      setVisible(showNotice);
+      setOfferReady(!showNotice && offerActive);
+    };
 
     // A visitor can already be using the native menu before React mounts.
     // Don't let showModal() dismiss it or interrupt the handoff to support.
@@ -50,20 +56,20 @@ export function SiteEntryNotice({ locale, config }: { locale: Locale; config: Si
         '.redesign-menu-trigger[aria-expanded="true"], .site-floating-mobile-menu-toggle[aria-expanded="true"], ' +
         '.customer-support-widget[data-support-open="true"]'
       ) || (supportsPopoverSelector() && document.querySelector(".redesign-mobile-drawer:popover-open, .site-floating-mobile-menu:popover-open"));
-    if (!menuOpen()) {
-      setVisible(true);
+    if ((!showNotice && !offerActive) || !menuOpen()) {
+      showNext();
       return;
     }
     const observer = new MutationObserver(() => {
       if (menuOpen()) return;
       observer.disconnect();
-      setVisible(true);
+      showNext();
     });
     observer.observe(document.documentElement, {
       subtree: true, attributeFilter: ["aria-expanded", "data-support-open", "popover", "data-enhe-early-menu"]
     });
     return () => observer.disconnect();
-  }, [config.enabled, config.version, isHomePath]);
+  }, [config.enabled, config.version, isHomePath, offerActive]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -82,6 +88,7 @@ export function SiteEntryNotice({ locale, config }: { locale: Locale; config: Si
       // The notice can still close when session storage is unavailable.
     }
     setVisible(false);
+    setOfferReady(offerActive);
   }
 
   function closeDialog() {
@@ -92,7 +99,9 @@ export function SiteEntryNotice({ locale, config }: { locale: Locale; config: Si
     }
   }
 
-  if (!config.enabled || !visible) return null;
+  if (!config.enabled || !visible) {
+    return isHomePath && offerActive && offerReady ? <HomeMembershipOffer locale={locale} /> : null;
+  }
 
   return (
     <dialog

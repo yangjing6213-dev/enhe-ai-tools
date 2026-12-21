@@ -104,11 +104,20 @@
   font-size: 0.9rem;
 }
 .enhe-membership-price strong {
+  overflow-wrap: anywhere;
   color: #152134;
   font-size: clamp(2.3rem, 6vw, 3rem);
   line-height: 1.05;
   font-variant-numeric: tabular-nums;
   font-weight: 760;
+}
+.enhe-membership-special {
+  border-radius: 20px;
+  padding: 3px 8px;
+  color: #a92c0c;
+  background: #fff0d8;
+  font-size: .77rem;
+  font-weight: 700;
 }
 .enhe-membership-benefits {
   list-style: none;

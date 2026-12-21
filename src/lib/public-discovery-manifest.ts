@@ -26,6 +26,8 @@ export const publicDiscoveryRoutes: readonly PublicDiscoveryRoute[] = [
     okfLabel: "ENHE AI overview",
   },
   { path: "/en/about", lastModified: "2026-07-23T00:00:00.000Z" },
+  { path: "/contact" },
+  { path: "/en/contact" },
   { path: "/ai-topics", lastModified: "2026-06-28T00:00:00.000Z" },
   { path: "/en/ai-topics", lastModified: "2026-06-28T00:00:00.000Z" },
   { path: "/ai-topics/ai-content-creation-tools", lastModified: "2026-06-28T00:00:00.000Z" },

@@ -17,7 +17,7 @@ export default async function HomePage() {
   ]);
 
   return (
-    <PublicSiteChrome forceLocale="zh">
+    <PublicSiteChrome forceLocale="zh" offerSurface="home">
       <EnheRedesignHome locale="zh" featuredComments={featuredComments} featuredProducts={featuredProducts} />
     </PublicSiteChrome>
   );

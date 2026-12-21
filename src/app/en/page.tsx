@@ -17,7 +17,7 @@ export default async function EnglishHomePage() {
   ]);
 
   return (
-    <PublicSiteChrome forceLocale="en">
+    <PublicSiteChrome forceLocale="en" offerSurface="home">
       <EnheRedesignHome locale="en" featuredComments={featuredComments} featuredProducts={featuredProducts} />
     </PublicSiteChrome>
   );
