@@ -202,13 +202,18 @@ test.describe("WeChat WebView with inactive popover buttons", () => {
       await trigger.tap();
       await expect(drawer).toBeVisible();
       await expect(quick).toBeHidden();
-      await drawer.locator("summary").tap();
+      await drawer.locator("summary").filter({ hasText: /^AI资源$/ }).tap();
       await expect(drawer.locator('a[href="/ai-trends"]')).toBeVisible();
+      await drawer.locator("summary").filter({ hasText: /^支持$/ }).tap();
+      await expect(drawer.locator('a[href^="/chat/invite/"]')).toHaveText("24/7在线支持");
+      await expect(drawer.locator('a[href="/contact"]')).toBeVisible();
     } finally {
       release();
     }
     await expect(trigger).toHaveAttribute("aria-expanded", "true", { timeout: 15000 });
     await expect(drawer.locator('a[href="/ai-trends"]')).toBeVisible();
+    await expect(drawer.locator('a[href^="/chat/invite/"]')).toBeVisible();
+    await expect(drawer.locator('a[href="/contact"]')).toBeVisible();
     await expect(page.locator("dialog[open]")).toHaveCount(0);
     await page.locator(".redesign-drawer-close").tap();
     await expect(page.locator("#site-entry-notice-title")).toBeVisible();
