@@ -148,8 +148,8 @@ describe("production mobile navigation directional drawer", () => {
     const implementation = `${component}\n${motion}\n${drawerStyles}`;
 
     for (const orderedLabels of [
-      ["AI工具", "AI模型", "AI社区", "AI资源", "AI应用场景", "AI资讯", "关于恩禾"],
-      ["AI Tools", "AI Models", "AI Community", "AI Resources", "AI Use Cases", "AI News", "About ENHE"],
+      ["AI工具", "AI模型", "AI社区", "AI资源", "AI应用场景", "AI资讯", "支持", "24/7在线支持", "联系我们"],
+      ["AI Tools", "AI Models", "AI Community", "AI Resources", "AI Use Cases", "AI News", "Support", "24/7 Online Support", "Contact Us"],
     ]) {
       let lastIndex = -1;
       for (const label of orderedLabels) {
@@ -158,6 +158,11 @@ describe("production mobile navigation directional drawer", () => {
         lastIndex = index;
       }
     }
+
+    expect(navigation).not.toMatch(/label: "(关于恩禾|About ENHE)"/);
+    const account = component.slice(component.indexOf('className="redesign-mobile-account"'));
+    expect(account.match(/<a\s+href=\{[^}]+\}/g)?.at(-1)).toContain('href={locale === "en" ? "/en/about" : "/about"}');
+    expect(account).toContain('"About ENHE" : "关于恩禾"');
 
     expect(implementation).not.toMatch(/transition:\s*all/i);
     expect(implementation).not.toMatch(/scale\(0\)(?!\.)/);
