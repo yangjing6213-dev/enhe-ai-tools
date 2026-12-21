@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { EnheAccountMenu } from "./enhe-account-menu";
+import { EnheDesktopDropdown } from "./enhe-desktop-dropdown";
 import { EmojiText } from "@/components/emoji-text";
 import { EnheHeaderAvatar } from "./enhe-header-avatar";
 import { EnheBrandLockup } from "./enhe-brand-lockup";
@@ -11,11 +12,9 @@ import { EnheRedesignMobileMenu } from "./enhe-redesign-mobile-menu";
 import { PrefetchLink } from "@/components/prefetch-link";
 import {
   NavigationMenu,
-  NavigationMenuContent,
   NavigationMenuItem,
   NavigationMenuLink,
   NavigationMenuList,
-  NavigationMenuTrigger,
 } from "@/components/ui/navigation-menu";
 import { isCurrentNavigationItem, isExactCurrentPage } from "./navigation";
 import type { RedesignAccount, RedesignLanguageHrefs, RedesignLocale, RedesignNavItem } from "./types";
@@ -75,21 +74,7 @@ export function EnheRedesignHeader({
             {navItems.map((item) =>
               item.children?.length ? (
                 <NavigationMenuItem key={item.href}>
-                  <NavigationMenuTrigger
-                    className="redesign-nav-link"
-                    aria-current={isCurrentNavigationItem(currentPathname, item) ? "page" : undefined}
-                  >
-                    <span className="redesign-nav-label">{item.label}</span>
-                  </NavigationMenuTrigger>
-                  <NavigationMenuContent className="redesign-nav-menu-content">
-                    {item.children.map((child) => (
-                      <NavigationMenuLink key={child.href} asChild>
-                        <PrefetchLink className="redesign-nav-dropdown-item" href={child.href} prefetch={false} aria-current={isCurrentNavigationItem(currentPathname, child) ? "page" : undefined}>
-                          {child.label}
-                        </PrefetchLink>
-                      </NavigationMenuLink>
-                    ))}
-                  </NavigationMenuContent>
+                  <EnheDesktopDropdown item={item} pathname={currentPathname} />
                 </NavigationMenuItem>
               ) : (
                 <NavigationMenuItem

@@ -49,10 +49,11 @@ export function SiteEntryNotice({ locale, config, offerActive = false }: { local
       setOfferReady(!showNotice && offerActive);
     };
 
-    // A visitor can already be using the native menu before React mounts.
+    // A visitor can already be using a native menu before React mounts.
     // Don't let showModal() dismiss it or interrupt the handoff to support.
     const menuOpen = () => document.documentElement.hasAttribute("data-enhe-early-menu") ||
       document.querySelector(
+        '.redesign-desktop-nav details[open], .redesign-desktop-nav button[aria-expanded="true"], ' +
         '.redesign-menu-trigger[aria-expanded="true"], .site-floating-mobile-menu-toggle[aria-expanded="true"], ' +
         '.customer-support-widget[data-support-open="true"]'
       ) || (supportsPopoverSelector() && document.querySelector(".redesign-mobile-drawer:popover-open, .site-floating-mobile-menu:popover-open"));
@@ -66,7 +67,7 @@ export function SiteEntryNotice({ locale, config, offerActive = false }: { local
       showNext();
     });
     observer.observe(document.documentElement, {
-      subtree: true, attributeFilter: ["aria-expanded", "data-support-open", "popover", "data-enhe-early-menu"]
+      subtree: true, attributeFilter: ["aria-expanded", "data-support-open", "popover", "data-enhe-early-menu", "open"], childList: true
     });
     return () => observer.disconnect();
   }, [config.enabled, config.version, isHomePath, offerActive]);
