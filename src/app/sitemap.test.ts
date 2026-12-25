@@ -56,8 +56,8 @@ describe("sitemap canonical URL contract", () => {
         slug: "news-legacy",
         title: "AI Agents reshape daily workflows",
         englishTitle: "AI Agents reshape daily workflows",
-        englishSummary: "A useful summary for English readers.",
-        englishContent: "AI agents are changing how teams connect tools, accounts, tutorials, and workflow automation. ".repeat(3),
+        englishSummary: "A useful English summary that explains why this AI news matters for ENHE AI readers and teams.",
+        englishContent: "AI agents are changing how teams connect tools, accounts, tutorials, and workflow automation. ".repeat(10),
         updatedAt: new Date("2026-06-16T01:02:03.000Z")
       }
     ]);
@@ -129,7 +129,7 @@ describe("sitemap canonical URL contract", () => {
         title: "AI agents reshape workplace automation",
         englishTitle: "AI agents reshape workplace automation",
         englishSummary: "A useful English summary that explains why this AI news matters for ENHE AI readers.",
-        englishContent: "AI agents are changing how teams connect tools, accounts, tutorials, and workflow automation. This article explains what changed, why it matters, and how readers can turn the signal into practical next steps for software, courses, and account service planning. ".repeat(2),
+        englishContent: "AI agents are changing how teams connect tools, accounts, tutorials, and workflow automation. This article explains what changed, why it matters, and how readers can turn the signal into practical next steps for software, courses, and account service planning. ".repeat(10),
         updatedAt: new Date("2026-06-16T01:02:03.000Z")
       },
       {
@@ -183,8 +183,8 @@ describe("sitemap canonical URL contract", () => {
         slug: "agent-news",
         title: "Agent News",
         englishTitle: "Agent workflow launch",
-        englishSummary: "A useful summary for English readers.",
-        englishContent: "Agent workflows connect daily tools, software, tutorials, and account services into practical automation. ".repeat(3),
+        englishSummary: "A useful English summary that explains why this AI news matters for ENHE AI readers and teams.",
+        englishContent: "Agent workflows connect daily tools, software, tutorials, and account services into practical automation. ".repeat(10),
         updatedAt: newsUpdatedAt
       }
     ]);

@@ -67,7 +67,7 @@ describe("SEO foundations source contract", () => {
     const settings = read("src/lib/settings.ts");
 
     expect(sitemap).toContain("export const revalidate");
-    expect(sitemap).toContain("staticRouteLastModified");
+    expect(sitemap).toContain("staticLastModified");
     expect(sitemap).toContain('"/skill-learning"');
     expect(sitemap).toContain('"/en/skill-learning"');
     expect(sitemap).toContain('"/legal/copyright-complaint"');

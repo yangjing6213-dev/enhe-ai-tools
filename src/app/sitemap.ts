@@ -56,35 +56,6 @@ const staticRoutes = [
   "/en/legal/minor-protection",
 ] as const;
 
-const staticRouteLastModified: Record<(typeof staticRoutes)[number], Date> = {
-  "/": new Date("2026-06-17T00:00:00.000Z"),
-  "/en": new Date("2026-06-17T00:00:00.000Z"),
-  "/software": new Date("2026-06-17T00:00:00.000Z"),
-  "/en/software": new Date("2026-06-17T00:00:00.000Z"),
-  "/account-services": new Date("2026-06-17T00:00:00.000Z"),
-  "/en/account-services": new Date("2026-06-17T00:00:00.000Z"),
-  "/skill-learning": new Date("2026-06-17T00:00:00.000Z"),
-  "/en/skill-learning": new Date("2026-06-17T00:00:00.000Z"),
-  "/pricing": new Date("2026-06-17T00:00:00.000Z"),
-  "/en/pricing": new Date("2026-06-17T00:00:00.000Z"),
-  "/tutorials": new Date("2026-06-17T00:00:00.000Z"),
-  "/en/tutorials": new Date("2026-06-17T00:00:00.000Z"),
-  "/ai-news": new Date("2026-06-18T00:00:00.000Z"),
-  "/en/ai-news": new Date("2026-06-18T00:00:00.000Z"),
-  "/legal/user-agreement": new Date("2026-06-17T00:00:00.000Z"),
-  "/en/legal/user-agreement": new Date("2026-06-17T00:00:00.000Z"),
-  "/legal/privacy-policy": new Date("2026-06-17T00:00:00.000Z"),
-  "/en/legal/privacy-policy": new Date("2026-06-17T00:00:00.000Z"),
-  "/legal/membership-refund": new Date("2026-06-17T00:00:00.000Z"),
-  "/en/legal/membership-refund": new Date("2026-06-17T00:00:00.000Z"),
-  "/legal/disclaimer": new Date("2026-06-17T00:00:00.000Z"),
-  "/en/legal/disclaimer": new Date("2026-06-17T00:00:00.000Z"),
-  "/legal/copyright-complaint": new Date("2026-06-17T00:00:00.000Z"),
-  "/en/legal/copyright-complaint": new Date("2026-06-17T00:00:00.000Z"),
-  "/legal/minor-protection": new Date("2026-06-17T00:00:00.000Z"),
-  "/en/legal/minor-protection": new Date("2026-06-17T00:00:00.000Z"),
-};
-
 function getPriority(path: string) {
   if (path === "/" || path === "/en") return 1;
   if (path === "/pricing" || path === "/en/pricing") return 0.9;
@@ -150,10 +121,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })
     .catch(() => []);
 
+  const latestContentDate = [...tools, ...newsArticles].reduce<Date>(
+    (latest, item) => (item.updatedAt > latest ? item.updatedAt : latest),
+    new Date(0),
+  );
+  const staticLastModified =
+    latestContentDate.getTime() > 0 ? latestContentDate : new Date();
+
   return [
     ...staticRoutes.map((path) => ({
       url: absoluteSitemapUrl(path),
-      lastModified: staticRouteLastModified[path],
+      lastModified: staticLastModified,
       alternates: {
         languages: buildLanguageAlternates(getCanonicalSourcePath(path)),
       },
@@ -165,7 +143,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
     ...aiTrendTopicPaths.map((path) => ({
       url: absoluteSitemapUrl(path),
-      lastModified: new Date("2026-06-19T00:00:00.000Z"),
+      lastModified: staticLastModified,
       alternates: {
         languages: buildLanguageAlternates("/ai-trends"),
       },

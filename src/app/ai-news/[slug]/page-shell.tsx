@@ -801,7 +801,7 @@ async function getRelatedTools(ids: string[], keywords: string[]) {
     }),
   ]);
 
-  return mergeAiNewsRelatedItems([explicit, keywordMatched, fallback], 3);
+  return mergeAiNewsRelatedItems([explicit, keywordMatched, fallback], 4);
 }
 
 async function getRelatedTutorials(ids: string[], keywords: string[]) {
@@ -837,7 +837,7 @@ async function getRelatedTutorials(ids: string[], keywords: string[]) {
     }),
   ]);
 
-  return mergeAiNewsRelatedItems([explicit, keywordMatched, fallback], 3);
+  return mergeAiNewsRelatedItems([explicit, keywordMatched, fallback], 4);
 }
 
 async function getRelatedNewsArticles(

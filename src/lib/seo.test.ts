@@ -110,7 +110,7 @@ describe("seo helpers", () => {
   it("builds homepage titles as brand plus business scope", () => {
     expect(buildHomeMetadataTitle("en", "ENHE AI")).toBe("ENHE AI | AI News, Apps, Accounts & Courses");
     expect(buildHomeMetadataTitle("zh", "恩禾 ENHE AI")).toBe(
-      "恩禾 ENHE AI | 让 AI 真正为每个人所用，把复杂变简单，把效率变价值。",
+      "恩禾 ENHE AI | AI工具·本地部署·数字人口播·开源大模型",
     );
   });
 });

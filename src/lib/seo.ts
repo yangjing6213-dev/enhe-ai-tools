@@ -4,7 +4,9 @@ import type { Locale } from "@/lib/dictionaries";
 export const fallbackSiteBaseUrl = "https://www.enhe-tech.com.cn";
 export const siteName = "ENHE AI";
 export const defaultSiteDescription =
-  "Live in symbiosis with AI, awaken in this era, and define the future through creation.";
+  "恩禾 ENHE AI：AI工具导航与本地部署、数字人口播、AI短剧提示词、开源大模型、AI资讯与技能课程，帮你选对工具、快速落地。";
+export const defaultSiteDescriptionEn =
+  "ENHE AI: AI tools, local deployment guides, digital human video, open-source models, AI news and skill courses.";
 export const defaultBrandIcon = "/images/brand/enhe-icon-gradient-white-bg-cropped.png";
 export const defaultOgImage = "/images/brand/enhe-icon-gradient-transparent-cropped.png";
 
@@ -306,7 +308,7 @@ export function buildHomeMetadataTitle(locale: Locale, brand = siteName) {
   const scope =
     locale === "en"
       ? "AI News, Apps, Accounts & Courses"
-      : "让 AI 真正为每个人所用，把复杂变简单，把效率变价值。";
+      : "AI工具·本地部署·数字人口播·开源大模型";
   return truncateText(
     `${normalizeWhitespace(brand)} | ${scope}`,
     locale === "en" ? 62 : 64,
@@ -336,7 +338,7 @@ export function buildHomeMetaDescription(
     return "ENHE AI brings together global AI news, AI software apps, account service guidance, skill courses, and practical tutorials to turn AI changes into productivity.";
   }
 
-  return "恩禾 ENHE AI 聚合 AI前沿资讯、AI软件应用、AI账号服务、AI技能课程与实用教程，帮助用户理解趋势、选择工具、提升效率并把想法落地。";
+  return "恩禾 ENHE AI 聚合 AI工具、本地部署教程、数字人口播、AI短剧提示词、开源大模型、AI资讯与技能课程，帮你选对工具、快速落地、提升效率。";
 }
 
 export function buildListingMetaDescription(

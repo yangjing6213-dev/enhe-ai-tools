@@ -49,7 +49,11 @@ const nextConfig: NextConfig = {
       { source: "/online-tools", destination: "/account-services", statusCode: 301 },
       { source: "/online-tools/:slug*", destination: "/account-services/:slug*", statusCode: 301 },
       { source: "/en/online-tools", destination: "/en/account-services", statusCode: 301 },
-      { source: "/en/online-tools/:slug*", destination: "/en/account-services/:slug*", statusCode: 301 }
+      { source: "/en/online-tools/:slug*", destination: "/en/account-services/:slug*", statusCode: 301 },
+      { source: "/product/:slug", destination: "/software/:slug", statusCode: 301 },
+      { source: "/products/:slug", destination: "/software/:slug", statusCode: 301 },
+      { source: "/news/:slug", destination: "/ai-news/:slug", statusCode: 301 },
+      { source: "/en/news/:slug", destination: "/en/ai-news/:slug", statusCode: 301 }
     ];
   },
   async headers() {

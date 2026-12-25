@@ -233,7 +233,7 @@ describe("AI news helpers", () => {
           "A concise summary for English readers that explains workflow impact and practical next steps.",
         englishContent:
           "This update matters because it changes how teams can connect model capabilities with everyday workflows, review practical impact, compare related tools, and decide what workflow should be tested next. ".repeat(
-            3,
+            6,
           ),
       }),
     ).toBe(true);
