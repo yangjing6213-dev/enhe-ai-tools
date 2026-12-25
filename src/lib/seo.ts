@@ -5,7 +5,9 @@ import { localeSwitchQueryName } from "@/lib/locale-routing";
 export const fallbackSiteBaseUrl = "https://www.enhe-tech.com.cn";
 export const siteName = "ENHE AI";
 export const defaultSiteDescription =
-  "ENHE AI helps users apply AI to real tasks: work faster, create content, organize material, learn skills, and choose safer AI paths.";
+  "恩禾 ENHE AI：AI工具导航与本地部署、数字人口播、AI短剧提示词、开源大模型、AI资讯与技能课程，帮你选对工具、快速落地。";
+export const defaultSiteDescriptionEn =
+  "ENHE AI: AI tools, local deployment guides, digital human video, open-source models, AI news and skill courses.";
 export const defaultBrandIcon = "/images/brand/enhe-icon-gradient-white-bg-cropped.png";
 export const defaultOgImage = "/images/brand/enhe-ai-og-white-1200x630.png";
 
@@ -446,7 +448,7 @@ export function buildHomeMetadataTitle(locale: Locale, brand = siteName) {
   const scope =
     locale === "en"
       ? "AI Tools, News, Account Services & Courses"
-      : "AI工具、AI资讯、账号服务与技能课程";
+      : "AI工具·本地部署·数字人口播·开源大模型";
   return truncateText(
     `${normalizeWhitespace(brand)} | ${scope}`,
     locale === "en" ? 62 : 64,

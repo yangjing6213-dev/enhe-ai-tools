@@ -142,6 +142,10 @@ const nextConfig: NextConfig = {
       { source: "/okf/", destination: "/okf/index.md", statusCode: 308 },
       { source: "/online-tools", destination: "/account-services", statusCode: 301 },
       { source: "/en/online-tools", destination: "/en/account-services", statusCode: 301 },
+      { source: "/product/:slug", destination: "/software/:slug", statusCode: 301 },
+      { source: "/products/:slug", destination: "/software/:slug", statusCode: 301 },
+      { source: "/news/:slug", destination: "/ai-news/:slug", statusCode: 301 },
+      { source: "/en/news/:slug", destination: "/en/ai-news/:slug", statusCode: 301 },
     ];
   },
   async headers() {

@@ -817,7 +817,7 @@ function buildNewsKeywordOr(keywords: string[]) {
 }
 
 async function getRelatedTools(ids: string[]) {
-  const selectedIds = [...new Set(ids)].slice(0, 3);
+  const selectedIds = [...new Set(ids)].slice(0, 4);
   if (!selectedIds.length) return [];
   const { prisma } = await import("@/lib/db");
   const selected = await prisma.tool.findMany({

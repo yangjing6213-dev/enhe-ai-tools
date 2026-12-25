@@ -650,11 +650,11 @@ export function isEnglishNewsArticleIndexable(article: {
 
   return (
     title.length >= 12 &&
-    summary.length >= 24 &&
-    content.length >= 180 &&
+    summary.length >= 80 &&
+    content.length >= 800 &&
     isUsableEnglishNewsText(title, 3) &&
     isUsableEnglishNewsText(summary, 8) &&
-    isUsableEnglishNewsText(content, 45, true)
+    isUsableEnglishNewsText(content, 150, true)
   );
 }
 

@@ -142,7 +142,7 @@ describe("sitemap canonical URL contract", () => {
     }
 
     expect(entries.find((entry) => entry.url === "https://www.enhe-tech.com.cn/about")?.lastModified)
-      .toEqual(new Date("2026-07-23T00:00:00.000Z"));
+      .toEqual(new Date("2026-12-26T00:00:00.000Z"));
   });
 
   it("uses the published policy revision date for both languages of the legal pages", async () => {
@@ -212,8 +212,8 @@ describe("sitemap canonical URL contract", () => {
         slug: "news-legacy",
         title: "AI Agents reshape daily workflows",
         englishTitle: "AI Agents reshape daily workflows",
-        englishSummary: "A useful summary for English readers.",
-        englishContent: "AI agents are changing how teams connect tools, accounts, tutorials, and workflow automation. ".repeat(3),
+        englishSummary: "A useful English summary that explains why this AI news matters for ENHE AI readers and teams.",
+        englishContent: "AI agents are changing how teams connect tools, accounts, tutorials, and workflow automation. ".repeat(10),
         updatedAt: new Date("2026-06-16T01:02:03.000Z")
       }
     ]);
@@ -304,8 +304,8 @@ describe("sitemap canonical URL contract", () => {
       slug,
       title: "资讯",
       englishTitle: "A practical guide to choosing AI tools",
-      englishSummary: "A useful English summary that explains how to choose AI tool websites.",
-      englishContent: "Choosing an AI tool website requires checking positioning, tools, tutorials, account guidance, sources, and FAQ coverage. ".repeat(3),
+      englishSummary: "A useful English summary that explains how to choose AI tool websites for daily work and teams.",
+      englishContent: "Choosing an AI tool website requires checking positioning, tools, tutorials, account guidance, sources, and FAQ coverage. ".repeat(10),
       updatedAt: new Date("2026-06-25T10:20:43.395Z"),
     })));
     const { default: sitemap } = await import("@/app/sitemap");
@@ -331,8 +331,8 @@ describe("sitemap canonical URL contract", () => {
         slug: "how-to-choose-ai-tool-website",
         title: "AI工具站如何选择？",
         englishTitle: "How To Choose An AI Tool Website",
-        englishSummary: "A useful English summary that explains how to choose AI tool websites.",
-        englishContent: "Choosing an AI tool website requires checking positioning, tools, tutorials, account guidance, sources, and FAQ coverage. ".repeat(3),
+        englishSummary: "A useful English summary that explains how to choose AI tool websites for daily work and teams.",
+        englishContent: "Choosing an AI tool website requires checking positioning, tools, tutorials, account guidance, sources, and FAQ coverage. ".repeat(10),
         updatedAt: new Date("2026-06-25T10:20:43.395Z")
       }
     ]);
@@ -398,7 +398,7 @@ describe("sitemap canonical URL contract", () => {
         title: "AI agents reshape workplace automation",
         englishTitle: "AI agents reshape workplace automation",
         englishSummary: "A useful English summary that explains why this AI news matters for ENHE AI readers.",
-        englishContent: "AI agents are changing how teams connect tools, accounts, tutorials, and workflow automation. This article explains what changed, why it matters, and how readers can turn the signal into practical next steps for software, courses, and account service planning. ".repeat(2),
+        englishContent: "AI agents are changing how teams connect tools, accounts, tutorials, and workflow automation. This article explains what changed, why it matters, and how readers can turn the signal into practical next steps for software, courses, and account service planning. ".repeat(10),
         updatedAt: new Date("2026-06-16T01:02:03.000Z")
       },
       {
@@ -452,8 +452,8 @@ describe("sitemap canonical URL contract", () => {
         slug: "agent-news",
         title: "Agent News",
         englishTitle: "Agent workflow launch",
-        englishSummary: "A useful summary for English readers.",
-        englishContent: "Agent workflows connect daily tools, software, tutorials, and account services into practical automation. ".repeat(3),
+        englishSummary: "A useful English summary that explains why this AI news matters for ENHE AI readers and teams.",
+        englishContent: "Agent workflows connect daily tools, software, tutorials, and account services into practical automation. ".repeat(10),
         updatedAt: newsUpdatedAt
       }
     ]);
@@ -473,8 +473,8 @@ describe("sitemap canonical URL contract", () => {
         slug: `news-${index + 1}`,
         title: `AI workflow update ${index + 1}`,
         englishTitle: `AI workflow update ${index + 1}`,
-        englishSummary: "A useful English summary for AI workflow readers.",
-        englishContent: "This article explains AI workflow changes and practical next steps for users. ".repeat(4),
+        englishSummary: "A useful English summary for AI workflow readers who want practical next steps and clear guidance.",
+        englishContent: "This article explains AI workflow changes and practical next steps for users. ".repeat(14),
         updatedAt: new Date(`2026-06-${String(index + 1).padStart(2, "0")}T01:02:03.000Z`),
       })),
     );
@@ -496,8 +496,8 @@ describe("sitemap canonical URL contract", () => {
     prismaMock.tool.findMany.mockResolvedValue([]);
     prismaMock.newsArticle.findMany.mockResolvedValue(Array.from({ length: 19 }, (_, index) => ({
       slug: `raw-${index}`, title: `Raw ${index}`, englishTitle: `English article ${index}`,
-      englishSummary: "This article explains a useful workflow for English readers.",
-      englishContent: "A practical workflow explanation with clear steps and sources for English readers. ".repeat(5),
+      englishSummary: "This article explains a useful workflow for English readers with practical steps, sources, and checks.",
+      englishContent: "A practical workflow explanation with clear steps and sources for English readers. ".repeat(10),
       updatedAt: new Date("2026-10-13T00:00:00Z"),
     })));
     listingMock.mockImplementation(async ({ locale }) => ({ articles: [], total: locale === "en" ? 9 : 18 }));

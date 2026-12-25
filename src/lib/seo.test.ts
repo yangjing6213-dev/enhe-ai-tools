@@ -152,7 +152,7 @@ describe("seo helpers", () => {
       "ENHE AI | AI Tools, News, Account Services & Courses",
     );
     expect(buildHomeMetadataTitle("zh", "恩禾 ENHE AI")).toBe(
-      "恩禾 ENHE AI | AI工具、AI资讯、账号服务与技能课程",
+      "恩禾 ENHE AI | AI工具·本地部署·数字人口播·开源大模型",
     );
 
     const chineseDescription = buildHomeMetaDescription("zh");

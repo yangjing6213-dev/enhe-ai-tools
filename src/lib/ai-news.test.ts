@@ -443,7 +443,7 @@ describe("AI news helpers", () => {
           "A concise summary for English readers that explains workflow impact and practical next steps.",
         englishContent:
           "This update matters because it changes how teams can connect model capabilities with everyday workflows, review practical impact, compare related tools, and decide what workflow should be tested next. ".repeat(
-            3,
+            6,
           ),
       }),
     ).toBe(true);
@@ -469,7 +469,7 @@ describe("AI news helpers", () => {
           "The Alibaba model update changes workflow choices for English readers and gives teams concrete compatibility checks.",
         englishContent:
           "The \u901a\u4e49\u5343\u95ee update matters because teams need to compare supported models, review account and data boundaries, test one representative workflow, record the result, and decide whether an upgrade is appropriate. ".repeat(
-            3,
+            6,
           ),
       }),
     ).toBe(true);
@@ -481,7 +481,7 @@ describe("AI news helpers", () => {
         englishTitle: "Global AI agent trust and interoperability initiative",
         englishSummary:
           "The initiative explains identity, discovery, privacy, security, and cross-platform execution for AI agents.",
-        englishContent: `${"This English analysis explains the source facts, workflow impact, governance boundaries, and practical checks for users. ".repeat(8)} Official source: 推动全球智能体互信互联互通合作倡议.`,
+        englishContent: `${"This English analysis explains the source facts, workflow impact, governance boundaries, and practical checks for users. ".repeat(12)} Official source: 推动全球智能体互信互联互通合作倡议.`,
       }),
     ).toBe(true);
   });
@@ -503,19 +503,19 @@ describe("AI news helpers", () => {
     ).toBe(false);
     expect(
       isUsableEnglishNewsText(
-        `${"This English workflow context remains detailed and actionable. ".repeat(8)}\u901a\u4e49\u5343\u95ee, \u6587\u5fc3\u4e00\u8a00, \u817e\u8baf\u6df7\u5143`,
+        `${"This English workflow context remains detailed and actionable. ".repeat(12)}\u901a\u4e49\u5343\u95ee, \u6587\u5fc3\u4e00\u8a00, \u817e\u8baf\u6df7\u5143`,
         40,
       ),
     ).toBe(true);
     expect(
       isUsableEnglishNewsText(
-        `${"This English workflow context remains detailed and actionable. ".repeat(8)}\u901a\u4e49\u5343\u95ee\u6587\u5fc3\u4e00\u8a00\u4e91`,
+        `${"This English workflow context remains detailed and actionable. ".repeat(12)}\u901a\u4e49\u5343\u95ee\u6587\u5fc3\u4e00\u8a00\u4e91`,
         40,
       ),
     ).toBe(false);
     expect(
       isUsableEnglishNewsText(
-        `${"This English workflow context remains detailed and actionable. ".repeat(8)}${"\u4e2d".repeat(40)}`,
+        `${"This English workflow context remains detailed and actionable. ".repeat(12)}${"\u4e2d".repeat(40)}`,
         40,
       ),
     ).toBe(false);
@@ -524,7 +524,7 @@ describe("AI news helpers", () => {
   it("still rejects a substantial untranslated Chinese block", () => {
     expect(
       isUsableEnglishNewsText(
-        `${"This English introduction explains the workflow impact and next steps. ".repeat(8)}\u8fd9\u662f\u4e00\u6bb5\u660e\u663e\u672a\u7ffb\u8bd1\u7684\u4e2d\u6587\u6b63\u6587\u5185\u5bb9\u5e76\u4e14\u4e0d\u5e94\u51fa\u73b0\u5728\u82f1\u6587\u9875\u9762`,
+        `${"This English introduction explains the workflow impact and next steps. ".repeat(12)}\u8fd9\u662f\u4e00\u6bb5\u660e\u663e\u672a\u7ffb\u8bd1\u7684\u4e2d\u6587\u6b63\u6587\u5185\u5bb9\u5e76\u4e14\u4e0d\u5e94\u51fa\u73b0\u5728\u82f1\u6587\u9875\u9762`,
         45,
       ),
     ).toBe(false);
