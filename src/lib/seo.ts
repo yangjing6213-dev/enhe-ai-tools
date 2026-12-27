@@ -808,7 +808,9 @@ export function buildToolMetadataTitle({
   maxLength,
   locale = "zh",
 }: BuildTitleInput) {
-  const targetMaxLength = maxLength ?? (locale === "en" ? 58 : 42);
+  // Chinese titles carry dense keywords; 42 chars cut product names mid-phrase
+  // (e.g. locmodel). 60 keeps the full name plus brand suffix intact.
+  const targetMaxLength = maxLength ?? (locale === "en" ? 58 : 60);
   const { primaryName, secondaryName } = resolveToolTitleNames(
     name,
     englishName,

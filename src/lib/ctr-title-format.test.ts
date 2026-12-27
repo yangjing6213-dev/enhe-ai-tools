@@ -67,7 +67,20 @@ describe("CTR title formatting", () => {
       locale: "zh",
     });
 
-    expect(title.length).toBeLessThanOrEqual(42);
+    expect(title.length).toBeLessThanOrEqual(60);
     expect(title).toMatch(/\| 恩禾 ENHE AI$/);
+  });
+
+  it("keeps the full locmodel Chinese product name without mid-phrase truncation", () => {
+    const title = buildToolMetadataTitle({
+      name: "locmodel 本地部署 AI 工具：Windows 一键运行开源大模型、图片与视频生成",
+      englishName: null,
+      brand: "恩禾 ENHE AI",
+      locale: "zh",
+    });
+
+    expect(title).toBe(
+      "locmodel 本地部署 AI 工具：Windows 一键运行开源大模型、图片与视频生成 | 恩禾 ENHE AI",
+    );
   });
 });

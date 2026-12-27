@@ -234,7 +234,8 @@ describe("tool localization helpers", () => {
     );
     expect(buildLocalizedToolSummary(tool, "zh")).toBe("\u4e2d\u6587\u5de5\u5177\u6458\u8981\u3002");
     expect(buildLocalizedToolLongContent(tool, "zh")).toBe("\u4e2d\u6587\u5de5\u5177\u8be6\u60c5\u3002");
-    expect(shouldIndexEnglishToolPage(tool)).toBe(true);
+    // Genuine but thin English body copy (<60 words) stays noindex.
+    expect(shouldIndexEnglishToolPage(tool)).toBe(false);
   });
 
   it("marks english detail pages without genuine english source copy as non-indexable", () => {
@@ -249,6 +250,7 @@ describe("tool localization helpers", () => {
       }),
     ).toBe(false);
 
+    // Thin English body copy stays noindex even with an English name.
     expect(
       shouldIndexEnglishToolPage({
         slug: "enhe-copy-cleaner",
@@ -258,6 +260,19 @@ describe("tool localization helpers", () => {
           "Clean extra spaces, line breaks, and special characters for faster content editing.",
         content:
           "Use this tool to clean copy, links, headlines, and social snippets before publishing.",
+        type: "online",
+      }),
+    ).toBe(false);
+
+    expect(
+      shouldIndexEnglishToolPage({
+        slug: "enhe-copy-cleaner",
+        name: copyCleanerName,
+        englishName: "ENHE Copy Cleaner",
+        shortDescription:
+          "Clean extra spaces, line breaks, and special characters for faster content editing.",
+        content:
+          "Use this tool to clean copy, links, headlines, and social snippets before publishing them anywhere. It removes duplicated spaces, normalizes line breaks, trims stray punctuation, and keeps the original meaning intact so editors can paste the result straight into articles, product pages, newsletters, or social posts without manual cleanup work every single time they prepare new content for their audience.",
         type: "online",
       }),
     ).toBe(true);

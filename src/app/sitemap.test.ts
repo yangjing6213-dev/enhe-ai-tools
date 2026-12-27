@@ -378,7 +378,7 @@ describe("sitemap canonical URL contract", () => {
         name: "English Ready App",
         englishName: "English Ready App",
         shortDescription: "A complete English summary for productivity workflows.",
-        content: "This complete English tool page explains practical AI workflows, use cases, access notes, pricing context, and how teams can evaluate the app before adding it to daily operations.",
+        content: "This complete English tool page explains practical AI workflows, use cases, access notes, pricing context, and how teams can evaluate the app before adding it to daily operations. It also covers setup requirements, supported file formats, collaboration features, export options, common troubleshooting steps, and the support channels available when users need help configuring the workspace for their own projects and recurring production tasks.",
         type: "software",
         updatedAt: new Date("2026-06-19T01:02:03.000Z")
       },

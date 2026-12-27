@@ -858,11 +858,14 @@ export function shouldIndexEnglishToolPage(
 
   if (reviewedEnglishIndexableToolSlugs.has(tool.slug)) return true;
 
+  // Thin English tool pages dilute site quality signals (GSC: English pages
+  // took 72% of impressions at 0.34% CTR). Require substantive English body
+  // copy before indexing; reviewed slugs above stay exempt.
   return (
     (isLocalizedEnglishCopy(sourceSummary, 6) ||
       Boolean(englishOverride) ||
       Boolean(buildEnglishSummaryFromContent(tool.content))) &&
-    isLocalizedEnglishCopy(sourceContent, 12)
+    isLocalizedEnglishCopy(sourceContent, 60)
   );
 }
 
