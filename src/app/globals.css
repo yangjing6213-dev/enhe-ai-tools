@@ -1903,6 +1903,20 @@ select option:disabled {
   line-height: 1.7;
 }
 
+
+.public-search-empty-recommendations { border-top: 1px solid rgba(255,255,255,.08); padding: 18px 4px 24px; }
+.public-search-empty-recommendations h2 { margin: 0 0 12px; font-size: 15px; color: var(--marketing-text); }
+.public-search-hot-keywords { margin-bottom: 22px; }
+.public-search-hot-keywords > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.public-search-hot-keywords a { border: 1px solid rgba(255,255,255,.14); border-radius: 999px; padding: 6px 14px; font-size: 13px; color: var(--marketing-text); }
+.public-search-hot-keywords a:hover { background: rgba(65,197,219,.12); }
+.public-search-hot-products { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.public-search-hot-product { display: grid; gap: 6px; align-content: start; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; padding: 16px; color: var(--marketing-text); }
+.public-search-hot-product:hover { background: rgba(65,197,219,.08); }
+.public-search-hot-product strong { font-size: 15px; line-height: 1.4; }
+.public-search-hot-product small { display: -webkit-box; overflow: hidden; color: var(--marketing-muted); font-size: 13px; line-height: 1.55; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.public-search-hot-price { color: var(--marketing-accent); font-size: 14px; font-weight: 800; }
+
 .public-search-results {
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   padding: 4px 0 12px;

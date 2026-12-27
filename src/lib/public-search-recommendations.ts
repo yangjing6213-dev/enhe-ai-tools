@@ -44,3 +44,58 @@ export async function getPublicSearchRecommendations(locale: Locale): Promise<Se
     return [];
   }
 }
+
+export type SearchEmptyRecommendation = SearchRecommendation & {
+  description: string;
+  priceLabel: string;
+};
+
+export const hotSearchKeywords: Record<Locale, string[]> = {
+  zh: ["locmodel", "本地部署", "AI生成视频", "开源大模型", "数字人", "GitHub镜像"],
+  en: ["locmodel", "local AI", "AI video generator", "open source models", "digital human", "GitHub mirror"],
+};
+
+const getHotProducts = unstable_cache(
+  async () => prisma.tool.findMany({
+    where: { status: "published", type: { in: ["software", "ai_skill"] } },
+    select: {
+      id: true, slug: true, name: true, englishName: true, type: true,
+      shortDescription: true, englishValueProposition: true, downloadPrice: true,
+      category: { select: { name: true } },
+    },
+    orderBy: [
+      { isHomeRecommended: "desc" },
+      { usageCount: "desc" },
+      { downloadCount: "desc" },
+      { sortOrder: "asc" },
+      { id: "asc" },
+    ],
+    take: 6,
+  }),
+  ["public-search-hot-products"],
+  { revalidate: 300, tags: ["public-tools"] },
+);
+
+export function formatSearchPriceLabel(price: unknown, locale: Locale): string {
+  const value = Number(price ?? 0);
+  if (!Number.isFinite(value) || value <= 0) return locale === "en" ? "Free" : "免费";
+  return `¥${value.toFixed(2).replace(/\.00$/, "")}`;
+}
+
+export async function getSearchEmptyRecommendations(locale: Locale): Promise<SearchEmptyRecommendation[]> {
+  if (!process.env.DATABASE_URL?.trim()) return [];
+  try {
+    const products = await getHotProducts();
+    return products.map((product) => ({
+      id: product.id,
+      title: resolveLocalizedToolIdentity(product, locale).primaryName,
+      category: resolveLocalizedToolCategoryName(product.category?.name, product.type, locale),
+      href: buildCanonicalToolPath(product, locale),
+      description: (locale === "en" ? product.englishValueProposition?.trim() : "") || product.shortDescription,
+      priceLabel: formatSearchPriceLabel(product.downloadPrice, locale),
+    }));
+  } catch {
+    console.error("[search] Hot product recommendations are temporarily unavailable.");
+    return [];
+  }
+}

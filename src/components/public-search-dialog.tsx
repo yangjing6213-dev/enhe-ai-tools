@@ -34,6 +34,8 @@ type PublicSearchDialogProps = {
     next?: string;
   };
   failed: boolean;
+  emptyRecommendations?: Array<{ id: string; title: string; category: string; href: string; description: string; priceLabel: string }>;
+  hotKeywords?: string[];
   analyticsLocale?: "zh" | "en";
   labels: {
     title: string;
@@ -44,6 +46,8 @@ type PublicSearchDialogProps = {
     loading: string;
     initialText: string;
     emptyText: string;
+    hotProductsTitle: string;
+    hotKeywordsTitle: string;
     errorText: string;
     resultCount: string;
     pagination: string;
@@ -61,6 +65,8 @@ export function PublicSearchDialog({
   results,
   pagination,
   failed,
+  emptyRecommendations = [],
+  hotKeywords = [],
   analyticsLocale,
   labels,
 }: PublicSearchDialogProps) {
@@ -268,6 +274,38 @@ export function PublicSearchDialog({
           {statusText}
         </p>
 
+
+        {!failed && query && !results.length && (emptyRecommendations.length || hotKeywords.length) ? (
+          <div className="public-search-empty-recommendations">
+            {hotKeywords.length ? (
+              <div className="public-search-hot-keywords">
+                <h2>{labels.hotKeywordsTitle}</h2>
+                <div>
+                  {hotKeywords.map((keyword) => (
+                    <Link key={keyword} prefetch={false} href={`${searchPath}?${new URLSearchParams({ q: keyword }).toString()}`}>
+                      {keyword}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            {emptyRecommendations.length ? (
+              <>
+                <h2>{labels.hotProductsTitle}</h2>
+                <div className="public-search-hot-products">
+                  {emptyRecommendations.map((product) => (
+                    <PrefetchLink key={product.id} prefetch={false} href={product.href} className="public-search-hot-product cursor-target">
+                      <span className="public-search-result-type">{product.category}</span>
+                      <strong>{product.title}</strong>
+                      <small>{product.description}</small>
+                      <span className="public-search-hot-price">{product.priceLabel}</span>
+                    </PrefetchLink>
+                  ))}
+                </div>
+              </>
+            ) : null}
+          </div>
+        ) : null}
         {!failed && results.length ? (
           <div className="public-search-results">
             {results.map((result) => (

@@ -6,6 +6,10 @@ import {
   searchPublicContent,
 } from "@/lib/public-search";
 import { buildLocalePath, buildPageMetadata } from "@/lib/seo";
+import {
+  getSearchEmptyRecommendations,
+  hotSearchKeywords,
+} from "@/lib/public-search-recommendations";
 
 type SearchPageParams = Record<string, string | string[] | undefined>;
 const pageSize = 30;
@@ -39,6 +43,8 @@ const searchCopy = {
     loading: "正在搜索...",
     initialText: "输入关键词开始搜索。",
     emptyText: "没有找到匹配的公开内容，请尝试其他关键词。",
+    hotProductsTitle: "热门产品",
+    hotKeywordsTitle: "热门搜索",
     errorText: "搜索暂时不可用，请稍后重试。",
     resultCount: "找到 {count} 条公开内容",
     pagination: "搜索结果分页",
@@ -69,6 +75,8 @@ const searchCopy = {
     loading: "Searching...",
     initialText: "Enter a keyword to start searching.",
     emptyText: "No matching public content. Try another keyword.",
+    hotProductsTitle: "Popular products",
+    hotKeywordsTitle: "Popular searches",
     errorText: "Search is temporarily unavailable. Please try again later.",
     resultCount: "{count} public results",
     pagination: "Search result pages",
@@ -133,6 +141,10 @@ export async function SearchPageShell({
     }
   }
 
+  const showEmptyRecommendations = Boolean(query) && !failed && results.length === 0 && !isDbFreeMode;
+  const emptyRecommendations = showEmptyRecommendations
+    ? await getSearchEmptyRecommendations(forceLocale)
+    : [];
   const totalPages = Math.max(1, Math.ceil(results.length / pageSize));
   const page = Math.min(requestedPage, totalPages);
   const start = (page - 1) * pageSize;
@@ -154,6 +166,8 @@ export async function SearchPageShell({
           next: page < totalPages ? searchHref(forceLocale, query, page + 1) : undefined,
         }}
         failed={failed}
+        emptyRecommendations={emptyRecommendations}
+        hotKeywords={showEmptyRecommendations ? hotSearchKeywords[forceLocale] : []}
         analyticsLocale={isDbFreeMode ? undefined : forceLocale}
         labels={
           isDbFreeMode
