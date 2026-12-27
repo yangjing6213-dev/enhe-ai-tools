@@ -141,13 +141,12 @@ describe("locale switch redirects", () => {
     expect(location.searchParams.get("returnTo")).toBe("/admin");
   });
 
-  it("keeps the English admin boundary on the English login path", () => {
+  it("permanently redirects the English admin path to the real admin tree", () => {
     const response = middleware(new NextRequest("https://www.enhe-tech.com.cn/en/admin"));
 
-    expect(response.status).toBe(307);
+    expect(response.status).toBe(308);
     const location = new URL(response.headers.get("location")!);
-    expect(location.pathname).toBe("/en/login");
-    expect(location.searchParams.get("returnTo")).toBe("/en/admin");
+    expect(location.pathname).toBe("/admin");
   });
 
   it("preserves the requested admin page and filters through sign-in", () => {
@@ -160,14 +159,15 @@ describe("locale switch redirects", () => {
     expect(location.searchParams.get("returnTo")).toBe("/admin/orders?status=pending&page=2");
   });
 
-  it("preserves nested English admin paths through the English sign-in page", () => {
+  it("preserves nested English admin paths and filters when redirecting to the real admin tree", () => {
     const response = middleware(
       new NextRequest("https://www.enhe-tech.com.cn/en/admin/users?status=active"),
     );
 
+    expect(response.status).toBe(308);
     const location = new URL(response.headers.get("location")!);
-    expect(location.pathname).toBe("/en/login");
-    expect(location.searchParams.get("returnTo")).toBe("/en/admin/users?status=active");
+    expect(location.pathname).toBe("/admin/users");
+    expect(location.searchParams.get("status")).toBe("active");
   });
 
   it("does not replay an unauthenticated admin action as a POST to the login page", () => {

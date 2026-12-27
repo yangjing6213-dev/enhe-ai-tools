@@ -25,8 +25,8 @@ type PayPageProps = {
 };
 
 export default async function PayPage({ params, searchParams }: PayPageProps) {
-  const user = await requireUser();
   const { id } = await params;
+  const user = await requireUser(undefined, `/orders/${id}/pay`);
   const reuseNotice = (await searchParams)?.existingChannel === "1";
   const requestHeaders = await headers();
   const clientIp =
@@ -100,8 +100,8 @@ export default async function PayPage({ params, searchParams }: PayPageProps) {
   const paymentChannelCopy = isWechatPayment
     ? {
         methodLabel: "微信支付",
-        guide: "请使用微信扫码完成支付，付款后页面会自动更新。",
-        checkoutLabel: "打开收银台"
+        guide: "请使用微信扫码完成支付，付款后页面会自动更新。手机同机支付：可点「打开微信收银台」跳转，或截图保存二维码后在微信「扫一扫」中从相册识别。",
+        checkoutLabel: "打开微信收银台"
       }
     : {
         methodLabel: "支付宝",
@@ -229,7 +229,7 @@ export default async function PayPage({ params, searchParams }: PayPageProps) {
                   </div>
 
                   <div className="flex flex-wrap gap-3">
-                    {zpayPayment.transaction.paymentType !== "wxpay" && (zpayPayment.payUrl ?? zpayPayment.qrcodeUrl ?? zpayPayment.displayUrl) ? (
+                    {(zpayPayment.payUrl ?? (zpayPayment.transaction.paymentType !== "wxpay" ? zpayPayment.qrcodeUrl ?? zpayPayment.displayUrl : null)) ? (
                       <Button asChild>
                         <a
                           href={zpayPayment.payUrl ?? zpayPayment.qrcodeUrl ?? zpayPayment.displayUrl ?? "#"}

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { AiNewsInteractions } from "@/components/ai-news-interactions";
 import { AiNewsVideo } from "@/components/ai-news-video";
 import { StructuredData } from "@/components/structured-data";
@@ -213,7 +213,7 @@ export async function AiNewsDetailPageShell({
 
   const canonicalSlug = getCanonicalAiNewsSlug(article);
   if (slug !== canonicalSlug) {
-    redirect(buildCanonicalAiNewsPath(article, forceLocale));
+    permanentRedirect(buildCanonicalAiNewsPath(article, forceLocale));
   }
 
   const t = getDictionary(forceLocale);

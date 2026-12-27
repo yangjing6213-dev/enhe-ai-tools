@@ -72,7 +72,7 @@ export function parseHomeProductShowcaseConfig(value: string | undefined | null)
   const ids = new Set<string>();
   const products: HomeProductShowcaseItem[] = [];
   for (const rawProduct of candidate.products) {
-    if (!rawProduct || typeof rawProduct !== "object") return null;
+    if (!rawProduct || typeof rawProduct !== "object") continue;
     const product = rawProduct as Partial<HomeProductShowcaseItem>;
     if (
       typeof product.id !== "string" || !idPattern.test(product.id) || ids.has(product.id) ||
@@ -84,7 +84,7 @@ export function parseHomeProductShowcaseConfig(value: string | undefined | null)
       !isLocalizedText(product.detailHref, 2048) ||
       !isPublicUrl(product.detailHref.zh) ||
       !isPublicUrl(product.detailHref.en)
-    ) return null;
+    ) continue;
     ids.add(product.id);
     products.push({
       id: product.id,
@@ -96,7 +96,7 @@ export function parseHomeProductShowcaseConfig(value: string | undefined | null)
       detailHref: { zh: product.detailHref.zh.trim(), en: product.detailHref.en.trim() },
     });
   }
-  return products;
+  return products.length > 0 ? products : null;
 }
 
 export function moveHomeShowcaseProduct<T extends { id: string }>(products: readonly T[], id: string, delta: -1 | 1): T[] {
@@ -116,4 +116,18 @@ export function resolveHomeShowcaseMediaSrc(source: string) {
     return `/api/tool-videos?src=${encodeURIComponent(trimmed)}`;
   }
   return trimmed;
+}
+
+const showcaseProductPathPattern = /^\/(?:en\/)?(?:software|tools|account-services|skill-learning)\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/;
+
+/** Slug when a showcase link points at an internal product page, else null. */
+export function getHomeShowcaseProductSlug(href: string): string | null {
+  let pathname = href.trim();
+  try {
+    pathname = new URL(pathname).pathname;
+  } catch {
+    // Relative path: use as-is, dropping any query/hash.
+    pathname = pathname.split(/[?#]/, 1)[0];
+  }
+  return showcaseProductPathPattern.exec(pathname)?.[1] ?? null;
 }

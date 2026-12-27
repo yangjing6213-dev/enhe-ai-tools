@@ -152,6 +152,8 @@ const clientMetadataRules: Partial<
     utmSource: stringRule(120, safeAttributionPattern),
     utmMedium: stringRule(120, safeAttributionPattern),
     utmCampaign: stringRule(160, safeAttributionPattern),
+    utmTerm: stringRule(160, safeAttributionPattern),
+    utmContent: stringRule(160, safeAttributionPattern),
     locale: stringRule(2, localePattern),
   },
   home_free_claim_cta_click: actionMetadataRules(),

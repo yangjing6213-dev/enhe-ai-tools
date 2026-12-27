@@ -148,7 +148,11 @@ describe("analytics client payload sanitization", () => {
       sessionId: attribution.sessionId,
       landingId: attribution.landingId,
       firstLandingPath: attribution.firstLandingPath,
-      landingPath: attribution.landingPath
+      landingPath: attribution.landingPath,
+      utmSource: attribution.utmSource,
+      utmMedium: attribution.utmMedium,
+      utmCampaign: attribution.utmCampaign,
+      referrerHost: attribution.referrerHost
     });
   });
 });

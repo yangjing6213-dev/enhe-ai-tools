@@ -138,6 +138,8 @@ function getSeoLandingMetadata(attribution: AnalyticsAttribution) {
     utmSource: attribution.utmSource,
     utmMedium: attribution.utmMedium,
     utmCampaign: attribution.utmCampaign,
+    utmTerm: attribution.utmTerm,
+    utmContent: attribution.utmContent,
     locale: attribution.locale
   };
 }
@@ -200,6 +202,8 @@ export function getOrCreateSessionAttribution({
     utmSource: traffic.utmSource,
     utmMedium: traffic.utmMedium,
     utmCampaign: traffic.utmCampaign,
+    utmTerm: traffic.utmTerm,
+    utmContent: traffic.utmContent,
     locale: firstLandingPath === "/en" || firstLandingPath.startsWith("/en/") || language?.startsWith("en") ? "en" : "zh",
     createdAt: timestamp,
     lastSeenAt: timestamp,
@@ -207,7 +211,7 @@ export function getOrCreateSessionAttribution({
   });
   if (!attribution) throw new Error("Invalid generated analytics attribution");
   storeSessionAttribution(storage, attribution);
-  return { attribution, shouldTrackSeoLanding: isSeoTrackablePath(landingPath) };
+  return { attribution, shouldTrackSeoLanding: isSeoTrackablePath(landingPath) || traffic.medium === "campaign" || Boolean(traffic.referrerHost) };
 }
 
 export function mergeAttributionMetadata(metadata: Record<string, unknown> | undefined, attribution: AnalyticsAttribution) {

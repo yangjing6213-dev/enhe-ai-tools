@@ -11,6 +11,7 @@ import {
 } from "@/lib/locale-routing";
 import { isLocalizedPublicPath } from "@/lib/seo";
 import { buildContentSecurityPolicy } from "@/lib/content-security-policy";
+import { resolveLegacyPath } from "@/lib/legacy-path-cleanup";
 
 export function middleware(request: NextRequest) {
   if (request.nextUrl.hostname.toLowerCase() === "enhe-tech.com.cn") {
@@ -23,6 +24,17 @@ export function middleware(request: NextRequest) {
 
   const requestHeaders = new Headers(request.headers);
   const pathname = request.nextUrl.pathname;
+
+  const legacy = resolveLegacyPath(pathname);
+  if (legacy?.type === "gone") {
+    return new NextResponse("Gone", { status: 410, headers: { "x-robots-tag": "noindex" } });
+  }
+  if (legacy?.type === "redirect") {
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = legacy.destination;
+    redirectUrl.search = "";
+    return NextResponse.redirect(redirectUrl, 301);
+  }
   const isRedesignPreviewPath = pathname.startsWith("/redesign-preview/");
   const isEnglishPath = pathname === "/en" || pathname.startsWith("/en/");
   const isAdminPath =
@@ -39,6 +51,12 @@ export function middleware(request: NextRequest) {
   // Stop unauthenticated admin requests before the route tree starts rendering
   // database-backed pages. This keeps DB-free local previews free of leaked
   // Prisma errors while requireAdmin remains the server authorization boundary.
+  if (pathname === "/en/admin" || pathname.startsWith("/en/admin/")) {
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = pathname.slice(3) || "/admin";
+    return NextResponse.redirect(redirectUrl, 308);
+  }
+
   const authCookieName = process.env.AUTH_COOKIE_NAME ?? "enhe_session";
   if (isAdminPath && !request.cookies.get(authCookieName)?.value) {
     const redirectUrl = request.nextUrl.clone();

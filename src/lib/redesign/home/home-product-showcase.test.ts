@@ -33,9 +33,17 @@ describe("editable homepage product showcase", () => {
     { version: 1, products: [{ ...createDefaultHomeProductShowcase()[0], detailHref: { zh: "https://user:pass@example.com", en: "https://example.com" } }] },
     { version: 1, products: [{ ...createDefaultHomeProductShowcase()[0], mediaType: "video", mediaSrc: "javascript:alert(1)" }] },
     { version: 1, products: [{ ...createDefaultHomeProductShowcase()[0], mediaType: "video", mediaSrc: "cos://bucket/tool-videos/../private.mp4" }] },
-    { version: 1, products: [createDefaultHomeProductShowcase()[0], createDefaultHomeProductShowcase()[0]] },
   ])("rejects an invalid homepage product configuration", (config) => {
     expect(parseHomeProductShowcaseConfig(JSON.stringify(config))).toBeNull();
+  });
+
+  it("skips invalid or duplicate cards instead of discarding the whole configuration", () => {
+    const products = createDefaultHomeProductShowcase();
+    const parsed = parseHomeProductShowcaseConfig(JSON.stringify({
+      version: 1,
+      products: [products[0], products[0], { ...products[1], detailHref: { zh: "javascript:alert(1)", en: "https://example.com" } }, products[2]],
+    }));
+    expect(parsed?.map(({ id }) => id)).toEqual([products[0].id, products[2].id]);
   });
 
   it("moves a card by one position while preserving all product data", () => {

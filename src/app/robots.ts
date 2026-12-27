@@ -3,11 +3,18 @@ import { absoluteUrl } from "@/lib/seo";
 
 const privateDisallow = [
   "/admin",
-  "/dashboard",
-  "/user-center",
-  "/checkout",
+  "/en/admin",
   "/orders",
-  "/payment",
+  "/user",
+  "/en/user",
+  "/login",
+  "/en/login",
+  "/register",
+  "/en/register",
+  "/search",
+  "/en/search",
+  "/chat",
+  "/redesign-preview",
   "/api",
 ];
 
@@ -25,7 +32,6 @@ const publicAllow = [
   "/product-demos",
   "/api/uploads/",
   "/api/tool-images$",
-  "/api/tool-images?",
   "/api/ai-workflows/covers/",
 ];
 
@@ -65,15 +71,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: publicAllow,
-        disallow: [
-          "/admin",
-          "/dashboard",
-          "/user-center",
-          "/checkout",
-          "/orders",
-          "/payment",
-          "/api",
-        ],
+        disallow: privateDisallow,
       },
     ],
     sitemap: absoluteUrl("/sitemap.xml"),

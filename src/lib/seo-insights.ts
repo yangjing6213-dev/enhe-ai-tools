@@ -22,6 +22,8 @@ export type SeoTrafficInfo = {
   utmSource?: string;
   utmMedium?: string;
   utmCampaign?: string;
+  utmTerm?: string;
+  utmContent?: string;
 };
 
 export type SeoInsightEvent = {
@@ -168,9 +170,12 @@ export function classifyTrafficSource({
   referrer?: string | null;
 }): SeoTrafficInfo {
   const page = safeUrl(pageUrl);
-  const utmSource = page?.searchParams.get("utm_source")?.trim() || undefined;
-  const utmMedium = page?.searchParams.get("utm_medium")?.trim() || undefined;
-  const utmCampaign = page?.searchParams.get("utm_campaign")?.trim() || undefined;
+  const utmParam = (key: string) => page?.searchParams.get(key)?.trim().toLowerCase() || undefined;
+  const utmSource = utmParam("utm_source");
+  const utmMedium = utmParam("utm_medium");
+  const utmCampaign = utmParam("utm_campaign");
+  const utmTerm = utmParam("utm_term");
+  const utmContent = utmParam("utm_content");
 
   if (utmSource || utmMedium) {
     const referrerInfo = classifyReferrer(referrer);
@@ -182,14 +187,18 @@ export function classifyTrafficSource({
       referrerHost: referrerInfo.referrerHost,
       utmSource,
       utmMedium,
-      utmCampaign
+      utmCampaign,
+      utmTerm,
+      utmContent
     };
   }
 
   const referrerInfo = classifyReferrer(referrer);
   return {
     ...referrerInfo,
-    utmCampaign
+    utmCampaign,
+    utmTerm,
+    utmContent
   };
 }
 

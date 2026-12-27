@@ -1,3 +1,4 @@
+import { stripNumericSlugSuffix } from "@/lib/legacy-path-cleanup";
 import { unstable_cache } from "next/cache";
 import type { Prisma } from "@prisma/client";
 import {
@@ -609,9 +610,17 @@ const getCachedPublicNewsSlugIndex = unstable_cache(
 );
 
 function findSlugMatch(items: PublicSlugMatch[], requestedSlug: string) {
-  return (
+  const exact =
     items.find((item) => item.slug === requestedSlug) ??
-    items.find((item) => item.canonicalSlug === requestedSlug) ??
+    items.find((item) => item.canonicalSlug === requestedSlug);
+  if (exact) return exact;
+  // Legacy duplicate-suffix variants (e.g. adobe-creative-agent-ai-0) resolve
+  // to the base slug when it exists; the detail page then 308s to canonical.
+  const stripped = stripNumericSlugSuffix(requestedSlug);
+  if (stripped === requestedSlug) return null;
+  return (
+    items.find((item) => item.slug === stripped) ??
+    items.find((item) => item.canonicalSlug === stripped) ??
     null
   );
 }

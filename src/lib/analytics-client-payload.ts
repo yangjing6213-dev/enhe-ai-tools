@@ -16,6 +16,8 @@ export const analyticsClientStringLimits = {
   utmSource: 100,
   utmMedium: 100,
   utmCampaign: 160,
+  utmTerm: 160,
+  utmContent: 160,
   query: 200,
   category: 120,
   tag: 120,
@@ -52,6 +54,8 @@ export const analyticsClientMetadataKeys = [
   "utmSource",
   "utmMedium",
   "utmCampaign",
+  "utmTerm",
+  "utmContent",
   "locale",
   "query",
   "category",
@@ -82,6 +86,8 @@ export const analyticsAttributionMetadataKeys = [
   "utmSource",
   "utmMedium",
   "utmCampaign",
+  "utmTerm",
+  "utmContent",
   "locale",
   "createdAt",
   "lastSeenAt",
@@ -103,6 +109,8 @@ export type AnalyticsAttributionPayload = {
   utmSource?: string;
   utmMedium?: string;
   utmCampaign?: string;
+  utmTerm?: string;
+  utmContent?: string;
   locale: "zh" | "en";
   createdAt: number;
   lastSeenAt: number;
@@ -211,6 +219,8 @@ export function sanitizeAnalyticsAttribution(value: unknown): AnalyticsAttributi
     utmSource: toBoundedAnalyticsString(value.utmSource, analyticsClientStringLimits.utmSource),
     utmMedium: toBoundedAnalyticsString(value.utmMedium, analyticsClientStringLimits.utmMedium),
     utmCampaign: toBoundedAnalyticsString(value.utmCampaign, analyticsClientStringLimits.utmCampaign),
+    utmTerm: toBoundedAnalyticsString(value.utmTerm, analyticsClientStringLimits.utmTerm),
+    utmContent: toBoundedAnalyticsString(value.utmContent, analyticsClientStringLimits.utmContent),
     locale,
     createdAt,
     lastSeenAt,
@@ -239,6 +249,12 @@ export function serializeAnalyticsAttributionCookie(value: unknown) {
     contentType: attribution.contentType,
     source: attribution.source,
     trafficMedium: attribution.trafficMedium,
+    ...(attribution.referrerHost ? { referrerHost: attribution.referrerHost } : {}),
+    ...(attribution.utmSource ? { utmSource: attribution.utmSource } : {}),
+    ...(attribution.utmMedium ? { utmMedium: attribution.utmMedium } : {}),
+    ...(attribution.utmCampaign ? { utmCampaign: attribution.utmCampaign } : {}),
+    ...(attribution.utmTerm ? { utmTerm: attribution.utmTerm } : {}),
+    ...(attribution.utmContent ? { utmContent: attribution.utmContent } : {}),
     locale: attribution.locale,
     createdAt: attribution.createdAt,
     lastSeenAt: attribution.lastSeenAt,

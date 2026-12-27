@@ -70,13 +70,21 @@ export async function registerAction(formData: FormData) {
   const defaultReturnTo = buildLocalePath("/user", locale);
   const returnTo = resolveSafeReturnPath(formData.get("returnTo"), defaultReturnTo);
   await assertValidCsrfToken(formData.get("csrfToken"));
-  const input = parseAccountCredentials({
-    identifier: formData.get("email"),
-    password: formData.get("password")
-  });
-  const nickname = z.string().trim().min(1).max(40).parse(formData.get("nickname"));
-  const gender = z.enum(["male", "female", "unspecified"]).parse(formData.get("gender") ?? "unspecified");
-  z.string().refine(isPasswordWithinBcryptLimit, "Password must be at most 72 UTF-8 bytes.").parse(input.password);
+  let input: ReturnType<typeof parseAccountCredentials>;
+  let nickname: string;
+  let gender: "male" | "female" | "unspecified";
+  try {
+    input = parseAccountCredentials({
+      identifier: formData.get("email"),
+      password: formData.get("password")
+    });
+    nickname = z.string().trim().min(1).max(40).parse(formData.get("nickname"));
+    gender = z.enum(["male", "female", "unspecified"]).parse(formData.get("gender") ?? "unspecified");
+    z.string().refine(isPasswordWithinBcryptLimit, "Password must be at most 72 UTF-8 bytes.").parse(input.password);
+  } catch {
+    const params = new URLSearchParams({ message: "invalid", returnTo });
+    redirect(`${buildLocalePath("/login", locale)}?${params.toString()}`);
+  }
   try {
     await assertRegistrationNotLimited(input.identifier);
   } catch (error) {
@@ -121,10 +129,16 @@ export async function loginAction(formData: FormData) {
   const defaultReturnTo = buildLocalePath("/user", locale);
   const returnTo = resolveSafeReturnPath(formData.get("returnTo"), defaultReturnTo);
   await assertValidCsrfToken(formData.get("csrfToken"));
-  const input = parseAccountCredentials({
-    identifier: formData.get("email"),
-    password: formData.get("password")
-  });
+  let input: ReturnType<typeof parseAccountCredentials>;
+  try {
+    input = parseAccountCredentials({
+      identifier: formData.get("email"),
+      password: formData.get("password")
+    });
+  } catch {
+    const params = new URLSearchParams({ message: "invalid", returnTo });
+    redirect(`${buildLocalePath("/login", locale)}?${params.toString()}`);
+  }
   let attemptId: string;
   try {
     attemptId = await assertLoginNotLimited(input.identifier);

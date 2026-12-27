@@ -17,6 +17,7 @@ import {
   verifySessionCookieValue
 } from "@/lib/auth-security";
 import { buildLocalePath } from "@/lib/seo";
+import { resolveSafeReturnPath } from "@/lib/safe-return-path";
 import { zpayReturnSessionIdPrefix } from "@/lib/zpay-payment-return";
 
 const cookieName = process.env.AUTH_COOKIE_NAME ?? "enhe_session";
@@ -153,11 +154,16 @@ export async function getHeaderUserSnapshot(): Promise<HeaderUserSnapshot | null
   }
 }
 
-export async function requireUser(localeOverride?: Locale) {
+export async function requireUser(localeOverride?: Locale, returnTo?: string) {
   const user = await getCurrentUser();
   if (!user) {
     const locale = localeOverride ?? (await getCurrentLocale());
-    redirect(buildLocalePath("/login", locale));
+    const loginPath = buildLocalePath("/login", locale);
+    if (returnTo) {
+      const safeReturnTo = resolveSafeReturnPath(returnTo, buildLocalePath("/user", locale));
+      redirect(`${loginPath}?${new URLSearchParams({ returnTo: safeReturnTo }).toString()}`);
+    }
+    redirect(loginPath);
   }
   return user;
 }

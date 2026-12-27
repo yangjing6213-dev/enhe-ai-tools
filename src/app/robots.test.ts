@@ -16,13 +16,13 @@ describe("public crawler access", () => {
     const rules = robots().rules;
     for (const rule of Array.isArray(rules) ? rules : [rules]) {
       expect(rule.allow).toContain("/api/tool-images$");
-      expect(rule.allow).toContain("/api/tool-images?");
+      expect(rule.allow).not.toContain("/api/tool-images?");
       expect(rule.allow).not.toContain("/api");
       expect(rule.allow).not.toContain("/api/tool-images");
       expect(rule.allow).toContain("/api/uploads/");
       expect(rule.allow).toContain("/api/ai-workflows/covers/");
       expect(rule.allow).toContain("/ai-models");
-      expect(rule.disallow).toEqual(expect.arrayContaining(["/api", "/admin", "/payment", "/orders"]));
+      expect(rule.disallow).toEqual(expect.arrayContaining(["/api", "/admin", "/user", "/orders"]));
       for (const path of [
         "/api/ai-workflows/covers/ai-workflow-123-demo",
       ]) expect(isAllowedByLongestRule(path, rule)).toBe(true);
