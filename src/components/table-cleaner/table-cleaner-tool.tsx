@@ -240,7 +240,7 @@ export function TableCleanerTool({ entitled }: { entitled: boolean }) {
             >
               导出 .csv
             </button>
-            {!entitled && <p className="self-center text-sm font-semibold">导出已锁定：29 元终身买断，免费更新，解锁全量清洗与导出。</p>}
+            {!entitled && <p className="self-center text-sm font-semibold">导出已锁定：9.9 元终身买断，免费更新，解锁全量清洗与导出。</p>}
           </div>
         </div>
       )}

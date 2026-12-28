@@ -109,8 +109,8 @@ async function SiteHeaderContent({ forceLocale }: { forceLocale?: Locale }) {
           href: buildLocalePath("/online-tools/table-cleaner", locale),
           description:
             locale === "en"
-              ? "Clean messy spreadsheets and get a business summary. ¥29 lifetime."
-              : "乱表一键清洗+经营摘要，29 元终身买断、免费更新。",
+              ? "Clean messy spreadsheets and get a business summary. ¥9.9 lifetime."
+              : "乱表一键清洗+经营摘要，9.9 元终身买断、免费更新。",
         },
         {
           label: t.nav.aiTrends,

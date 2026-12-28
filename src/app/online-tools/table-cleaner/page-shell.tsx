@@ -12,7 +12,7 @@ export function generateTableCleanerMetadata(): Metadata {
   return {
     title: "表格清洗 + 经营摘要：乱表一键变干净 | 恩禾 ENHE AI",
     description:
-      "上传 Excel/CSV，自动去重、统一格式、标出异常，并生成经营摘要和图表。表格只在浏览器处理不留存。29 元终身买断，免费更新。",
+      "上传 Excel/CSV，自动去重、统一格式、标出异常，并生成经营摘要和图表。表格只在浏览器处理不留存。9.9 元终身买断，免费更新。",
     alternates: { canonical: "/online-tools/table-cleaner" },
   };
 }
@@ -20,7 +20,7 @@ export function generateTableCleanerMetadata(): Metadata {
 const faqs = [
   ["支持什么格式？", ".xlsx / .csv，单文件 ≤10MB、≤50000 行，第一行请放表头。"],
   ["免费额度能做什么？", "在线预览清洗报告与经营摘要（单表 200 行内、解读前 3 条）；全量清洗和导出需买断。没有免费下载试用版。"],
-  ["29 元是月费吗？", "不是。29 元终身买断，后续更新免费。"],
+  ["9.9 元是月费吗？", "不是。9.9 元终身买断，后续更新免费。"],
   ["我的表格会被保存吗？", "不会。表格只在你的浏览器里解析和清洗，不上传服务器、不留存。"],
   ["清洗会不会误删？", "每处修改都在清洗报告中列明，可关掉去重或恢复看原表，不静默删数据。"],
 ];
@@ -55,7 +55,7 @@ export async function TableCleanerPageShell() {
         ))}
       </ol>
       <p className="mt-4 inline-block rounded-full bg-primary px-5 py-2 text-base font-black text-primary-foreground">
-        29 元终身买断 · 免费更新
+        9.9 元终身买断 · 免费更新
       </p>
 
       <div className="mt-6">
@@ -70,7 +70,7 @@ export async function TableCleanerPageShell() {
             <p className="mt-1 text-sm text-muted-foreground">在线看清洗报告与经营摘要（200 行内、解读前 3 条），不能导出。没有免费下载试用版。</p>
           </div>
           <div className="rounded-2xl border-2 border-primary p-4">
-            <p className="font-black">29 元终身买断 · 免费更新</p>
+            <p className="font-black">9.9 元终身买断 · 免费更新</p>
             <p className="mt-1 text-sm text-muted-foreground">解锁全量清洗、全部解读、.xlsx/.csv 导出，后续更新不收费。</p>
           </div>
         </div>
@@ -88,7 +88,7 @@ export async function TableCleanerPageShell() {
                   </select>
                 </label>
                 <button type="submit" className="min-h-11 rounded-full bg-primary px-6 py-3 font-bold text-primary-foreground">
-                  29 元终身买断
+                  9.9 元终身买断
                 </button>
               </form>
             ) : (
@@ -96,7 +96,7 @@ export async function TableCleanerPageShell() {
                 <Link className="font-bold underline" href="/login?returnTo=%2Fonline-tools%2Ftable-cleaner">
                   登录后买断
                 </Link>
-                （29 元终身买断，免费更新）
+                （9.9 元终身买断，免费更新）
               </p>
             )
           ) : (
