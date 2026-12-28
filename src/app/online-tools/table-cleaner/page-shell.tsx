@@ -43,24 +43,37 @@ export async function TableCleanerPageShell() {
   const priceSpec = tool?.priceSpecs[0];
 
   return (
-    <Container className="py-12">
-      <p className="text-sm font-bold text-muted-foreground">ENHE 每月 AI 工具 · 首月产品</p>
-      <h1 className="mt-2 text-3xl font-black sm:text-4xl">表格清洗 + 经营摘要</h1>
-      <p className="mt-3 max-w-3xl text-muted-foreground">
-        上传一张乱表格，自动去重、统一日期金额格式、合并同义类别、逐条标出异常，并给出一页经营摘要和图表，导出带走。
-        清洗改了什么逐条可见，摘要数字可追溯到原表，表格默认不留存。
+    <Container className="py-8 sm:py-12">
+      <p className="text-sm font-bold text-muted-foreground">AI表格清洗 · ENHE 每月 AI 工具</p>
+      <h1 className="mt-2 text-3xl font-black sm:text-5xl">乱表一键变干净</h1>
+      <p className="mt-3 max-w-2xl text-lg text-muted-foreground">
+        上传表格，自动去重、统一格式、标出异常，再生成经营摘要。就在浏览器处理，不上传、不留存。
       </p>
-      <p className="mt-3 font-bold">29 元终身买断，免费更新。</p>
+      <ol className="mt-5 flex flex-wrap items-center gap-2 text-sm font-bold" aria-label="操作步骤">
+        {["1 上传表格", "2 自动清洗", "3 看经营摘要", "4 导出带走"].map((step) => (
+          <li key={step} className="rounded-full bg-muted px-4 py-2">{step}</li>
+        ))}
+      </ol>
+      <p className="mt-4 inline-block rounded-full bg-primary px-5 py-2 text-base font-black text-primary-foreground">
+        29 元终身买断 · 免费更新
+      </p>
 
-      <div className="mt-8">
+      <div className="mt-6">
         <TableCleanerTool entitled={entitled} />
       </div>
 
       <section className="mt-10 rounded-3xl border border-border bg-card p-5 sm:p-8" id="buy">
         <h2 className="text-2xl font-bold">{entitled ? "已买断，全量功能已解锁" : "买断解锁全量清洗与导出"}</h2>
-        <p className="mt-2 text-muted-foreground">
-          免费额度可在线预览；29 元终身买断后解锁全量清洗、.xlsx/.csv 导出与后续免费更新。没有免费下载试用版。
-        </p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="rounded-2xl bg-muted p-4">
+            <p className="font-black">免费预览</p>
+            <p className="mt-1 text-sm text-muted-foreground">在线看清洗报告与经营摘要（200 行内、解读前 3 条），不能导出。没有免费下载试用版。</p>
+          </div>
+          <div className="rounded-2xl border-2 border-primary p-4">
+            <p className="font-black">29 元终身买断 · 免费更新</p>
+            <p className="mt-1 text-sm text-muted-foreground">解锁全量清洗、全部解读、.xlsx/.csv 导出，后续更新不收费。</p>
+          </div>
+        </div>
         {!entitled &&
           (tool && priceSpec ? (
             user ? (
@@ -92,15 +105,15 @@ export async function TableCleanerPageShell() {
       </section>
 
       <section className="mt-10">
-        <h2 className="text-2xl font-bold">常见问题</h2>
-        <dl className="mt-4 space-y-4">
+        <h2 className="text-xl font-bold">常见问题</h2>
+        <div className="mt-3 divide-y divide-border rounded-2xl border border-border">
           {faqs.map(([q, a]) => (
-            <div key={q} className="rounded-2xl border border-border p-4">
-              <dt className="font-bold">{q}</dt>
-              <dd className="mt-1 text-muted-foreground">{a}</dd>
-            </div>
+            <details key={q} className="p-4">
+              <summary className="cursor-pointer font-bold">{q}</summary>
+              <p className="mt-2 text-muted-foreground">{a}</p>
+            </details>
           ))}
-        </dl>
+        </div>
       </section>
     </Container>
   );

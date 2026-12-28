@@ -108,16 +108,17 @@ export function TableCleanerTool({ entitled }: { entitled: boolean }) {
           if (f) void handleFile(f);
         }}
       >
-        <p className="text-lg font-bold">拖入或选择一张乱表格</p>
+        <p className="text-2xl font-black">把乱表格拖到这里</p>
+        <p className="mt-1 font-semibold text-muted-foreground">或点击下方按钮选择文件，上传后自动清洗</p>
         <p className="mt-2 text-sm text-muted-foreground">
           支持 .xlsx / .csv，单文件 ≤10MB、≤{MAX_ROWS} 行。表格只在你的浏览器里处理，不上传、不留存。
         </p>
         <button
           type="button"
-          className="mt-4 min-h-11 rounded-full bg-primary px-6 py-3 font-bold text-primary-foreground"
+          className="mt-5 min-h-12 w-full rounded-full bg-primary px-8 py-4 text-lg font-black text-primary-foreground sm:w-auto"
           onClick={() => inputRef.current?.click()}
         >
-          选择表格文件
+          一键上传并清洗
         </button>
         <input
           ref={inputRef}
@@ -212,7 +213,9 @@ export function TableCleanerTool({ entitled }: { entitled: boolean }) {
             )}
           </div>
 
-          <div className="overflow-x-auto rounded-2xl border border-border">
+          <details>
+            <summary className="cursor-pointer font-bold">查看清洗后表格预览</summary>
+          <div className="mt-3 overflow-x-auto rounded-2xl border border-border">
             <table className="w-full text-left text-sm">
               <thead><tr>{result.headers.map((h) => <th key={h} className="border-b border-border p-2">{h}</th>)}</tr></thead>
               <tbody>
@@ -222,6 +225,7 @@ export function TableCleanerTool({ entitled }: { entitled: boolean }) {
               </tbody>
             </table>
           </div>
+          </details>
           <p className="text-sm text-muted-foreground">预览前 {previewRows.length} 行{overFreeLimit ? `；免费额度预览上限 ${FREE_ROW_LIMIT} 行，全量清洗与导出需买断解锁` : ""}。</p>
 
           <div className="flex flex-wrap gap-3">

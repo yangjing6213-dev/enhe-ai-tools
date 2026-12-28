@@ -105,6 +105,14 @@ async function SiteHeaderContent({ forceLocale }: { forceLocale?: Locale }) {
               : "免费项目筛选器，适合动手提升工程能力",
         },
         {
+          label: locale === "en" ? "AI Table Cleaner" : "AI表格清洗",
+          href: buildLocalePath("/online-tools/table-cleaner", locale),
+          description:
+            locale === "en"
+              ? "Clean messy spreadsheets and get a business summary. ¥29 lifetime."
+              : "乱表一键清洗+经营摘要，29 元终身买断、免费更新。",
+        },
+        {
           label: t.nav.aiTrends,
           href: buildLocalePath("/ai-trends", locale),
           description: locale === "en" ? "Explore practical AI use cases." : "探索 AI 应用场景。",
