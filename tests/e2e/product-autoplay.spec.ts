@@ -83,6 +83,7 @@ test("a slow cover offers a retry and a late successful response still appears",
 
 test("a revisited cover can be retried before automatic rotation even if its request hangs", async ({ page }) => {
   await page.clock.install();
+  await page.setViewportSize({ width: 854, height: 820 });
   let release!: () => void;
   const blocked = new Promise<void>(resolve => { release = resolve; });
   let hold = false;
@@ -98,11 +99,15 @@ test("a revisited cover can be retried before automatic rotation even if its req
     const next = stage.getByRole("button", { name: "下一个推荐" });
     await next.click();
     await expect(stage.locator("img")).toHaveAttribute("data-media-status", "ready");
+    const initialCover = await stage.locator("img").evaluate((image: HTMLImageElement) => image.currentSrc);
     await next.click();
+    // Request a larger candidate on return. Chromium can reuse the decoded
+    // image at the same size without ever reaching the stalled network route.
+    await page.setViewportSize({ width: 1440, height: 820 });
     hold = true;
     const stalled = page.waitForRequest("**/*infinitetalk-ai.webp*");
     await stage.getByRole("button", { name: "上一个推荐" }).click();
-    await stalled;
+    expect((await stalled).url()).not.toBe(initialCover);
     await page.mouse.move(0, 0);
     await page.evaluate(() => (document.activeElement as HTMLElement)?.blur());
     await expect(section).toHaveAttribute("data-auto-rotating", "true");

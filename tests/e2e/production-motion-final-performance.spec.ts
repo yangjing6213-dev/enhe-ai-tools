@@ -345,7 +345,19 @@ test("standalone formal routes exclude prototype code and preview routes", async
   for (const route of formalRoutes) {
     const response = await page.goto(route, { waitUntil: "domcontentloaded" });
     expect(response?.status(), route).toBe(200);
-    if (route.endsWith(".txt") || route.endsWith(".xml")) {
+    if (route === "/robots.txt") {
+      // Every crawler must exclude previews. No other reference is allowed.
+      const groups = ((await response?.text()) ?? "").split(/^User-Agent:/im);
+      expect(groups.shift()).not.toContain("redesign-preview");
+      expect(groups.length).toBeGreaterThan(0);
+      for (const group of groups) {
+        expect(group.split(/\r?\n/).filter((line) => /redesign-preview/i.test(line))).toEqual([
+          "Disallow: /redesign-preview",
+        ]);
+      }
+      continue;
+    }
+    if (route.endsWith(".xml")) {
       expect(await response?.text()).not.toContain("redesign-preview");
       continue;
     }
