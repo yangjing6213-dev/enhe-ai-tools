@@ -34,6 +34,22 @@ Object.assign(globalThis, { React });
 
 describe("AI news helpers", () => {
   it.each([
+    ["全球AI资讯解读：GitHub下一版MCP预览为何指向运维与安全", "GitHub"],
+    ["全球AI资讯解读：Claude进入Physical AI", "Claude"],
+    ["本地部署 AI 生成视频，还是用云端？先把这笔账算清再决定", "云端"],
+    ["本地部署 AI 生成视频，普通电脑到底能不能跑？先看这份硬件自查清单", "电脑"],
+  ])("keeps the distinguishing part of the headline %s", (title, distinguishingText) => {
+    expect(buildAiNewsSerpTitle({ title, locale: "zh", maxLength: 25, preserveCompletePhrase: true })).toContain(distinguishingText);
+  });
+
+  it("keeps the specific checklist or workflow in the title when the SEO title is a shared prefix", () => {
+    const englishSeoTitle = "How to Test AI Agents Safely";
+    const localizedTitle = englishSeoTitle + ": A Seven-Step Permission Checklist";
+    const title = resolveAiNewsMetadataTitle({ englishSeoTitle, localizedTitle, locale: "en" });
+    expect(buildAiNewsSerpTitle({ title, locale: "en", maxLength: 48, preserveCompletePhrase: true })).toContain("Permission Checklist");
+  });
+
+  it.each([
     ["Google 100 ZEROS 威尼斯 XR 首映｜Gemini 对话、空间影像与 2D 转 3D 同台", "Google 100 ZEROS 威尼斯 XR 首映"],
     ["Claude Haiku 5.5选型指南：任务、价格、评测与升级规则", "Claude Haiku 5.5选型指南"],
     ["GitHub Copilot用量指标新增AI credits", "GitHub Copilot用量指标新增AI credits"],
@@ -183,6 +199,13 @@ describe("AI news helpers", () => {
       { id: "section-2", level: 3, title: "对普通用户" },
       { id: "section-3", level: 2, title: "总结" },
     ]);
+  });
+
+  it("keeps the article headings and TOC aligned when an old article starts with a third-level heading", () => {
+    const body = "### First\n\n### Second\n\n## Section\n\n### Subsection";
+    expect(extractNewsTableOfContents(body).map(item => item.level)).toEqual([2, 2, 2, 3]);
+    expect(renderNewsContentBlocks(body).filter(block => block.type === "heading").map(item => item.level))
+      .toEqual([2, 2, 2, 3]);
   });
 
   it("renders safe content blocks and escapes raw html", () => {

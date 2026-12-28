@@ -565,7 +565,7 @@ const getCachedPublicNewsArticleBySlug = unstable_cache(
   { revalidate: publicContentRevalidate, tags: ["public-news"] },
 );
 
-const getCachedPublicToolSlugIndex = unstable_cache(
+export const getCachedPublicToolSlugIndex = unstable_cache(
   async () => {
     try {
       const tools = await prisma.tool.findMany({

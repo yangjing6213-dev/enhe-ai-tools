@@ -17,22 +17,23 @@ export async function getHomeProductShowcase() {
 
 /** Drop showcase entries whose internal product page is no longer published. */
 async function filterUnpublishedShowcaseItems(items: HomeProductShowcaseItem[]) {
-  const slugs = [...new Set(items.flatMap((item) =>
-    [item.detailHref.zh, item.detailHref.en]
-      .map(getHomeShowcaseProductSlug)
-      .filter((slug): slug is string => Boolean(slug)),
-  ))];
-  if (slugs.length === 0 || !process.env.DATABASE_URL?.trim()) return items;
+  if (!process.env.DATABASE_URL?.trim()) return items;
   try {
-    const { prisma } = await import("@/lib/db");
-    const published = await prisma.tool.findMany({
-      where: { slug: { in: slugs }, status: "published" },
-      select: { slug: true },
-    });
-    const publishedSlugs = new Set(published.map((tool: { slug: string }) => tool.slug));
-    const kept = items.filter((item) => {
-      const slug = getHomeShowcaseProductSlug(item.detailHref.zh) ?? getHomeShowcaseProductSlug(item.detailHref.en);
-      return !slug || publishedSlugs.has(slug);
+    const { getCachedPublicToolSlugIndex } = await import("@/lib/public-content");
+    const published = await getCachedPublicToolSlugIndex();
+    const canonical = new Map(published.map(tool => [tool.canonicalSlug, tool.canonicalSlug]));
+    for (const tool of published) canonical.set(tool.slug, tool.canonicalSlug);
+    function resolveHref(href: string) {
+      const slug = getHomeShowcaseProductSlug(href);
+      if (!slug) return href;
+      const target = canonical.get(slug);
+      if (!target) return null;
+      return href.replace(/\/[^/?#]+\/?(?=[?#]|$)/, `/${target}`);
+    }
+    const kept = items.flatMap(item => {
+      const zh = resolveHref(item.detailHref.zh);
+      const en = resolveHref(item.detailHref.en);
+      return zh && en ? [{ ...item, detailHref: { zh, en } }] : [];
     });
     return kept.length > 0 ? kept : items;
   } catch {

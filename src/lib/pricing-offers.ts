@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { isAccountServiceCheckoutPaused } from "@/lib/account-service-sales";
 import { companyProfile } from "@/lib/company-profile";
 import { publicPageCacheSeconds } from "@/lib/public-routes";
+import { buildCanonicalToolPath } from "@/lib/public-slugs";
 import {
   buildLocalizedToolOfferName,
   buildLocalizedToolSummary,
@@ -71,16 +72,6 @@ function getCatalogType(type: PricingCatalogTool["type"]): PricingOfferItem["typ
   if (type === "ai_model") return "ai_model";
   if (type === "comfyui_workflow") return "comfyui_workflow";
   return "software";
-}
-
-function getCatalogPath(type: PricingCatalogTool["type"], slug: string) {
-  if (type === "online") return `/account-services/${slug}`;
-  if (type === "skill_learning") return `/skill-learning/${slug}`;
-  if (type === "ai_skill") return `/ai-skills/${slug}`;
-  if (type === "ai_workflow") return `/ai-workflows/${slug}`;
-  if (type === "ai_model") return `/ai-models/${slug}`;
-  if (type === "comfyui_workflow") return `/comfyui-workflows/${slug}`;
-  return `/software/${slug}`;
 }
 
 function getDefaultOfferName(
@@ -258,11 +249,10 @@ export function buildPricingOfferItems(
       ).primaryName;
       const offers = buildOffers(tool, locale);
       const isFree = offers.every((offer) => offer.price === 0);
-      const path = getCatalogPath(tool.type, tool.slug);
 
       return {
         slug: tool.slug,
-        path: locale === "en" ? `/en${path}` : path,
+        path: buildCanonicalToolPath(tool, locale),
         price: offers[0]?.price ?? 0,
         offers,
         type: getCatalogType(tool.type),

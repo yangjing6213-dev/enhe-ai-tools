@@ -229,6 +229,7 @@ function stripHeadingPrefix(line: string) {
 
 export function extractNewsTableOfContents(content: string): NewsTocItem[] {
   let count = 0;
+  let hasSection = false;
   let inCode = false;
   return content
     .split(/\r?\n/)
@@ -238,9 +239,10 @@ export function extractNewsTableOfContents(content: string): NewsTocItem[] {
       const match = line.match(/^(##|###)\s+(.+)$/);
       if (!match) return null;
       count += 1;
+      if (match[1] === "##") hasSection = true;
       return {
         id: `section-${count}`,
-        level: match[1] === "###" ? 3 : 2,
+        level: hasSection && match[1] === "###" ? 3 : 2,
         title: parseInlineParts(stripHeadingPrefix(line)).map((part) => part.text).join("")
           .replace(/&lt;/gu, "<").replace(/&gt;/gu, ">").replace(/&quot;/gu, '"').replace(/&#39;/gu, "'").replace(/&amp;/gu, "&"),
       } satisfies NewsTocItem;
@@ -469,6 +471,7 @@ export function renderNewsContentBlocks(content: string): NewsContentBlock[] {
   const listItems: string[] = [];
   let currentListOrdered = false;
   let headingCount = 0;
+  let hasSection = false;
   let inCode = false;
   let codeLanguage = "";
   const codeLines: string[] = [];
@@ -532,9 +535,10 @@ export function renderNewsContentBlocks(content: string): NewsContentBlock[] {
       pushParagraph(paragraphLines, blocks);
       pushList(listItems, currentListOrdered, blocks);
       headingCount += 1;
+      if (heading[1] === "##") hasSection = true;
       blocks.push({
         type: "heading",
-        level: heading[1] === "###" ? 3 : 2,
+        level: hasSection && heading[1] === "###" ? 3 : 2,
         id: `section-${headingCount}`,
         ...newsInlineContent(stripHeadingPrefix(line)),
       });
@@ -731,7 +735,12 @@ export function resolveAiNewsMetadataTitle({
   locale: "zh" | "en";
 }) {
   const preferred = locale === "en" ? englishSeoTitle : seoTitle;
-  return normalizeAiNewsMetaCandidate(preferred) || localizedTitle;
+  const normalized = normalizeAiNewsMetaCandidate(preferred);
+  // A shared question without its subtitle can collapse several distinct guides.
+  if (locale === "en" && /^How to /i.test(normalized) && localizedTitle.startsWith(normalized + ": ")) {
+    return localizedTitle;
+  }
+  return normalized || localizedTitle;
 }
 
 export function resolveAiNewsMetaDescription(
@@ -945,6 +954,7 @@ function stripGenericEnglishNewsTitlePrefix(value: string) {
 
 function stripGenericChineseNewsTitlePrefix(value: string) {
   return value
+    .replace(/^全球\s*AI\s*资讯解读[：:]\s*/i, "")
     .replace(/^恩禾\s*ENHE\s*AI\s*如何帮助(?:中文)?用户理解\s*/i, "")
     .trim();
 }
@@ -1082,6 +1092,9 @@ export function buildAiNewsSerpTitle({
     // Search snippets have no fixed character limit. Prefer a complete leading
     // clause, but never split Chinese words or an English product name to fit.
     if (source.length <= maxLength) return source;
+    if (locale === "en" && /^How to [^:]+: .+/i.test(source)) return source;
+    const question = locale === "zh" && source.match(/^[^：:｜|，！？]+，[^：:｜|，！？]+？/u);
+    if (question) return question[0];
     const firstClause = source.split(/[：:｜|，,；;。!?！？]/u, 1)[0]?.trim();
     return firstClause && firstClause.length >= 8 ? firstClause : source;
   }

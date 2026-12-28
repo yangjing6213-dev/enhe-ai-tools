@@ -9,6 +9,23 @@ import {
 } from "@/lib/tool-localization";
 
 describe("tool localization bilingual blocks", () => {
+  it("does not count trailing image and video URLs as a separate English translation", () => {
+    const image = "![local-ai-photo.webp](https://cdn.example.test/files/public/preview/ai/tool/hero-image.webp)";
+    const clip = "!video[demo.mp4](https://cdn.example.test/files/public/video/product/demo.mp4)";
+    const tool = {
+      slug: "bilingual-media-sample", type: "software" as const,
+      name: "本地工具", englishName: "Local Editing Tool", shortDescription: "视频剪辑工具",
+      content: ["在本地剪辑视频。", image, clip].join("\n\n"),
+    };
+    expect(buildLocalizedToolLongContent(tool, "zh")).toBe(tool.content);
+    expect(buildLocalizedToolSummary(tool, "en")).not.toMatch(/!\[|!video|https:|\.webp/);
+    expect(shouldIndexEnglishToolPage({ ...tool, content: tool.content.repeat(6) })).toBe(false);
+    const english = "Edit recorded videos on your computer and preview the finished sequence before exporting a local copy.";
+    const translated = { ...tool, content: `[[zh]]中文[[/zh]][[en]]${image}\n\n${english}\n\n${clip}[[/en]]` };
+    expect(buildLocalizedToolSummary(translated, "en")).toBe(english);
+    expect(buildLocalizedToolLongContent(translated, "en")).toContain(image);
+  });
+
   it("reads inline bilingual markers for product summary and detail copy", () => {
     const tool = {
       slug: "lumios-personal-ai-companion",
@@ -137,6 +154,7 @@ describe("tool localization bilingual blocks", () => {
         "适合内容创作者制作旁白、培训音频和产品演示。",
         "Local AI Voice Generator runs on a local computer and helps creators produce reusable voiceover material without moving the whole workflow into a browser.",
         "Use it for narration drafts, training audio, product demonstrations, and repeatable content-production tasks that need a consistent voice workflow.",
+        "Prepare a short sample, select a licensed voice, listen to the preview, then export the approved audio to your local project folder.",
       ].join("\n\n"),
       type: "software" as const,
       categoryName: "语音生成",
@@ -202,7 +220,10 @@ describe("tool localization bilingual blocks", () => {
     expect(buildLocalizedToolLongContent(tool, "en")).toContain(
       "AI Talking Avatar Generation",
     );
-    expect(shouldIndexEnglishToolPage(tool)).toBe(true);
+    expect(buildLocalizedToolLongContent(tool, "en")).not.toContain("音频驱动口型同步");
+    expect(shouldIndexEnglishToolPage(tool)).toBe(false);
+    const instructions = "Import a portrait and a recording that you have permission to use. Choose the single speaker mode for a portrait or the dual speaker mode for two people. Render a short preview to check the timing of facial movements against the recording before exporting the final video on your computer.";
+    expect(shouldIndexEnglishToolPage({ ...tool, content: tool.content + "\n\n" + instructions })).toBe(true);
   });
 
   it("omits unlocalized auxiliary copy from English product pages", () => {

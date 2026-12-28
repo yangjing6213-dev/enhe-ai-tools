@@ -147,7 +147,7 @@ describe("public tool detail DB-free boundary", () => {
       shortDescription:
         "A verified software catalog listing for teams managing documented workflows.",
       content:
-        "Verified software helps teams organize daily workflows, review tasks, and complete repeatable operations with clear guidance and support.",
+        "Verified software helps teams organize daily workflows, review tasks, and complete repeatable operations with clear guidance and support. Start by creating a workspace and adding a checklist for the daily review. Each person can assign a task, record the result, and attach a note for the next reviewer. At the end of the week, export the completed list and compare it with the previous review.",
       coverImage: null,
       status: "published",
       type: "software",

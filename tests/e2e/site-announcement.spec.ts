@@ -67,6 +67,22 @@ test.describe("bilingual navigation announcement", () => {
     await expect(form.getByRole("status")).toContainText("已保存并启用");
     expect(await prisma.adminAuditLog.count({ where: { adminId, action: "site.announcement.update" } })).toBe(1);
     await page.locator('section[aria-labelledby="announcement-settings-title"]').screenshot({ path: testInfo.outputPath("announcement-admin.png") });
+    // A slow client bundle must not insert a late banner or flash a dismissed notice.
+    const initial = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    try {
+      await initial.route("**/*", route => {
+        const req = route.request();
+        return new URL(req.url()).origin === origin && req.resourceType() !== "script" ? route.continue() : route.abort();
+      });
+      const firstPaint = await initial.newPage();
+      await firstPaint.goto(`${origin}/membership`, { waitUntil: "domcontentloaded" });
+      await expect(firstPaint.locator(".site-announcement")).toBeVisible();
+      await firstPaint.evaluate(() => sessionStorage.setItem("enhe-announcement-dismissed", "1"));
+      await firstPaint.reload({ waitUntil: "domcontentloaded" });
+      await expect(firstPaint.locator(".site-announcement")).toBeHidden();
+    } finally {
+      await initial.close();
+    }
 
     await page.goto("/");
     const banner = page.getByRole("complementary", { name: "网站通知" });

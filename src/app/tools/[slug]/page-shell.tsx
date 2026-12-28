@@ -55,6 +55,7 @@ import {
   buildAvailableLanguageAlternates,
   buildFaqSchema,
   buildLocalePath,
+  buildMerchantReturnPolicyReference,
   buildPageMetadata,
   buildProductStructuredData,
   getRevenuePageSeoTitle,
@@ -124,6 +125,7 @@ export function buildFreeToolDetailOffer(url: string) {
     price: "0.00",
     priceCurrency: "CNY",
     availability: "https://schema.org/InStock",
+    hasMerchantReturnPolicy: buildMerchantReturnPolicyReference(url),
     url,
   };
 }

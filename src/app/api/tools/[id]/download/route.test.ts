@@ -347,12 +347,16 @@ describe("download response preparation analytics", () => {
       sessionId: "session-buyer", landingId: "landing-buyer", firstLandingPath: "/software/example",
       landingPath: "/software/example", contentType: "software_detail", source: "google", trafficMedium: "organic_search",
       locale: "zh", createdAt: 1, lastSeenAt: 2, attributionVersion: 2,
-      searchQuery: "account-PII-must-not-log", referrer: "https://google.com", utmCampaign: "campaign-must-not-log",
+      searchQuery: "account-PII-must-not-log", referrer: "https://google.com", referrerHost: "google.com",
+      utmCampaign: "campaign-must-not-log", utmTerm: "raw-term", utmContent: "raw-content",
     }));
     await GET(request(`enhe_analytics_attribution=${cookie}`), params);
 
     expect(mocks.track).toHaveBeenCalledTimes(3);
-    expect(JSON.stringify(mocks.track.mock.calls)).not.toMatch(/account-PII|campaign-must-not-log|searchQuery|referrer|utmCampaign/);
+    expect(mocks.track.mock.calls[0][0].metadata.attribution).toMatchObject({
+      source: "google", trafficMedium: "organic_search", locale: "zh", landingPath: "/software/example",
+    });
+    expect(JSON.stringify(mocks.track.mock.calls)).not.toMatch(/account-PII|campaign-must-not-log|searchQuery|referrer|utmCampaign|utmTerm|utmContent/);
   });
 
   it("does not record an untrusted unmatched route id as an entity or path", async () => {

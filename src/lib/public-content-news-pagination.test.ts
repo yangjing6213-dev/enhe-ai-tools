@@ -38,11 +38,11 @@ function buildEnglishArticle(index: number, indexable: boolean) {
     slug: `news-${index}`,
     englishTitle: indexable ? `Practical AI workflow update ${index}` : "",
     englishSummary: indexable
-      ? "A complete English summary explaining practical workflow impact."
+      ? "A complete English summary explaining practical workflow impact and the changes for teams using this product."
       : "",
     englishContent: indexable
       ? "This English article explains the workflow change, why it matters, and the practical next steps that AI users can apply to daily work. ".repeat(
-          3,
+          8,
         )
       : "",
   };

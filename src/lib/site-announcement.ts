@@ -2,6 +2,10 @@ import { z } from "zod";
 
 export const SITE_ANNOUNCEMENT_KEY = "site_announcement";
 
+// Keep the dismissed banner hidden before the React bundle runs on a new document.
+export const earlyAnnouncementScript =
+  'try{if(sessionStorage.getItem("enhe-announcement-dismissed")==="1")document.documentElement.setAttribute("data-announcement-dismissed","1")}catch(e){}';
+
 function safeAnnouncementHref(href: string) {
   if (!href) return true;
   if (/[\u0000-\u0020\u007f\\]/u.test(href)) return false;

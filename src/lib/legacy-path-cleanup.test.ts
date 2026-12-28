@@ -17,7 +17,8 @@ describe("legacy 404 path cleanup", () => {
     expect(resolveLegacyPath(path)).toEqual({ type: "gone" });
   });
 
-  it.each(["/software", "/ai-news/local-ai-video-hardware-check", "/about", "/en", "/pricing"])(
+  it.each(["/software", "/ai-news/local-ai-video-hardware-check", "/about", "/en", "/pricing",
+    "/chat/invite/AuditOnly123", "/en/chat/invite/TestKey42", "/orders/INV42", "/api/uploads/Logo2026"])(
     "leaves real path %s alone",
     (path) => {
       expect(resolveLegacyPath(path)).toBeNull();

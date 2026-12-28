@@ -328,8 +328,14 @@ function hasCjk(value: string) {
   return cjkPattern.test(value);
 }
 
+function withoutMediaReferences(value: string) {
+  return value
+    .replace(/!(?:video)?\[[^\]\r\n]*\]\([^\r\n)]*\)|\[\[media[:=][\w-]+\]\]/giu, " ")
+    .replace(/(?:https?|cos):\/\/[^\s]+/giu, " ");
+}
+
 function countLatinWords(value: string) {
-  return value.match(latinWordPattern)?.length ?? 0;
+  return withoutMediaReferences(value).match(latinWordPattern)?.length ?? 0;
 }
 
 function isEnglishLike(value: string, minimumWords = 2) {
@@ -369,11 +375,11 @@ export function buildLocalizedToolOptionalText(
 }
 
 function buildEnglishSummaryFromContent(value: string | null | undefined) {
-  const localizedContent = resolveLocalizedInlineCopy(
+  const localizedContent = withoutMediaReferences(resolveLocalizedInlineCopy(
     value,
     "en",
     normalizeRichText,
-  );
+  ));
   if (!isLocalizedEnglishCopy(localizedContent, 12)) return "";
 
   const firstParagraph = localizedContent
@@ -769,11 +775,9 @@ export function buildLocalizedToolSummary(
     return tool.type === "online"
       ? sanitizeAccountServiceCopy(shortDescription, "zh")
       : shortDescription;
-  if (
-    isLocalizedEnglishCopy(shortDescription, 4) &&
-    !isPlaceholderSummary(shortDescription)
-  ) {
-    return shortDescription;
+  const summary = withoutMediaReferences(shortDescription).trim();
+  if (isLocalizedEnglishCopy(summary, 4) && !isPlaceholderSummary(summary)) {
+    return summary;
   }
   const contentSummary = buildEnglishSummaryFromContent(tool.content);
   if (contentSummary) return contentSummary;

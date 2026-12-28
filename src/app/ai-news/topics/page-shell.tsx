@@ -16,7 +16,6 @@ export function generateAiNewsTopicsMetadata(locale: Locale) {
       path: "/ai-news/topics",
       locale: locale === "en" ? "en_US" : "zh_CN",
       localeKey: locale,
-      languageAlternates: { zh: "/ai-news/topics", en: "/en/ai-news/topics" },
     }),
     ...(dbFree ? { robots: { index: false, follow: true } } : {}),
   };

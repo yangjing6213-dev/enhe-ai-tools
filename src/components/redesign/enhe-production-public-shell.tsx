@@ -13,7 +13,7 @@ import { earlyShowcaseScript } from "./home/early-showcase";
 import { SiteBreadcrumbs } from "@/components/site-breadcrumbs";
 import { SiteAnnouncement } from "@/components/site-announcement";
 import { getSettingsMap } from "@/lib/settings";
-import { parseSiteAnnouncement, SITE_ANNOUNCEMENT_KEY } from "@/lib/site-announcement";
+import { earlyAnnouncementScript, parseSiteAnnouncement, SITE_ANNOUNCEMENT_KEY } from "@/lib/site-announcement";
 import { REDESIGN_NAV_ITEMS } from "./navigation";
 import type { RedesignAccount, RedesignLanguageHrefs } from "./types";
 
@@ -47,6 +47,7 @@ export async function EnheRedesignPublicHeader({
     headers(), getHeaderUserSnapshot(), getPublicSearchRecommendations(locale), getSettingsMap(),
   ]);
   const redesignLocale = toRedesignLocale(locale);
+  const notice = parseSiteAnnouncement(settings[SITE_ANNOUNCEMENT_KEY]);
   const pathname = requestHeaders.get("x-enhe-pathname") ?? buildLocalePath("/", locale);
   const t = getDictionary(locale);
   const viewer = user && process.env.DATABASE_URL?.trim() ? await getCurrentUser() : null;
@@ -114,7 +115,14 @@ export async function EnheRedesignPublicHeader({
         menuTriggerLabel={t.nav.menu}
         menuCloseLabel={t.nav.closeMenu}
       />
-      <SiteAnnouncement notice={parseSiteAnnouncement(settings[SITE_ANNOUNCEMENT_KEY])} locale={redesignLocale} />
+      {notice.enabled && (
+        <script
+          nonce={requestHeaders.get("x-nonce") ?? undefined}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: earlyAnnouncementScript }}
+        />
+      )}
+      <SiteAnnouncement notice={notice} locale={redesignLocale} />
       <SiteBreadcrumbs locale={toRedesignLocale(locale)} />
     </>
   );

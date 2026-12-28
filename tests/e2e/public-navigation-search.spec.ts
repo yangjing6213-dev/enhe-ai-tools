@@ -118,7 +118,7 @@ test.beforeAll(async () => {
           ),
           content: bilingual(
             `教程详情与实战说明 ${tutorialToken}`,
-            `This published AI tutorial ${tutorialToken} contains genuine English lesson content, practical workflow steps, expected outcomes, and common guidance.`,
+            `This published AI tutorial ${tutorialToken} shows how to prepare a short summary of a public document. Start by choosing a source and writing down the facts to retain. Open the editor, paste a short excerpt, and ask for three bullet points. Compare every point against the original text, correct any missing details, then save the draft. If a claim cannot be verified, remove it before sharing the result.`,
           ),
           status: "published",
           sortOrder: -200,
@@ -171,8 +171,8 @@ test.beforeAll(async () => {
   ]);
 
   const englishNewsContent = Array.from(
-    { length: 55 },
-    (_, index) => `verified${index + 1}`,
+    { length: 16 },
+    (_, index) => `Step ${index + 1} explains how a team reviews the workflow and verifies the published changes.`,
   ).join(" ");
   const [publishedNews, draftNews] = await Promise.all([
     prisma.newsArticle.create({

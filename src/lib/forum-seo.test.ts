@@ -79,6 +79,18 @@ describe("forum route metadata", () => {
     expect(metadata.robots).toEqual({ index, follow: true });
   });
 
+  it("distinguishes shared articles from discussions without exposing editor syntax or link targets", async () => {
+    const { generateForumPostMetadata } = await import("@/lib/forum-seo");
+    const content = "**实践** [参考链接](https://example.org/private-path) [[media:upload-id]] " + "相同的公开资讯摘要。".repeat(20);
+    findFirst.mockResolvedValueOnce({ title: "初次使用", content }).mockResolvedValueOnce({ title: "部署问题", content });
+    const first = await generateForumPostMetadata("zh", "first");
+    const second = await generateForumPostMetadata("zh", "second");
+    expect(first.description).toContain("初次使用");
+    expect(first.description).toContain("实践 参考链接");
+    expect(first.description).not.toMatch(/private-path|https:|\*\*|upload-id/);
+    expect(first.description).not.toBe(second.description);
+  });
+
   it("keeps a members-only topic out of public metadata", async () => {
     findFirst.mockResolvedValue({ title: "Restricted heading", content: "Restricted body", isMemberOnly: true });
     const { generateMetadata } = await import("@/app/en/forum/[postId]/page");

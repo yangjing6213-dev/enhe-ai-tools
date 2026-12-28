@@ -105,21 +105,23 @@ export async function getCurrentUser() {
   const cookieStore = await cookies();
   const parsed = verifySessionCookieValue(cookieStore.get(cookieName)?.value, getAuthSecret());
   if (!parsed) return null;
+  const identity = { id: parsed.sessionId, tokenHash: hashSessionToken(parsed.token), revokedAt: null };
   const session = await prisma.session.findFirst({
     where: {
-      id: parsed.sessionId,
-      tokenHash: hashSessionToken(parsed.token),
-      revokedAt: null,
+      ...identity,
       expiresAt: { gt: new Date() }
     },
     include: { user: true }
   });
   if (!session || session.user.status !== "active" || session.id.startsWith(zpayReturnSessionIdPrefix)) return null;
 
-  await prisma.session.update({
-    where: { id: session.id },
-    data: { lastSeenAt: new Date() }
+  // Logout or expiry can race this request after the session was read.
+  const now = new Date();
+  const touched = await prisma.session.updateMany({
+    where: { ...identity, expiresAt: { gt: now } },
+    data: { lastSeenAt: now }
   });
+  if (touched.count !== 1) return null;
 
   return {
     id: session.user.id,

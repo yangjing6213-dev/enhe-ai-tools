@@ -128,6 +128,9 @@ export function getPageBreadcrumbs(pathname: string, locale: "zh" | "en", pageTi
     const segment = segments[index];
     const isLast = index === segments.length - 1;
 
+    // These prefixes redirect to a specific child or a different catalog.
+    if (index === 0 && !isLast && ["legal", "online-tools", "product-paths"].includes(segment)) continue;
+
     if (segment === "page" && index > 0 && segments[0] === "ai-news") {
       const pageNumber = segments[index + 1];
       if (pageNumber) {

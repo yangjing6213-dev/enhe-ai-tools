@@ -124,7 +124,9 @@ const showcaseProductPathPattern = /^\/(?:en\/)?(?:software|tools|account-servic
 export function getHomeShowcaseProductSlug(href: string): string | null {
   let pathname = href.trim();
   try {
-    pathname = new URL(pathname).pathname;
+    const url = new URL(pathname);
+    if (!["www.enhe-tech.com.cn", "enhe-tech.com.cn"].includes(url.hostname)) return null;
+    pathname = url.pathname;
   } catch {
     // Relative path: use as-is, dropping any query/hash.
     pathname = pathname.split(/[?#]/, 1)[0];

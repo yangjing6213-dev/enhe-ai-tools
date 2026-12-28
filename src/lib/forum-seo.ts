@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { prisma } from "@/lib/db";
 import { replaceProtectedModelLinks } from "@/lib/protected-model-downloads";
+import { parseRichTextInline, type RichTextInline } from "@/lib/rich-text-document";
 import { forumIndexPath, forumPageNumber } from "@/lib/forum-rules";
 import type { Locale } from "@/lib/dictionaries";
 import { buildAvailableLanguageAlternates, buildMetadataTitle, buildPageMetadata } from "@/lib/seo";
@@ -18,6 +19,14 @@ export function generateForumIndexMetadata(locale: Locale, rawPage?: string): Me
     localeKey: locale,
     locale: locale === "en" ? "en_US" : "zh_CN",
   });
+}
+
+function forumDescriptionText(parts: RichTextInline[]): string {
+  return parts.map((part) => {
+    if (part.type === "media") return " ";
+    if ("children" in part) return forumDescriptionText(part.children);
+    return part.text;
+  }).join("");
 }
 
 export async function generateForumPostMetadata(locale: Locale, postId: string): Promise<Metadata> {
@@ -43,11 +52,17 @@ export async function generateForumPostMetadata(locale: Locale, postId: string):
     };
   }
 
+  const excerpt = forumDescriptionText(parseRichTextInline(replaceProtectedModelLinks(post.content).slice(0, 2048)))
+    .replace(/https?:\/\/[^\s]+/gi, " ")
+    .replace(/\s+/g, " ").trim();
+  // Keep short answers intact. Longer excerpts can also appear word-for-word in news articles.
+  const description = !excerpt || excerpt.length > 100 ? `社区讨论「${post.title}」 ${excerpt}` : excerpt;
+
   // Both routes show the same original post; the English shell is not a translation.
   return {
     ...buildPageMetadata({
       title: buildMetadataTitle({ pageTitle: post.title }),
-      description: replaceProtectedModelLinks(post.content),
+      description,
       path,
       localeKey: "zh",
       locale: "zh_CN",

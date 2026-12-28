@@ -143,6 +143,7 @@ const clientMetadataRules: Partial<
     category: stringRule(40, identifierPattern),
   },
   seo_landing_view: {
+    locale: stringRule(2, localePattern),
     landingPath: stringRule(300, /^\/[^\s?#]*$/),
     contentType: stringRule(80, identifierPattern),
     source: stringRule(80, safeAttributionPattern),
@@ -154,7 +155,6 @@ const clientMetadataRules: Partial<
     utmCampaign: stringRule(160, safeAttributionPattern),
     utmTerm: stringRule(160, safeAttributionPattern),
     utmContent: stringRule(160, safeAttributionPattern),
-    locale: stringRule(2, localePattern),
   },
   home_free_claim_cta_click: actionMetadataRules(),
   home_hot_ai_tools_cta_click: actionMetadataRules(),
@@ -209,12 +209,12 @@ export function sanitizeClientAnalyticsMetadata(
       sanitized[key] = globallySanitized[key];
     }
   }
-  for (const [key, rule] of Object.entries(rules).slice(
-    0,
-    clientMetadataMaxKeys,
-  )) {
+  let acceptedKeys = 0;
+  for (const [key, rule] of Object.entries(rules)) {
     const value = sanitizeClientMetadataValue(metadata[key], rule);
-    if (value !== undefined) sanitized[key] = value;
+    if (value === undefined) continue;
+    sanitized[key] = value;
+    if (++acceptedKeys === clientMetadataMaxKeys) break;
   }
 
   return serializedByteLength(sanitized) <= clientMetadataMaxBytes

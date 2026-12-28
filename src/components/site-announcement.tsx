@@ -9,7 +9,7 @@ const dismissalKey = "enhe-announcement-dismissed";
 let dismissedInMemory = false;
 
 export function SiteAnnouncement({ notice, locale }: { notice: SiteAnnouncementConfig; locale: "zh" | "en" }) {
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(true);
   useEffect(() => {
     let dismissed = dismissedInMemory;
     try {
@@ -26,6 +26,7 @@ export function SiteAnnouncement({ notice, locale }: { notice: SiteAnnouncementC
 
   function dismiss() {
     dismissedInMemory = true;
+    document.documentElement.setAttribute("data-announcement-dismissed", "1");
     setVisible(false);
     try {
       sessionStorage.setItem(dismissalKey, "1");

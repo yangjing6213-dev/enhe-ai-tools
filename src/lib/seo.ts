@@ -152,8 +152,9 @@ type ProductStructuredDataInput = {
 };
 
 export function buildMerchantReturnPolicyReference(path = "/") {
+  const pathname = /^https?:\/\//i.test(path) ? new URL(path).pathname : path;
   const refundPath =
-    path === "/en" || path.startsWith("/en/")
+    pathname === "/en" || pathname.startsWith("/en/")
       ? "/en/legal/membership-refund"
       : "/legal/membership-refund";
 

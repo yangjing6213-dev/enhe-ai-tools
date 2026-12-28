@@ -15,6 +15,7 @@ vi.mock("@/lib/public-content", () => publicContent);
 vi.mock("@/lib/db", () => ({ prisma: prismaFixture }));
 
 import { AiNewsDetailPageShell, generateAiNewsDetailPageMetadata } from "@/app/ai-news/[slug]/page-shell";
+import { generateAiNewsTopicsMetadata } from "@/app/ai-news/topics/page-shell";
 
 const configuredArticle = {
   id: "configured-news",
@@ -91,6 +92,38 @@ describe("AI News detail configured metadata", () => {
     expect(staticSection.match(/data-top-level-card-static/g)).toHaveLength(1);
     expect(staticSection).not.toContain("data-no-card-glow");
     expect(staticSection.match(/class="rounded-xl border /g)).toHaveLength(2);
+  });
+
+  it.each(["zh", "en"] as const)("matches the sitemap language codes on the %s topics index", (locale) => {
+    const languages = generateAiNewsTopicsMetadata(locale).alternates?.languages;
+    expect(languages).toEqual({
+      "zh-CN": "https://www.enhe-tech.com.cn/ai-news/topics",
+      "en-US": "https://www.enhe-tech.com.cn/en/ai-news/topics",
+      "x-default": "https://www.enhe-tech.com.cn/ai-news/topics",
+    });
+  });
+
+  it.each(["zh", "en"] as const)("repairs archived internal links and leaves other hosts alone (%s)", async (locale) => {
+    const prefix = locale === "en" ? "/en" : "";
+    const links = [
+      `[AI提示词管理教程](${prefix}/skill-learning/ai-prompt-management)`,
+      `[Guide](https://www.enhe-tech.com.cn${prefix}/ai-news/ai-3/)`,
+      `[Source](${prefix}/ai-news/ai-3?from=guide#part)`,
+      `[Legacy](${prefix}/software/lumios-personal-ai-companion)`,
+      `[External](https://publisher.test${prefix}/skill-learning/ai-prompt-management)`,
+    ].join("\n\n");
+    publicContent.getPublicNewsArticleBySlug.mockResolvedValueOnce({
+      ...configuredArticle,
+      content: links,
+      englishContent: configuredArticle.englishContent + "\n\n" + links,
+    });
+    const html = renderToStaticMarkup(await AiNewsDetailPageShell({ slug: "canonical-news", forceLocale: locale }));
+    expect(html).not.toContain(`href="${prefix}/skill-learning/ai-prompt-management"`);
+    expect(html).toContain(`href="${prefix}/skill-learning/high-frequency-ai-prompts-for-work-learning-and-teaching"`);
+    expect(html).toContain(`href="${prefix}/ai-news/local-ai-deployment-hardware-guide"`);
+    expect(html).toContain(`href="${prefix}/ai-news/local-ai-deployment-hardware-guide?from=guide#part"`);
+    expect(html).toContain(`href="${prefix}/ai-news/chatbox-to-personal-ai-companion-desktop-execution"`);
+    expect(html).toContain(`href="https://publisher.test${prefix}/skill-learning/ai-prompt-management"`);
   });
 
   it.each(["zh", "en"] as const)("renders safe stored sources in the article without duplicating inline links (%s)", async (locale) => {

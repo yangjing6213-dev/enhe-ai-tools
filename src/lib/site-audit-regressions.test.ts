@@ -13,7 +13,7 @@ function read(path: string) {
 describe("site audit regression coverage", () => {
   it("keeps homepage and listing metadata broad enough for current SEO targets", () => {
     expect(buildHomeMetadataTitle("zh", dictionaries.zh.brand)).toBe(
-      "恩禾 ENHE AI | AI工具、AI资讯、账号服务与技能课程",
+      "恩禾 ENHE AI | AI工具·本地部署·数字人口播·开源大模型",
     );
     expect(buildHomeMetadataTitle("en", dictionaries.en.brand)).toBe(
       "ENHE AI | AI Tools, News, Account Services & Courses",

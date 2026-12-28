@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
+import robots from "@/app/robots";
 
 import {
   CATEGORY_LAYER_MOTION_VARIANTS,
@@ -595,17 +596,22 @@ describe("final production motion source contract", () => {
     expect(implementation).not.toContain("motion-prototype");
   });
 
-  it("keeps prototype routes out of production navigation, sitemap, and robots", () => {
+  it("excludes prototype routes from navigation and sitemap and disallows preview crawling", () => {
     const productionSurfaces = [
       "src/components/redesign/navigation.ts",
       "src/app/sitemap.ts",
-      "src/app/robots.ts",
     ]
       .map(readProjectFile)
       .join("\n");
 
     expect(productionSurfaces).not.toContain("redesign-preview");
     expect(productionSurfaces).not.toContain("motion-prototype");
+    expect(readProjectFile("src/app/robots.ts")).not.toContain("motion-prototype");
+    const { rules } = robots();
+    for (const rule of Array.isArray(rules) ? rules : [rules]) {
+      expect(rule.disallow).toContain("/redesign-preview");
+      expect(rule.allow).not.toContain("/redesign-preview");
+    }
   });
 
   it("preserves the approved support exclusion and stacking contract", () => {

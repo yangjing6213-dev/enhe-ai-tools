@@ -2,6 +2,14 @@ import { getPageBreadcrumbs, getStructuredBreadcrumbs, normalizeBreadcrumbTitle 
 import { describe, expect, it } from "vitest";
 
 describe("site breadcrumbs", () => {
+  it.each(["legal/privacy-policy", "product-paths/media-generation", "online-tools/seo-geo-audit"])(
+    "skips redirect-only parents in the initial HTML for %s",
+    (path) => {
+      expect(getPageBreadcrumbs(`/${path}`, "zh").map(item => item.href)).toEqual(["/", `/${path}`]);
+      expect(getPageBreadcrumbs(`/en/${path}`, "en").map(item => item.href)).toEqual(["/en", `/en/${path}`]);
+    },
+  );
+
   it("shows the localized home breadcrumb on the homepage", () => {
     expect(getPageBreadcrumbs("/", "zh")).toEqual([
       { href: "/", label: "首页", current: true },

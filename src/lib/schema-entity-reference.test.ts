@@ -96,6 +96,17 @@ describe("shared ENHE structured-data entity references", () => {
       priceCurrency: "CNY",
       availability: "https://schema.org/InStock",
       url: "https://www.enhe-tech.com.cn/software/codex-api",
+      hasMerchantReturnPolicy: expect.objectContaining({
+        "@type": "MerchantReturnPolicy",
+        merchantReturnLink: "https://www.enhe-tech.com.cn/legal/membership-refund",
+      }),
+    });
+  });
+
+  it("keeps free offers in the same language as their canonical product URL", () => {
+    expect(buildFreeToolDetailOffer("https://www.enhe-tech.com.cn/en/software/example")).toMatchObject({
+      price: "0.00",
+      hasMerchantReturnPolicy: { merchantReturnLink: "https://www.enhe-tech.com.cn/en/legal/membership-refund" },
     });
   });
 

@@ -260,6 +260,10 @@
   padding-top: 0;
 }
 
+[data-announcement-dismissed="1"] .site-announcement {
+  display: none;
+}
+
 .site-announcement {
   position: relative;
   background: #2563eb;

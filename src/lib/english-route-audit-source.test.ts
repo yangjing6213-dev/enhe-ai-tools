@@ -40,9 +40,12 @@ describe("english route audit source", () => {
     const auth = read("src/lib/auth.ts");
     const userShell = read("src/app/user/page-shell.tsx");
 
-    expect(auth).toContain("export async function requireUser(localeOverride?: Locale)");
+    expect(auth).toContain("export async function requireUser(localeOverride?: Locale, returnTo?: string)");
     expect(auth).toContain("const locale = localeOverride ?? (await getCurrentLocale());");
-    expect(auth).toContain('redirect(buildLocalePath("/login", locale));');
+    expect(auth).toContain('const loginPath = buildLocalePath("/login", locale);');
+    expect(auth).toContain('resolveSafeReturnPath(returnTo, buildLocalePath("/user", locale))');
+    expect(auth).toContain('new URLSearchParams({ returnTo: safeReturnTo })');
+    expect(auth).toContain('redirect(loginPath);');
     expect(auth).toContain("export async function requireAdmin(localeOverride?: Locale)");
     expect(auth).toContain('redirect(buildLocalePath("/", locale));');
     expect(auth).not.toContain('if (!user) redirect("/login");');

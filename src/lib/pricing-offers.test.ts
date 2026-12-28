@@ -89,7 +89,30 @@ const currentPublicTools: PricingCatalogTool[] = [
   }),
 ];
 
+it("keeps media filenames and URLs out of English pricing descriptions and machine-readable offers", () => {
+  const tool = makeTool({
+    slug: "video-editor-example", name: "剪辑工具", englishName: "Example Video Editor",
+    shortDescription: "在本地剪辑视频。", isDownloadPaid: false,
+    content: "中文介绍\n\n![file.webp](https://cdn.example.test/public/ai/tool/images/showcase/large/preview/enhe/photo/file.webp)",
+  });
+  const items = buildPricingOfferItems([tool], "en");
+  expect(items[0].localized.description).toContain("Example Video Editor");
+  expect(renderPricingMarkdown(items)).not.toContain("file.webp");
+});
+
 describe("pricing offers", () => {
+  it.each(["zh", "en"] as const)("links catalog offers directly to canonical tool pages in %s", (locale) => {
+    const prefix = locale === "en" ? "/en" : "";
+    const offers = buildPricingOfferItems([
+      makeTool({ slug: "ai", name: "Locmodel", englishName: "Locmodel" }),
+      makeTool({ slug: "ai-skill", type: "ai_skill", name: "IntentBridge" }),
+    ], locale);
+    expect(offers.map(({ path }) => path)).toEqual([
+      `${prefix}/software/locmodel`,
+      `${prefix}/ai-skills/intentbridge`,
+    ]);
+  });
+
   it("builds one public catalog for software, account services, and visible courses", () => {
     const offers = buildPricingOfferItems(
       [

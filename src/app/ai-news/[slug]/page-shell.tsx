@@ -68,6 +68,15 @@ const removedProductHrefReplacements: Record<string, string> = {
     "/en/ai-news/chatbox-to-personal-ai-companion-desktop-execution",
 };
 
+const promptTutorialPath = "/skill-learning/high-frequency-ai-prompts-for-work-learning-and-teaching";
+const archivedArticleLinks: Record<string, string> = {
+  "/skill-learning/ai-prompt-management": promptTutorialPath,
+  "/ai-news/ai-3": "/ai-news/local-ai-deployment-hardware-guide",
+  "/ai-news/ai-owasp": "/ai-news/a-one-week-ai-agent-security-review-using-the-owasp-risk-framework",
+  "/ai-news/ai-agent": "/ai-news/an-ai-agent-system-card-checklist-for-purpose-components-evaluation-monitoring-and-ownership",
+  "/ai-news/news-enhe-ai-v2-20261006t091318z": "/ai-news/microsoft-announces-streaming-transcription-voice-agents-can-respond-earlier",
+};
+
 export const aiNewsDetailPageRevalidate = publicPageCacheSeconds;
 
 export async function generateAiNewsDetailPageMetadata(
@@ -714,7 +723,9 @@ function InlineParts({ parts }: { parts: NewsInlinePart[] }) {
         if (part.type === "link") {
           const href = normalizeAiNewsInternalHref(part.href);
           const className = "font-semibold text-[var(--marketing-accent)] underline decoration-[var(--marketing-accent)]/35 underline-offset-4 transition-[text-decoration-color] hover:decoration-[var(--marketing-accent)]";
-          const content = part.parts ? <InlineParts parts={part.parts} /> : <span dangerouslySetInnerHTML={{ __html: part.text }} />;
+          const content = href !== part.href && href.split(/[?#]/, 1)[0].endsWith(promptTutorialPath)
+            ? (href.startsWith("/en/") ? "Practical AI prompts for work and learning" : "高频 AI 提示词 · 工作与学习")
+            : part.parts ? <InlineParts parts={part.parts} /> : <span dangerouslySetInnerHTML={{ __html: part.text }} />;
           return href.startsWith("/")
             ? <Link key={`${href}-${index}`} href={href} className={className}>{content}</Link>
             : <a key={`${href}-${index}`} href={href} className={className} target="_blank" rel="noopener noreferrer">{content}</a>;
@@ -755,8 +766,13 @@ function normalizeAiNewsInternalHref(href: string) {
     return href;
   }
 
-  const normalizedPath = path.endsWith("/") ? path.slice(0, -1) : path;
-  return removedProductHrefReplacements[normalizedPath] ?? href;
+  const normalizedPath = path.split(/[?#]/, 1)[0].replace(/\/$/, "");
+  const suffix = href.match(/[?#].*$/)?.[0] ?? "";
+  const product = removedProductHrefReplacements[normalizedPath];
+  if (product) return product + suffix;
+  const prefix = normalizedPath.startsWith("/en/") ? "/en" : "";
+  const replacement = archivedArticleLinks[normalizedPath.slice(prefix.length)];
+  return replacement ? prefix + replacement + suffix : href;
 }
 
 function extractSameSitePath(href: string) {

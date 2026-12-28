@@ -4,7 +4,12 @@ import { absoluteUrl } from "@/lib/seo";
 const privateDisallow = [
   "/admin",
   "/en/admin",
+  "/dashboard",
+  "/user-center",
+  "/checkout",
+  "/payment",
   "/orders",
+  "/en/orders",
   "/user",
   "/en/user",
   "/login",
@@ -14,6 +19,7 @@ const privateDisallow = [
   "/search",
   "/en/search",
   "/chat",
+  "/en/chat",
   "/redesign-preview",
   "/api",
 ];
@@ -32,6 +38,9 @@ const publicAllow = [
   "/product-demos",
   "/api/uploads/",
   "/api/tool-images$",
+  "/api/tool-images?id=",
+  "/api/tool-images?src=cos%3A%2F%2F",
+  "/api/tool-videos?src=cos%3A%2F%2F",
   "/api/ai-workflows/covers/",
 ];
 

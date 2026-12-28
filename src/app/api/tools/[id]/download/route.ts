@@ -13,7 +13,7 @@ import { prisma } from "@/lib/db";
 import { authorizeMemberDelivery } from "@/lib/membership";
 import { trackAnalyticsEvent } from "@/lib/analytics";
 import { hasAutomatedUserAgent, productDeliveryMeasurementVersion } from "@/lib/product-delivery-metrics";
-import { parseAnalyticsAttributionCookieValue, serializeAnalyticsAttributionCookie } from "@/lib/analytics-client-payload";
+import { parseAnalyticsAttributionCookieValue } from "@/lib/analytics-client-payload";
 
 const workflowVisitorCookie = "aiw_visitor";
 
@@ -34,8 +34,13 @@ function createDownloadEventRecorder(request: Request, confirmedTool: { id?: str
     const prefix = "enhe_analytics_attribution=";
     const cookieValue = request.headers.get("cookie")?.split(";").map(part => part.trim()).find(part => part.startsWith(prefix))?.slice(prefix.length);
     const parsed = parseAnalyticsAttributionCookieValue(cookieValue);
-    // Keep only the existing compact landing whitelist, never raw cookies or referrer/query text.
-    attribution = parsed ? parseAnalyticsAttributionCookieValue(serializeAnalyticsAttributionCookie(parsed)) : null;
+    // Download events need the landing context, not campaign, search or referrer text.
+    if (parsed) {
+      const { sessionId, landingId, firstLandingPath, landingPath, contentType, source,
+        trafficMedium, locale, createdAt, lastSeenAt, attributionVersion } = parsed;
+      attribution = { sessionId, landingId, firstLandingPath, landingPath, contentType, source,
+        trafficMedium, locale, createdAt, lastSeenAt, attributionVersion };
+    }
   } catch {
     // Invalid or unavailable attribution stays unknown.
   }

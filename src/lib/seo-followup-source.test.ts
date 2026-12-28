@@ -51,7 +51,7 @@ describe("SEO follow-up source contracts", () => {
     expect(toolDetail).toContain("getCanonicalToolSlug");
     expect(toolDetail).toContain("permanentRedirect(");
     expect(newsDetail).toContain("getCanonicalAiNewsSlug");
-    expect(newsDetail).toContain("redirect(");
+    expect(newsDetail).toContain("permanentRedirect(buildCanonicalAiNewsPath(article, forceLocale))");
   });
 
   it("keeps public listing and tool detail content inside semantic main landmarks", () => {
