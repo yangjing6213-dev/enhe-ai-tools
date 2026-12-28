@@ -2,13 +2,26 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { watchUnreadStatus } from "@/lib/watch-unread-status";
 
 type AdminNavGroup = {
   label: string;
   items: readonly (readonly [key: string, href: string])[];
 };
+
+const transactionsChanged = "enhe:transactions-changed";
+
+export function TransactionUnreadCount({ count, label }: { count: number; label: string }) {
+  const previous = useRef(count);
+  useEffect(() => {
+    if (previous.current !== count) {
+      previous.current = count;
+      window.dispatchEvent(new Event(transactionsChanged));
+    }
+  }, [count]);
+  return <span role="status" className="text-sm text-[var(--marketing-muted)]">{label} {count}</span>;
+}
 
 export function AdminNav({
   groups,
@@ -23,7 +36,19 @@ export function AdminNav({
 }) {
   const pathname = usePathname() ?? "/admin";
   const [unread, setUnread] = useState(false);
-  useEffect(() => watchUnreadStatus(setUnread, undefined, "transactions"), []);
+  useEffect(() => {
+    let stop = watchUnreadStatus(setUnread, undefined, "transactions");
+    function refresh() {
+      // Ignore any in-flight badge response from before the read receipt.
+      stop();
+      stop = watchUnreadStatus(setUnread, undefined, "transactions");
+    }
+    window.addEventListener(transactionsChanged, refresh);
+    return () => {
+      window.removeEventListener(transactionsChanged, refresh);
+      stop();
+    };
+  }, []);
   const badge = unread && (
     <span className="ml-2 inline-flex items-center gap-1 text-xs font-semibold">
       <span aria-hidden="true" className="size-2 rounded-full bg-red-500" />{unreadLabel}

@@ -1,5 +1,9 @@
 import type { Locale } from "@/lib/i18n";
 
+export function adminTransactionInbox(userId: string) {
+  return { userId, type: { startsWith: "admin_transaction_" } };
+}
+
 export type AdminMessageType = "payment_review" | "refund_pending" | "upload_error";
 export type AdminMessageSeverity = "high" | "medium" | "low";
 

@@ -1,15 +1,18 @@
 ﻿import Link from "next/link";
-import { AdminSection } from "@/app/admin/admin-ui";
+import { AdminSection, SubmitButton } from "@/app/admin/admin-ui";
+import { TransactionUnreadCount } from "@/app/admin/admin-nav";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { getNotificationDisplay } from "@/lib/notification-display";
 import {
+  adminTransactionInbox,
   countAdminMessagesByType,
   getAdminMessageTypeLabels,
   sortAdminMessages,
   type AdminMessage
 } from "@/lib/admin-messages";
 import { getCurrentLocale } from "@/lib/i18n";
+import { markAllTransactionsReadAction, markTransactionReadAction } from "./actions";
 
 export default async function AdminMessagesPage() {
   const locale = await getCurrentLocale();
@@ -18,13 +21,15 @@ export default async function AdminMessagesPage() {
   const copy = messageCopy[locale];
   const dateLocale = locale === "en" ? "en-US" : "zh-CN";
 
-  const [transactions, pendingProofs, pendingRefunds, uploadErrors] = await Promise.all([
+  const inbox = adminTransactionInbox(admin.id);
+  const [transactions, unreadCount, pendingProofs, pendingRefunds, uploadErrors] = await Promise.all([
     prisma.notification.findMany({
-      where: { userId: admin.id, type: { startsWith: "admin_transaction_" } },
+      where: inbox,
       select: { id: true, type: true, title: true, content: true, linkUrl: true, readAt: true, createdAt: true },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: 5,
     }),
+    prisma.notification.count({ where: { ...inbox, readAt: null } }),
     prisma.paymentProof.findMany({
       where: { reviewStatus: "pending" },
       include: { order: true, user: true },
@@ -90,24 +95,56 @@ export default async function AdminMessagesPage() {
 
       <section className="surface-panel mt-6 p-5" aria-labelledby="transaction-notices">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold" id="transaction-notices">{copy.transactions}</h2>
-          <Link href={locale === "en" ? "/en/user#notifications" : "/user#notifications"} className="text-sm font-semibold text-[var(--marketing-accent)]">
-            {copy.inbox}
-          </Link>
+          <div className="flex flex-wrap items-baseline gap-2">
+            <h2 className="text-lg font-semibold" id="transaction-notices">{copy.transactions}</h2>
+            <TransactionUnreadCount count={unreadCount} label={copy.unread} />
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            {unreadCount > 0 && transactions.length > 0 && (
+              <form action={markAllTransactionsReadAction}>
+                <input type="hidden" name="through" value={transactions[0].createdAt.toISOString()} />
+                <SubmitButton variant="secondary" pendingLabel={copy.pending} className="px-3 py-1 text-xs">
+                  {copy.markAll}
+                </SubmitButton>
+              </form>
+            )}
+            <Link href={locale === "en" ? "/en/user#notifications" : "/user#notifications"} className="text-sm font-semibold text-[var(--marketing-accent)]">
+              {copy.inbox}
+            </Link>
+          </div>
         </div>
+        {unreadCount > transactions.filter(notice => !notice.readAt).length && (
+          <p className="mt-2 text-xs text-[var(--marketing-muted)]">{copy.olderUnread}</p>
+        )}
         {transactions.length ? transactions.map(notice => {
           const display = getNotificationDisplay(notice, locale);
           return (
-            <Link key={notice.id} href={notice.linkUrl ?? "/admin/orders"} prefetch={false}
-              className="mt-3 block border-t border-[var(--enhe-border)] pt-3 text-sm [overflow-wrap:anywhere]">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <strong>{!notice.readAt && <span className="mr-2 text-[var(--marketing-accent)]">{copy.unread}</span>}{display.title}</strong>
-                <time className="text-xs text-[var(--marketing-muted)]" dateTime={notice.createdAt.toISOString()}>
-                  {notice.createdAt.toLocaleString(dateLocale, { timeZone: "Asia/Shanghai" })}
-                </time>
-              </div>
-              <p className="mt-1 leading-6">{display.content}</p>
-            </Link>
+            <div key={notice.id} className="mt-3 flex flex-wrap items-center gap-3 border-t border-[var(--enhe-border)] pt-3 text-sm">
+              <Link id={`transaction-${notice.id}`} href={notice.linkUrl ?? "/admin/orders"} prefetch={false}
+                className="min-w-0 flex-[1_1_18rem] [overflow-wrap:anywhere]">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <strong>
+                    <span className={notice.readAt ? "mr-2 font-normal text-[var(--marketing-muted)]" : "mr-2 text-[var(--marketing-accent)]"}>
+                      {notice.readAt ? copy.read : copy.unread}
+                    </span>
+                    {display.title}
+                  </strong>
+                  <time className="text-xs text-[var(--marketing-muted)]" dateTime={notice.createdAt.toISOString()}>
+                    {notice.createdAt.toLocaleString(dateLocale, { timeZone: "Asia/Shanghai" })}
+                  </time>
+                </div>
+                <p className="mt-1 leading-6">{display.content}</p>
+              </Link>
+              {!notice.readAt && (
+                <form action={markTransactionReadAction} className="ml-auto">
+                  <input type="hidden" name="id" value={notice.id} />
+                  <SubmitButton variant="secondary" pendingLabel={copy.pending} className="px-3 py-1 text-xs"
+                    aria-describedby={`transaction-${notice.id}`}>
+                    {copy.markRead}
+                  </SubmitButton>
+                </form>
+              )}
+            </div>
           );
         }) : <p className="mt-3 text-sm text-[var(--marketing-muted)]">{copy.noTransactions}</p>}
       </section>
@@ -146,6 +183,11 @@ const messageCopy = {
     transactions: "最近交易通知",
     inbox: "查看站内信",
     unread: "未读",
+    read: "已读",
+    markRead: "标为已读",
+    markAll: "全部标为已读",
+    olderUnread: "仅显示最近 5 条。全部标为已读也会处理更早的未读交易通知，可先在站内信查看。",
+    pending: "处理中…",
     noTransactions: "暂无交易通知。",
     paymentReviewTitle: "付款待审核：{orderNo}",
     refundTitle: "退款申请：{orderNo}",
@@ -160,6 +202,11 @@ const messageCopy = {
     transactions: "Recent transaction notifications",
     inbox: "Open inbox",
     unread: "Unread",
+    read: "Read",
+    markRead: "Mark as read",
+    markAll: "Mark all as read",
+    olderUnread: "Only the latest 5 are shown. Marking all as read includes older transaction notices. You can review them in your inbox first.",
+    pending: "Processing…",
     noTransactions: "No transaction notifications yet.",
     paymentReviewTitle: "Payment pending review: {orderNo}",
     refundTitle: "Refund request: {orderNo}",
