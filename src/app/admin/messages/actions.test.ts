@@ -25,7 +25,7 @@ describe("administrator transaction read receipts", () => {
     expect(mocks.update).toHaveBeenCalledWith({
       where: { ...unread, id: "transaction-1" }, data: { readAt: expect.any(Date) },
     });
-    for (const path of ["/admin/messages", "/user", "/en/user"]) {
+    for (const path of ["/admin/messages", "/admin/messages/transactions", "/user", "/en/user"]) {
       expect(mocks.revalidate).toHaveBeenCalledWith(path);
     }
   });

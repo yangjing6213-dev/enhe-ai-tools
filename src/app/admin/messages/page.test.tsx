@@ -32,7 +32,10 @@ it("keeps successful payments visible after the pending queue clears, scoped to 
   const html = renderToStaticMarkup(await AdminMessagesPage());
   expect(mocks.messages).toHaveBeenCalledWith(expect.objectContaining({
     where: { userId: "admin-1", type: { startsWith: "admin_transaction_" } },
+    take: 5,
   }));
+  expect(html).toContain('href="/admin/messages/transactions#transaction-list"');
+  expect(html).toContain("查看全部");
   expect(html).toContain("付款成功，权益已开通");
   expect(html).toContain('href="/admin/orders/test-order"');
   expect(html).toContain("未读");
@@ -54,6 +57,7 @@ it("offers bulk read for older unread transactions even if all five latest are r
   })));
   const html = renderToStaticMarkup(await AdminMessagesPage());
   expect(html).toContain("Mark all as read");
+  expect(html).toContain("View all");
   expect(html).toContain(newest.toISOString());
   expect(html).toContain(">Read</span>");
   expect(html).toContain("includes older transaction notices");
@@ -67,6 +71,7 @@ it("does not offer a read operation when the inbox is empty", async () => {
   mocks.unread.mockResolvedValue(0);
   const html = renderToStaticMarkup(await AdminMessagesPage());
   expect(html).toContain("暂无交易通知");
+  expect(html).toContain("查看全部");
   expect(html).not.toContain("标为已读");
 });
 

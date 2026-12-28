@@ -12,6 +12,7 @@ async function markRead(adminId: string, selection: { id: string } | { createdAt
     data: { readAt: new Date() },
   });
   revalidatePath("/admin/messages");
+  revalidatePath("/admin/messages/transactions");
   revalidatePath("/user");
   revalidatePath("/en/user");
 }

@@ -100,6 +100,8 @@ describe("site breadcrumbs", () => {
   });
 
   it("includes admin pages in the same hierarchy", () => {
+    expect(getPageBreadcrumbs("/admin/messages/transactions", "zh").at(-1)?.label).toBe("交易通知");
+    expect(getPageBreadcrumbs("/admin/messages/transactions", "en").at(-1)?.label).toBe("Transaction notifications");
     expect(getPageBreadcrumbs("/admin/ai-workflows/cmw123", "zh")).toEqual([
       { href: "/", label: "首页", current: false },
       { href: "/admin", label: "后台管理", current: false },

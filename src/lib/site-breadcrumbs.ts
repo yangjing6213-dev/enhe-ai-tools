@@ -51,6 +51,7 @@ const adminLabels: Record<string, { zh: string; en: string }> = {
   "license-generator": { zh: "授权生成", en: "License generator" },
   manuals: { zh: "手册", en: "Manuals" },
   messages: { zh: "消息", en: "Messages" },
+  transactions: { zh: "交易通知", en: "Transaction notifications" },
   "online-tools": { zh: "在线工具", en: "Online tools" },
   orders: { zh: "订单", en: "Orders" },
   payments: { zh: "支付审核", en: "Payments" },
