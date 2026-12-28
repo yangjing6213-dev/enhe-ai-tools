@@ -96,6 +96,10 @@ test("reading admin transactions keeps newer notices, ordinary messages and othe
     const next = pager.getByRole("link", { name: "下一页" });
     const prev = pager.getByRole("link", { name: "上一页" });
     await expect(rows).toHaveCount(30, { timeout: 20_000 });
+    const activeNav = page.locator('.admin-nav-link[aria-current="page"]');
+    await expect(activeNav).toHaveCount(1);
+    await expect(activeNav).toHaveText("交易通知");
+    await expect(activeNav).toHaveAttribute("href", "/admin/messages/transactions");
     await expect(pager).toContainText("共 61 条");
     await expect(pager.getByRole("button", { name: "上一页" })).toBeDisabled();
     await expect(list.getByRole("status")).toHaveText("未读 31");
@@ -174,6 +178,7 @@ test("reading admin transactions keeps newer notices, ordinary messages and othe
     await expect(panel.locator('a[href="/admin/refunds/demo-0"]')).toContainText("Refund completed");
     await panel.getByRole("link", { name: "View all" }).click();
     await expect(page.getByRole("heading", { name: "Transaction notifications", exact: true })).toBeVisible();
+    await expect(activeNav).toHaveText("Transaction notifications");
     await expect(page.getByRole("navigation", { name: "Transaction pagination" })).toContainText("Page 1 of 3");
   } finally {
     await db.user.deleteMany({ where: { id: { in: [userId, other] }, isTestData: true } });
