@@ -66,6 +66,14 @@ describe("public navigation current-page state", () => {
     expect(enCommunity).toBe(enModels + 1);
     expect(zhResources?.children).toContainEqual({ label: "AI应用场景", href: "/ai-trends" });
     expect(enResources?.children).toContainEqual({ label: "AI Use Cases", href: "/en/ai-trends" });
+    expect(zhResources?.children).toContainEqual({
+      label: "AI表格清洗",
+      href: "/online-tools/table-cleaner",
+    });
+    expect(enResources?.children).toContainEqual({
+      label: "AI Table Cleaner",
+      href: "/en/online-tools/table-cleaner",
+    });
     expect(zh.some((item) => String(item.href) === "/ai-trends")).toBe(false);
     expect(en.some((item) => String(item.href) === "/en/ai-trends")).toBe(false);
   });
