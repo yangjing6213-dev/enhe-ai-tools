@@ -21,6 +21,7 @@ export const sharedRootMetadata: Metadata = {
   verification: {
     other: {
       "baidu-site-verification": "codeva-LZTyTXt0Fq",
+      "360-site-verification": "6412027425614815d5641a642cd3beff",
       "bytedance-verification-code": "YuXYrV9zCcX3P66dp5/H"
     }
   },
