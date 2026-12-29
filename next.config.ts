@@ -215,6 +215,11 @@ const nextConfig: NextConfig = {
 
     return [
       { source: "/:path*", headers: securityHeaders },
+      // Keep the one-time wallet ticket out of subsequent same-site requests.
+      {
+        source: "/api/zpay/return/:ticket",
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      },
       { source: "/robots.txt", headers: publicAssetCacheHeaders },
       { source: "/sitemap.xml", headers: publicAssetCacheHeaders },
       {

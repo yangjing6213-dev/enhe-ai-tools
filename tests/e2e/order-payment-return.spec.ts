@@ -4,7 +4,6 @@ import { expect, test } from "@playwright/test";
 import { createZpayPaymentReturnTicket } from "../../src/lib/zpay-payment-return";
 
 const enabled = Boolean(process.env.DATABASE_URL);
-test.skip(!enabled, "Requires a dedicated local test database.");
 const prisma = new PrismaClient();
 
 test.beforeAll(() => {
@@ -20,8 +19,18 @@ test.beforeAll(() => {
 
 test.afterAll(async () => { await prisma.$disconnect(); });
 
+test("the payment return URL stays private with site headers applied", async ({ request }) => {
+  const invalid = await request.get("/api/zpay/return/invalid-release-check", { maxRedirects: 0 });
+  expect(invalid.status()).toBe(410);
+  expect(invalid.headers()["cache-control"]).toContain("no-store");
+  expect(invalid.headers()["referrer-policy"]).toBe("no-referrer");
+  const session = await request.get("/api/session");
+  expect(session.headers()["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+});
+
 for (const channel of ["wxpay", "alipay"] as const) {
   test.describe(channel, () => {
+    test.skip(!enabled, "Requires a dedicated local test database.");
     test.use({
       userAgent: "Mozilla/5.0 (iPhone) Mobile " + (channel === "wxpay" ? "MicroMessenger/8.0" : "AlipayClient/10.6"),
       viewport: { width: 390, height: 844 },
@@ -49,6 +58,7 @@ for (const channel of ["wxpay", "alipay"] as const) {
         const path = `/api/zpay/return/${ticket.token}`;
         const pending = await page.goto(path, { waitUntil: "domcontentloaded" });
         expect(pending?.status()).toBe(202);
+        expect(pending?.headers()["referrer-policy"]).toBe("no-referrer");
         await expect(page.getByRole("heading", { name: "正在确认付款" })).toBeVisible();
         expect((await page.context().cookies()).some(cookie => cookie.name === "enhe_session")).toBe(false);
 
