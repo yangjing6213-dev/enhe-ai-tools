@@ -110,6 +110,7 @@ export const publicDiscoveryRoutes: readonly PublicDiscoveryRoute[] = [
   { path: "/membership" },
   { path: "/en/membership" },
   { path: "/tutorials", lastModified: "2026-12-26T00:00:00.000Z", llmsLabel: "Tool Guides", okfLabel: "Tutorials" },
+  { path: "/online-tools/table-cleaner", lastModified: "2026-12-29T00:00:00.000Z", llmsLabel: "AI 表格清洗工具：Excel 去重、格式统一与异常标记，浏览器本地处理不上传" },
   { path: "/en/tutorials", lastModified: "2026-12-26T00:00:00.000Z" },
   {
     path: "/ai-news",
