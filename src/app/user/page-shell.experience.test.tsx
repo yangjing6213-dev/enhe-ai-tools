@@ -96,7 +96,7 @@ describe("account center product access and navigation", () => {
       expect(html).toContain(`id="${id}"`);
     }
     expect(mocks.unread).toHaveBeenCalledWith({ where: {
-      userId: "user-1", readAt: null, NOT: { type: { startsWith: "admin_transaction_" } },
+      userId: "user-1", readAt: null, NOT: { type: { startsWith: "admin_" } },
     } });
   });
 
@@ -186,6 +186,8 @@ describe("account center product access and navigation", () => {
     expect(html).toContain("latest-read-2");
     expect(html).toContain("latest-read-3");
     expect(html).toContain("older-unread-message");
+    expect(html).toContain(">标为已读<");
+    expect(await render("en")).toContain(">Mark as read<");
     expect(html).not.toContain("older-read-hidden");
     expect(html).toContain("历史消息");
   });

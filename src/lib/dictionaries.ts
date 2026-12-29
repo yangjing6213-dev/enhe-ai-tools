@@ -318,7 +318,7 @@ export const dictionaries = {
     notifications: {
       title: "站内通知（{count}）",
       markAllRead: "全部标为已读",
-      markRead: "已读",
+      markRead: "标为已读",
       viewDetails: "查看详情",
       empty: "暂无站内通知。"
     },
@@ -714,7 +714,7 @@ export const dictionaries = {
     notifications: {
       title: "Notifications ({count})",
       markAllRead: "Mark all read",
-      markRead: "Read",
+      markRead: "Mark as read",
       viewDetails: "View details",
       empty: "No notifications yet."
     },

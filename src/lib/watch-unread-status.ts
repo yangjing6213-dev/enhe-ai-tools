@@ -1,4 +1,9 @@
-export function watchUnreadStatus(setUnread: (value: boolean) => void, clearAccess?: () => void, scope?: "transactions") {
+export function watchUnreadStatus(
+  setUnread: (value: boolean) => void,
+  clearAccess?: () => void,
+  scope?: "transactions" | "admin",
+  setPendingComments?: (count: number) => void,
+) {
   const endpoint = "/api/user/notifications/unread-status" + (scope ? "?scope=" + scope : "");
   let active = true;
   let pending = false;
@@ -21,6 +26,7 @@ export function watchUnreadStatus(setUnread: (value: boolean) => void, clearAcce
       if (refresh && payload.refresh !== true) clearAccess?.();
       refresh = payload.refresh === true;
       setUnread(payload.hasUnread === true);
+      setPendingComments?.(Number.isSafeInteger(payload.pendingComments) && payload.pendingComments > 0 ? payload.pendingComments : 0);
     } catch {
       // Keep the last known badge if the network is temporarily unavailable.
     } finally {

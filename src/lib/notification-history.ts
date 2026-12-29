@@ -5,8 +5,8 @@ type Recipient = Pick<User, "id" | "role">;
 export function getNotificationInboxWhere(user: Recipient): Prisma.NotificationWhereInput {
   return {
     userId: user.id,
-    // Check the current role so a former admin cannot read old transaction notices.
-    ...(user.role === "admin" ? {} : { NOT: { type: { startsWith: "admin_transaction_" } } }),
+    // Former admins must not see transaction or comment-review notices.
+    ...(user.role === "admin" ? {} : { NOT: { type: { startsWith: "admin_" } } }),
   };
 }
 

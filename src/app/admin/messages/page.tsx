@@ -1,6 +1,6 @@
 ﻿import Link from "next/link";
 import { AdminSection } from "@/app/admin/admin-ui";
-import { TransactionUnreadCount } from "@/app/admin/admin-nav";
+import { PendingCommentCount, TransactionUnreadCount } from "@/app/admin/admin-nav";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import {
@@ -21,13 +21,14 @@ export default async function AdminMessagesPage() {
   const dateLocale = locale === "en" ? "en-US" : "zh-CN";
 
   const inbox = adminTransactionInbox(admin.id);
-  const [transactions, unreadCount, pendingProofs, pendingRefunds, uploadErrors] = await Promise.all([
+  const [transactions, unreadCount, pendingComments, pendingProofs, pendingRefunds, uploadErrors] = await Promise.all([
     prisma.notification.findMany({
       where: inbox,
       ...transactionListQuery,
       take: 5,
     }),
     prisma.notification.count({ where: { ...inbox, readAt: null } }),
+    prisma.comment.count({ where: { status: "pending" } }),
     prisma.paymentProof.findMany({
       where: { reviewStatus: "pending" },
       include: { order: true, user: true },
@@ -82,7 +83,11 @@ export default async function AdminMessagesPage() {
 
   return (
     <AdminSection title={copy.title} intro={copy.intro}>
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Link href="/admin/comments?status=pending" prefetch={false} className="glass rounded-2xl p-5">
+          <p className="text-sm font-semibold text-[var(--marketing-accent)]">{copy.pendingComments} <span aria-hidden="true">→</span></p>
+          <p className="mt-3 text-3xl font-semibold"><PendingCommentCount key={pendingComments} count={pendingComments} /></p>
+        </Link>
         {Object.entries(labels).map(([type, label]) => (
           <div key={type} className="glass rounded-2xl p-5">
             <p className="text-sm text-[#8B95A7]">{label}</p>
@@ -116,7 +121,7 @@ export default async function AdminMessagesPage() {
       </section>
 
       <div className="mt-8 space-y-3">
-        {sortedMessages.length ? sortedMessages.map((message) => (
+        {sortedMessages.map((message) => (
           <Link key={message.id} href={message.href} className="glass block rounded-2xl p-5 transition hover:border-[#48F5D3]/40 hover:bg-[#48F5D3]/8">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -134,7 +139,8 @@ export default async function AdminMessagesPage() {
               </span>
             </div>
           </Link>
-        )) : (
+        ))}
+        {!sortedMessages.length && !pendingComments && (
           <div className="glass rounded-2xl p-8 text-sm text-[#8B95A7]">{copy.empty}</div>
         )}
       </div>
@@ -145,7 +151,8 @@ export default async function AdminMessagesPage() {
 const messageCopy = {
   zh: {
     title: "管理员消息中心",
-    intro: "查看交易通知、待审核付款、退款申请和上传异常。",
+    intro: "查看评论审核、交易通知、待审核付款、退款申请和上传异常。",
+    pendingComments: "待审核评论",
     transactions: "最近交易通知",
     inbox: "查看站内信",
     viewAll: "查看全部",
@@ -157,11 +164,12 @@ const messageCopy = {
     uploadFailedTitle: "文件上传异常",
     fileCleanupFailedTitle: "文件删除清理异常",
     userFallback: "用户",
-    empty: "当前没有待处理消息。"
+    empty: "暂无待处理的付款、退款或上传异常。"
   },
   en: {
     title: "Admin message center",
-    intro: "Review transaction notifications, pending payments, refund requests, and upload issues.",
+    intro: "Review comments, transaction notifications, pending payments, refund requests, and upload issues.",
+    pendingComments: "Pending comments",
     transactions: "Recent transaction notifications",
     inbox: "Open inbox",
     viewAll: "View all",
@@ -173,7 +181,7 @@ const messageCopy = {
     uploadFailedTitle: "File upload issue",
     fileCleanupFailedTitle: "File cleanup issue",
     userFallback: "User",
-    empty: "No pending messages."
+    empty: "No pending payments, refunds, or upload issues."
   }
 } as const;
 

@@ -2,12 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   count: vi.fn(),
+  pendingComments: vi.fn(),
   getCurrentUser: vi.fn(),
 }));
 
 vi.mock("@/lib/auth", () => ({ getCurrentUser: mocks.getCurrentUser }));
 vi.mock("@/lib/db", () => ({
-  prisma: { notification: { count: mocks.count } },
+  prisma: { notification: { count: mocks.count }, comment: { count: mocks.pendingComments } },
 }));
 
 import { GET } from "./route";
@@ -29,7 +30,7 @@ describe("GET /api/user/notifications/unread-status", () => {
     );
     expect(await response.json()).toEqual({ hasUnread: true });
     expect(mocks.count).toHaveBeenCalledWith({
-      where: { userId: "user-1", readAt: null, NOT: { type: { startsWith: "admin_transaction_" } } },
+      where: { userId: "user-1", readAt: null, NOT: { type: { startsWith: "admin_" } } },
     });
   });
 
@@ -52,6 +53,23 @@ describe("GET /api/user/notifications/unread-status", () => {
     });
     expect(await (await GET(request)).json()).toEqual({ hasUnread: false });
     expect(mocks.count).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the review queue independent of read receipts and hides it from non-admins", async () => {
+    const request = new Request("http://localhost/api/user/notifications/unread-status?scope=admin");
+    expect(await (await GET(request)).json()).toEqual({ hasUnread: false });
+    expect(mocks.pendingComments).not.toHaveBeenCalled();
+    expect(mocks.count).not.toHaveBeenCalled();
+    mocks.getCurrentUser.mockResolvedValueOnce({ id: "admin-1", role: "admin" });
+    mocks.count.mockResolvedValueOnce(0);
+    mocks.pendingComments.mockResolvedValueOnce(31);
+    const response = await GET(request);
+    expect(await response.json()).toEqual({ hasUnread: false, refresh: true, pendingComments: 31 });
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(mocks.pendingComments).toHaveBeenCalledWith({ where: { status: "pending" } });
+    expect(mocks.count).toHaveBeenCalledWith({
+      where: { userId: "admin-1", readAt: null, type: { startsWith: "admin_transaction_" } },
+    });
   });
 
   it("does not show an unread indicator when every message was read", async () => {

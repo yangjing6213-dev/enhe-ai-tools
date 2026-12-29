@@ -81,12 +81,12 @@ describe("GET /api/user/quick-access", () => {
       take: 5,
     }));
     expect(mocks.notificationFindMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { userId: "user-1", NOT: { type: { startsWith: "admin_transaction_" } } },
+      where: { userId: "user-1", NOT: { type: { startsWith: "admin_" } } },
       orderBy: { createdAt: "desc" },
       take: 5,
     }));
     expect(mocks.notificationCount).toHaveBeenCalledWith({
-      where: { userId: "user-1", readAt: null, NOT: { type: { startsWith: "admin_transaction_" } } },
+      where: { userId: "user-1", readAt: null, NOT: { type: { startsWith: "admin_" } } },
     });
   });
 

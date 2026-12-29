@@ -7,7 +7,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { parseAccountCredentials } from "@/lib/account-identity";
-import { writeAdminAuditLog } from "@/lib/admin-audit";
+import { createAdminAuditCreateData, getAdminAuditRequestContext, writeAdminAuditLog } from "@/lib/admin-audit";
+import { buildAdminCommentPageHref, parseAdminCommentListParams } from "@/lib/admin-list";
 import { notifyAdminTransaction } from "@/lib/admin-transaction-notifications";
 import { getNotificationInboxWhere } from "@/lib/notification-history";
 import { trackAnalyticsEvent } from "@/lib/analytics";
@@ -542,14 +543,35 @@ export async function createCommentAction(formData: FormData) {
   const toolId = z.string().min(1).parse(formData.get("toolId"));
   const content = z.string().min(2).max(1000).parse(formData.get("content"));
   const rating = z.coerce.number().int().min(1).max(5).parse(formData.get("rating"));
-  await prisma.comment.create({ data: { userId: user.id, toolId, content, rating, status: "pending" } });
-  const tool = await prisma.tool.findUnique({
-    where: { id: toolId },
-    select: { slug: true, name: true, englishName: true, type: true }
+  const tool = await prisma.$transaction(async (tx) => {
+    const comment = await tx.comment.create({
+      data: { userId: user.id, toolId, content, rating, status: "pending" },
+      select: {
+        id: true,
+        user: { select: { isTestData: true } },
+        tool: { select: { slug: true, name: true, englishName: true, type: true } },
+      },
+    });
+    if (comment.user.isTestData) return comment.tool;
+
+    // Keep unmoderated text and the author's contact details out of the inbox.
+    const admins = await tx.user.findMany({
+      where: { role: "admin", status: "active", isTestData: false }, select: { id: true },
+    });
+    if (admins.length) {
+      await tx.notification.createMany({
+        data: admins.map(({ id }) => ({
+          userId: id, type: "admin_comment_review", title: "新评论待审核",
+          content: comment.tool.name,
+          linkUrl: `/admin/comments?commentId=${encodeURIComponent(comment.id)}`,
+        })),
+      });
+    }
+    return comment.tool;
   });
-  if (tool) {
-    revalidatePath(buildCanonicalToolPath(tool, locale));
-  }
+  revalidatePath(buildCanonicalToolPath(tool, locale));
+  revalidatePath("/admin/comments");
+  revalidatePath("/admin/messages");
 }
 
 export async function sendCreatorMessageAction(
@@ -738,22 +760,46 @@ export async function reviewPaymentProofAction(formData: FormData) {
 export async function updateCommentStatusAction(formData: FormData) {
   const admin = await requireAdmin();
   const id = z.string().min(1).parse(formData.get("id"));
-  const status = z.enum(["approved", "rejected", "deleted"]).parse(formData.get("status"));
-  await prisma.comment.update({
-    where: { id },
-    data: { status, ...(status === "approved" ? {} : { showOnHomepage: false }) }
-  });
-  await writeAdminAuditLog({
-    adminId: admin.id,
-    action: "comment.status.update",
-    targetType: "comment",
-    targetId: id,
-    summary: "Updated comment review status.",
-    metadata: { status }
+  const status = z.enum(["approved", "rejected"]).parse(formData.get("status"));
+  const expectedStatus = z.enum(["pending", "approved", "rejected"]).parse(formData.get("expectedStatus"));
+  const context = await getAdminAuditRequestContext();
+  const reviewed = await prisma.$transaction(async (tx) => {
+    if (expectedStatus === status) return null;
+    const result = await tx.comment.updateMany({
+      where: { id, status: expectedStatus },
+      data: { status, ...(status === "approved" ? {} : { showOnHomepage: false }) }
+    });
+    if (!result.count) return null;
+    await tx.adminAuditLog.create({
+      data: createAdminAuditCreateData({
+        adminId: admin.id,
+        action: "comment.status.update",
+        targetType: "comment",
+        targetId: id,
+        summary: "Updated comment review status.",
+        metadata: { previousStatus: expectedStatus, status },
+      }, context),
+    });
+    return tx.comment.findUniqueOrThrow({
+      where: { id },
+      select: { tool: { select: { slug: true, name: true, englishName: true, type: true } } },
+    });
   });
   revalidatePath("/admin/comments");
-  revalidatePath("/");
-  revalidatePath("/en");
+  revalidatePath("/admin/messages");
+  if (reviewed) {
+    revalidatePath("/");
+    revalidatePath("/en");
+    revalidatePath(buildCanonicalToolPath(reviewed.tool, "zh"));
+    revalidatePath(buildCanonicalToolPath(reviewed.tool, "en"));
+  }
+  // A filtered list drops the reviewed row. Confirm the outcome above the remaining queue.
+  const filters = parseAdminCommentListParams(Object.fromEntries(new URLSearchParams(String(formData.get("filters") ?? ""))));
+  if (!reviewed || filters.status) {
+    const { q, pinned, page } = filters;
+    const href = buildAdminCommentPageHref({ q, pinned, status: filters.status }, page);
+    redirect(`${href}&review=${reviewed ? status : "changed"}#review-result`);
+  }
 }
 
 export async function deleteCommentAction(formData: FormData) {
@@ -772,6 +818,7 @@ export async function deleteCommentAction(formData: FormData) {
     metadata: { toolId: deleted.toolId }
   });
   revalidatePath("/admin/comments");
+  revalidatePath("/admin/messages");
   revalidatePath("/");
   revalidatePath("/en");
   revalidatePath(buildCanonicalToolPath(deleted.tool, "zh"));
@@ -810,6 +857,7 @@ export async function deletePublicCommentAction(formData: FormData) {
     });
   }
   revalidatePath("/admin/comments");
+  revalidatePath("/admin/messages");
   revalidatePath("/");
   revalidatePath("/en");
   revalidatePath(buildCanonicalToolPath(comment.tool, "zh"));

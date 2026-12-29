@@ -9,6 +9,9 @@ type NotificationLike = {
 };
 
 export function getNotificationDisplay(notification: NotificationLike, locale: Locale) {
+  if (notification.type === "admin_comment_review") {
+    return { title: locale === "en" ? "New comment for review" : notification.title, content: notification.content };
+  }
   const transactionTitle = getAdminTransactionTitle(notification.type);
   if (transactionTitle) {
     return locale === "en" ? { title: transactionTitle, content: notification.content } : {

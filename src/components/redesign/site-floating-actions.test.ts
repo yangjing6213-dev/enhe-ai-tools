@@ -42,6 +42,29 @@ describe("signed-in unread badge", () => {
     return { tab, browserWindow, request };
   }
 
+  it("refreshes pending reviews separately from transaction unread status and clears both after loss of access", async () => {
+    const { browserWindow, request } = browser();
+    const unread = vi.fn();
+    const reviews = vi.fn();
+    request.mockResolvedValueOnce(Response.json({ hasUnread: false, refresh: true, pendingComments: 3 }))
+      .mockResolvedValueOnce(Response.json({ hasUnread: true, refresh: true, pendingComments: 1 }))
+      .mockResolvedValueOnce(new Response(null, { status: 401 }));
+    const stop = watchUnreadStatus(unread, undefined, "admin", reviews);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(request).toHaveBeenCalledWith("/api/user/notifications/unread-status?scope=admin", { cache: "no-store" });
+    expect(reviews).toHaveBeenLastCalledWith(3);
+    expect(unread).toHaveBeenLastCalledWith(false);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(reviews).toHaveBeenLastCalledWith(1);
+    expect(unread).toHaveBeenLastCalledWith(true);
+    browserWindow.dispatchEvent(new Event("focus"));
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(reviews).toHaveBeenLastCalledWith(0);
+    expect(unread).toHaveBeenLastCalledWith(false);
+    expect(request).toHaveBeenCalledTimes(3);
+    stop();
+  });
+
   it("checks ordinary accounts just once", async () => {
     const { browserWindow, request } = browser();
     request.mockResolvedValueOnce(Response.json({ hasUnread: false }));

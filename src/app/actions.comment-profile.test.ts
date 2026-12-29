@@ -3,8 +3,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => {
   const createNotification = vi.fn();
   const updateNotifications = vi.fn();
+  const createComment = vi.fn();
+  const findAdmins = vi.fn();
+  const sendReviews = vi.fn();
+  const tx = {
+    comment: { create: createComment },
+    user: { findMany: findAdmins },
+    notification: { create: createNotification, updateMany: updateNotifications, createMany: sendReviews },
+  };
   return {
-  createComment: vi.fn(),
+  createComment,
+  findAdmins,
+  sendReviews,
   createUser: vi.fn(),
   countCreatorMessages: vi.fn(),
   createNotification,
@@ -21,7 +31,7 @@ const mocks = vi.hoisted(() => {
   saveUploadedFile: vi.fn(),
   updateNotifications,
   updateUser: vi.fn(),
-  transaction: vi.fn(async (callback: (tx: { notification: { create: typeof createNotification; updateMany: typeof updateNotifications } }) => Promise<unknown>) => callback({ notification: { create: createNotification, updateMany: updateNotifications } }))
+  transaction: vi.fn(async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx))
 };
 });
 
@@ -72,7 +82,11 @@ describe("comment and user profile actions", () => {
     mocks.getCurrentLocale.mockResolvedValue("zh");
     mocks.requireUser.mockResolvedValue({ id: "user-1", email: "private@example.test", nickname: "Hu", role: "user" });
     mocks.findTool.mockResolvedValue({ id: "tool-1", slug: "example-tool", name: "示例工具", englishName: "Example Tool", type: "software" });
-    mocks.createComment.mockResolvedValue({ id: "comment-1" });
+    mocks.createComment.mockResolvedValue({
+      id: "comment-1", user: { isTestData: false },
+      tool: { slug: "example-tool", name: "示例工具", englishName: "Example Tool", type: "software" },
+    });
+    mocks.findAdmins.mockResolvedValue([{ id: "admin-1" }, { id: "admin-2" }]);
     mocks.countCreatorMessages.mockResolvedValue(0);
     mocks.createNotification.mockResolvedValue({ id: "notification-1" });
     mocks.findCreatorNotification.mockResolvedValue(null);
@@ -129,8 +143,36 @@ describe("comment and user profile actions", () => {
         content: "这款工具确实有帮助。",
         rating: 5,
         status: "pending"
-      }
+      },
+      select: expect.objectContaining({ id: true, user: { select: { isTestData: true } }, tool: expect.any(Object) }),
     });
+    expect(mocks.transaction).toHaveBeenCalledTimes(1);
+    expect(mocks.findAdmins).toHaveBeenCalledWith({
+      where: { role: "admin", status: "active", isTestData: false }, select: { id: true },
+    });
+    expect(mocks.sendReviews).toHaveBeenCalledWith({
+      data: ["admin-1", "admin-2"].map(userId => ({
+        userId, type: "admin_comment_review", title: "新评论待审核", content: "示例工具",
+        linkUrl: "/admin/comments?commentId=comment-1",
+      })),
+    });
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/admin/comments");
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/admin/messages");
+  });
+
+  it("does not send real administrators notices for a test user", async () => {
+    mocks.createComment.mockResolvedValueOnce({
+      id: "test", user: { isTestData: true },
+      tool: { slug: "example-tool", name: "示例工具", englishName: "Example Tool", type: "software" },
+    });
+    await createCommentAction(commentForm("5"));
+    expect(mocks.sendReviews).not.toHaveBeenCalled();
+  });
+
+  it("keeps a failed inbox write inside the submission transaction", async () => {
+    mocks.sendReviews.mockRejectedValueOnce(new Error("inbox unavailable"));
+    await expect(createCommentAction(commentForm("5"))).rejects.toThrow("inbox unavailable");
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 
   it("rejects a missing or out-of-range rating before creating a comment", async () => {

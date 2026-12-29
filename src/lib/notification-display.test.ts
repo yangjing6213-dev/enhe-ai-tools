@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { getNotificationDisplay } from "@/lib/notification-display";
 
+it("renders the review alert in the recipient's language with the original product name", () => {
+  const notice = { type: "admin_comment_review", title: "新评论待审核", content: "ENHE Studio" };
+  expect(getNotificationDisplay(notice, "en")).toEqual({ title: "New comment for review", content: "ENHE Studio" });
+  expect(getNotificationDisplay(notice, "zh")).toEqual({ title: notice.title, content: notice.content });
+});
+
 it("shows the transaction status, product and payment channel in the admin inbox", () => {
   const message = { type: "admin_transaction_paid", title: "付款成功，权益已开通", content: "#ORDER · Demo · ¥9.90 · WeChat Pay" };
   expect(getNotificationDisplay(message, "en")).toEqual({ title: "Payment received and access granted", content: message.content });

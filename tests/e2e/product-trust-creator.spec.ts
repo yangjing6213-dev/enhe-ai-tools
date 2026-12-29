@@ -257,4 +257,114 @@ test.describe("product trust and creator contact", () => {
     await page.goto(`/software/${slug}`);
     await expect(page.locator(".product-safety-info-card")).toHaveCount(0);
   });
+
+  test("comment review alerts, read receipts, moderation and public visibility", async ({ page, context }, testInfo) => {
+    const content = "这是一条仅用于本地审核的评论。";
+    const pendingBefore = await prisma.comment.count({ where: { status: "pending" } });
+    const pendingFixture = await prisma.comment.findFirstOrThrow({ where: { toolId, userId: viewerId, status: "pending", content: "Pending review" } });
+    const passwordHash = await bcrypt.hash(password, 4);
+    const reviewerIds: string[] = [];
+    // These accounts exist only in the opt-in, loopback-only test database.
+    await prisma.user.update({ where: { id: adminId }, data: { isTestData: false } });
+    try {
+      for (const flags of [{}, { status: "disabled" as const }, { isTestData: true }]) {
+        const reviewer = await prisma.user.create({ data: {
+          email: `review-${reviewerIds.length}-${suffix}@enhe.test`, role: "admin", passwordHash, ...flags,
+        } });
+        reviewerIds.push(reviewer.id);
+      }
+      await login(page, viewerEmail);
+      await page.goto(`/software/${slug}`);
+      await page.getByRole("radio", { name: /^5 星/ }).click();
+      await page.locator("#tool-comment-content").fill(content);
+      await page.locator(".comment-submit-button").click();
+      const condition = { toolId, userId: viewerId, content };
+      await expect.poll(() => prisma.comment.count({ where: condition })).toBe(1);
+      const comment = await prisma.comment.findFirstOrThrow({ where: condition });
+      expect(comment.status).toBe("pending");
+      const linkUrl = `/admin/comments?commentId=${comment.id}`;
+      const notices = await prisma.notification.findMany({ where: { linkUrl, type: "admin_comment_review" } });
+      expect(notices.filter(n => [adminId, viewerId, ...reviewerIds].includes(n.userId)).map(n => n.userId).sort())
+        .toEqual([adminId, reviewerIds[0]].sort());
+      expect(notices.every(n => !n.readAt && !n.content.includes(content))).toBe(true);
+      await page.reload();
+      await expect(page.getByText(content, { exact: true })).toHaveCount(0);
+
+      await context.clearCookies();
+      await login(page, adminEmail);
+      await page.goto("/user#notifications");
+      const inbox = page.locator(".user-center-notification").filter({ has: page.locator(`a[href="${linkUrl}"]`) });
+      await expect(inbox).toContainText("新评论待审核");
+      await expect(inbox).toHaveClass(/--unread/);
+      await inbox.screenshot({ path: testInfo.outputPath("comment-inbox.png") });
+      await inbox.getByRole("button", { name: "标为已读", exact: true }).click();
+      await expect(inbox).toHaveClass(/--read/);
+      await inbox.locator(`a[href="${linkUrl}"]`).click();
+      const card = page.locator(".enhe-admin-comment-card").filter({ hasText: content });
+      const nav = page.locator('.admin-nav-link[href="/admin/comments"]');
+      await expect(card).toBeVisible({ timeout: 30_000 });
+      await expect(nav).toContainText(`待审核 ${pendingBefore + 1}`);
+      await expect(page.locator(".enhe-admin-comment-card")).toHaveCount(1);
+      await nav.screenshot({ path: testInfo.outputPath("comment-badge.png") });
+      await card.screenshot({ path: testInfo.outputPath("comment-pending.png") });
+      const stale = await context.newPage();
+      await stale.goto(linkUrl);
+      await expect(stale.getByRole("button", { name: "审核通过", exact: true })).toBeVisible();
+      await page.bringToFront();
+      await card.getByRole("button", { name: "审核通过", exact: true }).click();
+      const approved = card.getByRole("status").filter({ hasText: "已通过" });
+      await expect(approved).toBeVisible();
+      await expect(card.getByRole("button", { name: "审核通过" })).toHaveCount(0);
+      await expect(nav).toContainText(`待审核 ${pendingBefore}`);
+      await page.reload();
+      await expect(approved).toBeVisible();
+      await expect(card.getByRole("button", { name: "展示到首页", exact: true })).toBeVisible();
+      await card.screenshot({ path: testInfo.outputPath("comment-approved.png") });
+      await expect(card.getByRole("button", { name: "保存回复" })).toBeVisible();
+      await stale.getByRole("button", { name: "审核通过", exact: true }).click();
+      await expect(stale).toHaveURL(/[?&]review=changed(?:&|#|$)/, { timeout: 30_000 });
+      await expect(stale.locator("#review-result")).toContainText("评论已被处理");
+      const draft = stale.locator(".enhe-admin-comment-card").filter({ hasText: content }).getByLabel("管理员回复");
+      await draft.fill("这是一条未提交的回复草稿");
+      const otherNav = stale.locator('.admin-nav-link[href="/admin/comments"]');
+      await expect(otherNav).toContainText(`待审核 ${pendingBefore}`);
+      expect(await prisma.adminAuditLog.count({ where: { targetId: comment.id, action: "comment.status.update" } })).toBe(1);
+      expect(await prisma.notification.count({ where: { userId: reviewerIds[0], linkUrl, readAt: null } })).toBe(1);
+      await page.goto(`/software/${slug}`);
+      await expect(page.getByText(content, { exact: true })).toBeVisible();
+
+      await page.goto("/admin/messages");
+      const collapsed = page.locator('.admin-nav details:not([open]) summary').filter({ hasText: "内容与社区" });
+      await expect(collapsed).toContainText(`待审核 ${pendingBefore}`);
+      await collapsed.screenshot({ path: testInfo.outputPath("comment-badge-closed.png") });
+      const todo = page.locator('a[href="/admin/comments?status=pending"]');
+      await expect(todo).toContainText("待审核评论");
+      await expect(todo.getByText(String(pendingBefore), { exact: true })).toBeVisible();
+      await todo.screenshot({ path: testInfo.outputPath("comment-todo.png") });
+      await todo.click();
+      const existing = page.locator(".enhe-admin-comment-card").filter({ has: page.locator(`input[name="id"][value="${pendingFixture.id}"]`) });
+      await expect(existing).toBeVisible({ timeout: 30_000 });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await existing.getByRole("button", { name: "审核通过", exact: true }).click();
+      await expect(page).toHaveURL(/[?&]review=approved(?:&|#|$)/, { timeout: 30_000 });
+      await expect(page.locator("#review-result")).toContainText("评论已通过");
+      await expect(existing).toHaveCount(0);
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+      await page.locator(".enhe-admin-comments").screenshot({ path: testInfo.outputPath("comment-reviewed-mobile.png") });
+      if (pendingBefore === 1) await expect(nav).not.toContainText("待审核");
+      await stale.bringToFront();
+      await stale.evaluate(() => window.dispatchEvent(new Event("focus")));
+      if (pendingBefore === 1) await expect(otherNav).not.toContainText("待审核");
+      else await expect(otherNav).toContainText(`待审核 ${pendingBefore - 1}`);
+      await expect(draft).toHaveValue("这是一条未提交的回复草稿");
+      await stale.close();
+    } finally {
+      const comments = await prisma.comment.findMany({ where: { toolId }, select: { id: true } });
+      const ids = comments.map(c => c.id);
+      await prisma.adminAuditLog.deleteMany({ where: { targetType: "comment", targetId: { in: ids } } });
+      await prisma.notification.deleteMany({ where: { type: "admin_comment_review", linkUrl: { in: ids.map(id => `/admin/comments?commentId=${id}`) } } });
+      await prisma.user.deleteMany({ where: { id: { in: reviewerIds } } });
+      await prisma.user.update({ where: { id: adminId }, data: { isTestData: true } });
+    }
+  });
 });

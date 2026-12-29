@@ -18,19 +18,23 @@ export async function GET(request: Request) {
     );
   }
 
-  const transactionsOnly = new URL(request.url).searchParams.get("scope") === "transactions";
-  if (transactionsOnly && user.role !== "admin") {
+  const scope = new URL(request.url).searchParams.get("scope");
+  const adminScope = scope === "admin" || scope === "transactions";
+  if (adminScope && user.role !== "admin") {
     return NextResponse.json({ hasUnread: false }, { headers: noStoreHeaders });
   }
-  const unreadCount = await prisma.notification.count({
-    where: {
-      ...getNotificationInboxWhere(user), readAt: null,
-      ...(transactionsOnly ? { type: { startsWith: "admin_transaction_" } } : {}),
-    },
-  });
+  const [unreadCount, pendingComments] = await Promise.all([
+    prisma.notification.count({
+      where: {
+        ...getNotificationInboxWhere(user), readAt: null,
+        ...(adminScope ? { type: { startsWith: "admin_transaction_" } } : {}),
+      },
+    }),
+    scope === "admin" ? prisma.comment.count({ where: { status: "pending" } }) : undefined,
+  ]);
 
   return NextResponse.json(
-    { hasUnread: unreadCount > 0, ...(user.role === "admin" ? { refresh: true } : {}) },
+    { hasUnread: unreadCount > 0, pendingComments, ...(user.role === "admin" ? { refresh: true } : {}) },
     { headers: noStoreHeaders },
   );
 }

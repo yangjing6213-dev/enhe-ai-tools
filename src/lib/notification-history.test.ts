@@ -5,7 +5,7 @@ describe("notification history query", () => {
   it("contains only read messages beyond the three newest messages", () => {
     expect(getNotificationHistoryWhere({ id: "user-1", role: "user" }, ["newest-1", "newest-2", "newest-3"])).toEqual({
       userId: "user-1",
-      NOT: { type: { startsWith: "admin_transaction_" } },
+      NOT: { type: { startsWith: "admin_" } },
       readAt: { not: null },
       id: { notIn: ["newest-1", "newest-2", "newest-3"] }
     });
@@ -14,7 +14,7 @@ describe("notification history query", () => {
   it("still excludes unread messages when there are no recent ids", () => {
     expect(getNotificationHistoryWhere({ id: "user-1", role: "user" }, [])).toEqual({
       userId: "user-1",
-      NOT: { type: { startsWith: "admin_transaction_" } },
+      NOT: { type: { startsWith: "admin_" } },
       readAt: { not: null }
     });
   });
