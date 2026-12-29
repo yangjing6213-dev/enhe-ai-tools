@@ -420,8 +420,17 @@ test("shows the admin navigation only to administrators and preserves server aut
   await menu.locator("summary").click();
   await expect(adminEntry).toBeVisible();
   await expect(adminEntry).toHaveAttribute("href", "/admin");
+  // The admin panel uses a separate document. Fetching it as a component
+  // first would make a single click wait for the dashboard twice.
+  const dashboardRequests: string[] = [];
+  page.on("request", request => {
+    if (new URL(request.url()).pathname === "/admin" && request.method() === "GET") {
+      dashboardRequests.push(request.resourceType());
+    }
+  });
   await adminEntry.click();
   await expect(page).toHaveURL("/admin");
+  expect(dashboardRequests).toEqual(["document"]);
 });
 
 test("returns published public results across all Chinese search channels", async ({
