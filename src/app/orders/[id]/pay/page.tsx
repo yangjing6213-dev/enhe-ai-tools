@@ -97,15 +97,33 @@ export default async function PayPage({ params, searchParams }: PayPageProps) {
   const isWechatPayment = zpayPayment
     ? zpayPayment.transaction.paymentType === "wxpay"
     : order.paymentMethod === "wechat";
+  const userAgent = requestHeaders.get("user-agent") ?? "";
+  const mobile = /Android|iPhone|iPad|iPod|Mobile|MicroMessenger|AlipayClient/i.test(userAgent);
+  // The second URL launches WeChat H5 from a mobile browser. In WeChat
+  // itself the standard cashier handles the embedded payment flow.
+  const wechatH5Url = isWechatPayment && mobile && !/MicroMessenger/i.test(userAgent)
+    ? zpayPayment?.transaction.payUrl2?.trim()
+    : null;
+  const checkoutUrl = [
+    wechatH5Url,
+    zpayPayment?.payUrl,
+    isWechatPayment ? null : zpayPayment?.qrcodeUrl,
+  ].map(url => url?.trim()).find(url => url && URL.canParse(url) && (
+    /^https:\/\//i.test(url) || (isWechatPayment ? /^weixin:\/\//i : /^alipays?:\/\//i).test(url)
+  ));
+  const returnGuide = (isWechatPayment ? "微信显示支付成功后，请点「完成」。" : "") +
+    (mobile ? "若未自动返回，请切回本页查看付款结果，请勿重复付款。" : "付款后电脑上的订单页面会自动更新。");
   const paymentChannelCopy = isWechatPayment
     ? {
         methodLabel: "微信支付",
-        guide: "请使用微信扫码完成支付，付款后页面会自动更新。手机同机支付：可点「打开微信收银台」跳转，或截图保存二维码后在微信「扫一扫」中从相册识别。",
+        guide: (mobile
+          ? (checkoutUrl ? "请打开微信收银台，或保存二维码后用微信扫一扫识别。" : "请保存二维码后用微信扫一扫识别。")
+          : "请使用微信扫码完成支付。") + returnGuide,
         checkoutLabel: "打开微信收银台"
       }
     : {
         methodLabel: "支付宝",
-        guide: "请使用支付宝扫码或打开收银台完成支付，付款后页面会自动更新。",
+        guide: (checkoutUrl ? "请使用支付宝扫码或打开收银台完成支付。" : "请使用支付宝扫码完成支付。") + returnGuide,
         checkoutLabel: "打开支付宝收银台"
       };
 
@@ -229,15 +247,22 @@ export default async function PayPage({ params, searchParams }: PayPageProps) {
                   </div>
 
                   <div className="flex flex-wrap gap-3">
-                    {(zpayPayment.payUrl ?? (zpayPayment.transaction.paymentType !== "wxpay" ? zpayPayment.qrcodeUrl ?? zpayPayment.displayUrl : null)) ? (
+                    {checkoutUrl ? (
                       <Button asChild>
-                        <a
-                          href={zpayPayment.payUrl ?? zpayPayment.qrcodeUrl ?? zpayPayment.displayUrl ?? "#"}
-                          target="_blank"
-                          rel="nofollow noopener noreferrer"
-                        >
-                          {paymentChannelCopy.checkoutLabel}
-                        </a>
+                        {checkoutUrl === wechatH5Url ? (
+                          <a href={checkoutUrl} rel="nofollow noopener" referrerPolicy="origin">
+                            {paymentChannelCopy.checkoutLabel}
+                          </a>
+                        ) : (
+                          <a
+                            href={checkoutUrl}
+                            target={mobile ? undefined : "_blank"}
+                            rel="nofollow noopener noreferrer"
+                            referrerPolicy="no-referrer"
+                          >
+                            {paymentChannelCopy.checkoutLabel}
+                          </a>
+                        )}
                       </Button>
                     ) : null}
                     <Button asChild variant="outline">

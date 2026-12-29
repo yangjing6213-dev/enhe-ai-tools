@@ -3,6 +3,7 @@ import { getAuthSecret, hashSessionToken, signHeaderUserCookieValue, signSession
 import { headerUserCookieName } from "@/lib/header-user-cookie";
 import { prisma } from "@/lib/db";
 import { standalonePageTypographyMarkup } from "@/lib/standalone-page-typography";
+import { loadZpayConfig } from "@/lib/zpay-config";
 import {
   getZpayPaymentReturnOrderId,
   isZpayPaymentReturnToken,
@@ -77,6 +78,9 @@ export async function GET(request: Request, { params }: PaymentReturnPageProps) 
         return { kind: "pending" as const };
       }
 
+      // The standalone server receives an internal URL behind the proxy. Use
+      // the same public origin as the checkout, before consuming the ticket.
+      const destination = new URL("/user", loadZpayConfig().siteUrl);
       const consumed = await tx.session.updateMany({
         where: {
           id: handoff.id,
@@ -100,7 +104,7 @@ export async function GET(request: Request, { params }: PaymentReturnPageProps) 
         },
         select: { id: true },
       });
-      return { kind: "authenticated" as const, sessionId: session.id, token, expiresAt, user: order.user };
+      return { kind: "authenticated" as const, sessionId: session.id, token, expiresAt, user: order.user, destination };
     });
 
     if (result.kind === "invalid") return invalidTicketResponse();
@@ -114,7 +118,7 @@ export async function GET(request: Request, { params }: PaymentReturnPageProps) 
       maxAge: sessionDays * 24 * 60 * 60,
       expires: result.expiresAt,
     };
-    const response = NextResponse.redirect(new URL("/user", request.url));
+    const response = NextResponse.redirect(result.destination);
     response.headers.set("Cache-Control", "no-store, max-age=0");
     response.headers.set("Referrer-Policy", "no-referrer");
     response.headers.set("X-Robots-Tag", "noindex, nofollow");

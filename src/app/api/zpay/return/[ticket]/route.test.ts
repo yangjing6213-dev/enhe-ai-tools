@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   findTicket: vi.fn(),
@@ -16,7 +16,12 @@ const ticket = "a".repeat(43);
 const params = { params: Promise.resolve({ ticket }) };
 
 describe("ZPAY payment return handoff", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   beforeEach(() => {
+    vi.stubEnv("APP_URL", "https://www.enhe-tech.com.cn");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "");
     vi.resetAllMocks();
     mocks.findTicket.mockResolvedValue({
       id: "zpay_return:b3JkZXItMQ:nonce",
@@ -40,6 +45,18 @@ describe("ZPAY payment return handoff", () => {
       },
       order: { findUnique: mocks.findOrder },
     }));
+  });
+
+  it.each(["MicroMessenger", "AlipayClient"])("returns %s to the public site behind the container proxy", async agent => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://checkout.example.test");
+    const request = new Request(`http://0.0.0.0:3000/api/zpay/return/${ticket}?returnTo=https://unrelated.test`, {
+      headers: { "user-agent": agent, "x-forwarded-host": "unrelated.test", host: "localhost:3000" },
+    });
+    const response = await GET(request, params);
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe("https://checkout.example.test/user");
+    expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(response.headers.get("set-cookie")).toContain("enhe_session=");
   });
 
   it("starts an authenticated user-center session only after the order is paid", async () => {
@@ -88,6 +105,30 @@ describe("ZPAY payment return handoff", () => {
     expect(html).toContain('font-family:"OPPO Sans 4.0"');
     expect(response.headers.get("set-cookie")).toBeNull();
     expect(mocks.createSession).not.toHaveBeenCalled();
+  });
+
+  it("requires both an activated order and a confirmed transaction", async () => {
+    mocks.findOrder.mockResolvedValue({
+      userId: "user-1", orderStatus: "activated", paymentTransaction: { status: "pending" }, user: { status: "active" },
+    });
+    const response = await GET(new Request(`https://www.enhe-tech.com.cn/api/zpay/return/${ticket}?trade_status=TRADE_SUCCESS`), params);
+    expect(response.status).toBe(202);
+    expect(response.headers.has("set-cookie")).toBe(false);
+    expect(response.headers.has("location")).toBe(false);
+    expect(mocks.consumeTicket).not.toHaveBeenCalled();
+  });
+
+  it("does not consume the handoff if the public destination is misconfigured", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "missing-origin");
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const response = await GET(new Request(`http://localhost:3000/api/zpay/return/${ticket}`), params);
+      expect(response.status).toBe(503);
+      expect(response.headers.has("set-cookie")).toBe(false);
+      expect(mocks.consumeTicket).not.toHaveBeenCalled();
+    } finally {
+      error.mockRestore();
+    }
   });
 
   it("rejects a ticket if the order belongs to a different account", async () => {

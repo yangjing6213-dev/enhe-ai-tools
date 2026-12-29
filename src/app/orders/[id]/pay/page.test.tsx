@@ -3,13 +3,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+  headers: vi.fn(),
   findFirst: vi.fn(),
   findUnique: vi.fn(),
   ensurePayment: vi.fn(),
   expireOrder: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/headers", () => ({ headers: mocks.headers }));
 vi.mock("@/lib/auth", () => ({ requireUser: async () => ({ id: "local-qr-user" }) }));
 vi.mock("@/lib/db", () => ({ prisma: { order: { findFirst: mocks.findFirst, findUnique: mocks.findUnique } } }));
 vi.mock("@/lib/order-expiry", () => ({ expireUnpaidOrder: mocks.expireOrder }));
@@ -48,6 +49,7 @@ async function renderPaymentPage() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.headers.mockResolvedValue(new Headers());
   mocks.findFirst.mockResolvedValue(pendingOrder());
   mocks.ensurePayment.mockResolvedValue(paymentView());
 });
@@ -95,11 +97,55 @@ describe("first order payment QR display", () => {
     expect(mocks.ensurePayment).toHaveBeenCalledWith({ orderId: "local-qr-order", userId: "local-qr-user", clientIp: "127.0.0.1" });
   });
 
+  it.each([
+    ["wechat", "wxpay", "Mozilla/5.0 (iPhone) Mobile Safari", "mobile", false],
+    ["wechat", "wxpay", "Mozilla/5.0 Android Chrome/121 Mobile", "mobile", false],
+    ["wechat", "wxpay", "Mozilla/5.0 (iPhone) Mobile MicroMessenger/8.0", "web", false],
+    ["alipay", "alipay", "Mozilla/5.0 (iPhone) Mobile AlipayClient", "web", false],
+    ["wechat", "wxpay", "Mozilla/5.0 (Windows NT 10.0)", "web", true],
+  ] as const)("uses the correct cashier and preserves the QR for %s %s on %s", async (method, type, ua, choice, newTab) => {
+    const view = paymentView({ type });
+    const web = "https://checkout.example.test/web";
+    const mobile = "https://checkout.example.test/mobile";
+    mocks.headers.mockResolvedValue(new Headers({ "user-agent": ua }));
+    mocks.findFirst.mockResolvedValue(pendingOrder(method));
+    mocks.ensurePayment.mockResolvedValue({ ...view, payUrl: web, transaction: { ...view.transaction, payUrl: web, payUrl2: mobile } });
+    const html = await renderPaymentPage();
+    expect(html).toContain("<svg");
+    const button = html.match(/<a [^>]*href="https:\/\/checkout\.example\.test\/(?:web|mobile)"[^>]*>/)?.[0];
+    expect(button).toContain(`href="https://checkout.example.test/${choice}"`);
+    expect(button?.includes('target="_blank"')).toBe(newTab);
+    expect(button).toContain(`referrerPolicy="${choice === "mobile" ? "origin" : "no-referrer"}"`);
+    expect(button).toContain(choice === "mobile" ? 'rel="nofollow noopener"' : 'rel="nofollow noopener noreferrer"');
+    if (method === "wechat") expect(html).toContain("「完成」");
+    if (newTab) expect(html).toContain("电脑");
+    expect(mocks.ensurePayment).toHaveBeenCalledTimes(1);
+  });
+
   it("renders a payload-only QR without an external image", async () => {
     mocks.ensurePayment.mockResolvedValue(paymentView({ image: null }));
     const html = await renderPaymentPage();
     expect(html).toContain("<svg");
     expect(html).not.toContain("暂无二维码图片");
+  });
+
+  it.each([null, "   ", "broken-link"])("keeps a usable WeChat cashier when the mobile link is unavailable: %j", async payUrl2 => {
+    mocks.headers.mockResolvedValue(new Headers({ "user-agent": "iPhone Mobile" }));
+    const view = paymentView();
+    const web = "https://checkout.example.test/standard";
+    mocks.ensurePayment.mockResolvedValue({ ...view, payUrl: web, transaction: { ...view.transaction, payUrl: web, payUrl2 } });
+    const html = await renderPaymentPage();
+    expect(html).toContain(`href="${web}"`);
+    expect(html).toContain('referrerPolicy="no-referrer"');
+    expect(html).toContain("微信支付二维码");
+  });
+
+  it("only suggests the QR when no separate cashier link was supplied", async () => {
+    mocks.headers.mockResolvedValue(new Headers({ "user-agent": "iPhone Mobile" }));
+    const html = await renderPaymentPage();
+    expect(html).not.toContain("打开微信收银台");
+    expect(html).toContain("微信支付二维码");
+    expect(html).toContain("切回本页");
   });
 
   it("renders a WeChat HTTPS payment payload without depending on the gateway image", async () => {

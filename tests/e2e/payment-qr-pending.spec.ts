@@ -76,3 +76,29 @@ for (const outcome of ["ready", "attention"] as const) {
     expect(await page.evaluate(() => (window as unknown as { __localPaymentReplacement?: string }).__localPaymentReplacement)).toBeUndefined();
   });
 }
+
+test("returning from a wallet rechecks payment and leaves even if client navigation stalls", async ({ page }) => {
+  const harness = await pendingPaymentHarness();
+  const reads: string[] = [];
+  await page.route("**/api/orders/local-pending-qr/payment-status", route => {
+    reads.push(route.request().method());
+    return route.fulfill({ json: { orderStatus: "activated", unlocked: true } });
+  });
+  await page.route("**/orders/local-pending-qr?paid=success", route =>
+    route.fulfill({ contentType: "text/html; charset=utf-8", body: "<main>已付款</main>" }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/login", { waitUntil: "networkidle" });
+  await page.evaluate(harness);
+  const panel = page.locator("#pending-qr-browser-probe");
+  await expect(panel).toContainText("正在生成支付二维码");
+  await page.evaluate(() => {
+    window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+    window.dispatchEvent(new Event("focus"));
+  });
+  await expect(panel).toContainText("付款已确认", { timeout: 1600 });
+  expect(await page.evaluate(() => (window as unknown as { __localPaymentReplacement?: string }).__localPaymentReplacement))
+    .toBe("/orders/local-pending-qr?paid=success");
+  await expect(page.getByRole("main")).toHaveText("已付款", { timeout: 10000 });
+  expect(reads).toEqual(["GET"]);
+});
