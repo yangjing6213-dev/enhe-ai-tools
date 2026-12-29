@@ -142,14 +142,6 @@ function renderProductionCatalog({
       <section className="redesign-software-hero">
         <h1 className="redesign-bold-copy">{copy.page.h1}</h1>
         <p className="redesign-software-intro">{copy.page.intro}</p>
-        {catalogKind === "software" ? (
-          <a
-            className="mt-4 inline-block font-semibold text-primary underline underline-offset-4"
-            href={locale === "en" ? "/en/online-tools/seo-geo-audit" : "/online-tools/seo-geo-audit"}
-          >
-            {locale === "en" ? "Independent-site SEO/GEO Audit" : "独立站 SEO/GEO 智能巡检"}
-          </a>
-        ) : null}
       </section>
 
       <div className="redesign-software-toolbar">

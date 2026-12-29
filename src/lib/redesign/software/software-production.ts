@@ -8,6 +8,7 @@ import {
 } from "@/lib/tool-localization";
 import { getPrimaryToolPrice } from "@/lib/tool-price-specs";
 import { buildToolCardHighlights } from "@/lib/tool-card-highlights";
+import { CATALOG_FEATURE_LIMIT } from "@/lib/catalog-featured";
 
 import {
   AI_MODEL_CATEGORY_LABELS,
@@ -193,7 +194,7 @@ export function buildSoftwareCatalogPage({
     .map(({ row, categoryId }) => buildCatalogItem(row, categoryId, locale));
   const featuredProducts = publicRows
     .filter(({ row }) => row.isHomeRecommended)
-    .slice(0, 3)
+    .slice(0, CATALOG_FEATURE_LIMIT)
     .map(({ row, categoryId }) => buildCatalogItem(row, categoryId, locale));
   const hasPrevious = page > 1;
   const hasNext = page < totalPages;

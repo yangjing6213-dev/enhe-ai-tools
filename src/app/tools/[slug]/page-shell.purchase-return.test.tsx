@@ -341,6 +341,8 @@ describe.each(["zh", "en"] as const)("%s product purchase login return", (locale
     expect(html).toContain("共 8 个已发布作品");
     expect(html).toContain("lucide-shield-check");
     expect(html).toContain("product-safety-info-icon");
+    expect(html).toContain("通过人工和AI安全验证");
+    expect(html).toContain("安装前请核对文件来源和系统要求");
     const supportLayout = elements(page).find((element) => element.props.className === "tool-detail-product-layout has-creator");
     expect(elements(supportLayout).some((element) => element.props.id === "tool-purchase")).toBe(true);
     expect(html.indexOf('id="tool-purchase"')).toBeLessThan(html.indexOf('id="tool-support"'));

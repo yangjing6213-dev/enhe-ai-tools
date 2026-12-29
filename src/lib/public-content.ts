@@ -13,6 +13,7 @@ import { isEnglishNewsArticleIndexable } from "@/lib/ai-news";
 import { resolveLocalizedNewsTagName } from "@/lib/ai-news-localization";
 import { prisma } from "@/lib/db";
 import { getRecordedDeliveryResponses } from "@/lib/product-delivery-metrics";
+import { CATALOG_FEATURE_LIMIT, shouldShowDefaultModels } from "@/lib/catalog-featured";
 import {
   getCanonicalAiNewsSlug,
   getCanonicalToolSlug,
@@ -260,10 +261,17 @@ const getCachedPublicSoftwareCatalogRows = unstable_cache(
           { id: "asc" },
         ],
     });
-    const counts = await getRecordedDeliveryResponses(rows.map(({ id }) => id));
-    return rows.map((row) => ({ ...row, downloadCount: counts.get(row.id) ?? 0 }));
+    const [counts, automatic] = await Promise.all([
+      getRecordedDeliveryResponses(rows.map(({ id }) => id)),
+      type === "ai_model" && shouldShowDefaultModels(prisma, rows),
+    ]);
+    return rows.map((row, index) => ({
+      ...row,
+      ...(automatic ? { isHomeRecommended: index < CATALOG_FEATURE_LIMIT } : {}),
+      downloadCount: counts.get(row.id) ?? 0,
+    }));
   },
-  ["public-software-catalog-delivery-rows"],
+  ["public-software-catalog-delivery-rows-v2"],
   { revalidate: publicContentRevalidate, tags: ["public-tools"] },
 );
 

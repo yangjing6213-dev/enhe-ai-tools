@@ -55,7 +55,7 @@ export const SOFTWARE_COPY: Record<RedesignLocale, SoftwareCopy> = {
   en: {
     page: {
       h1: "Featured AI tools",
-      intro: "Find public ENHE AI tools, courses, and a free audit by task, then open the matching detail page for price and boundaries.",
+      intro: "Find public ENHE AI tools and courses by task, then open the matching detail page for price and boundaries.",
     },
     sections: {
       newReleases: {
@@ -87,7 +87,7 @@ export const AI_MODEL_COPY: Record<RedesignLocale, SoftwareCopy> = {
     },
     sections: {
       newReleases: { heading: "近期发布", description: "查看近期收录的本地部署模型。" },
-      featuredProducts: { heading: "精选模型", description: "浏览在本站精选展示的本地部署模型。" },
+      featuredProducts: { heading: "精选推荐", description: "浏览在本站精选展示的本地部署模型。" },
       allProducts: { heading: "全部本地部署模型", description: "按模型方向筛选，查看模型卡片和详细部署信息。" },
     },
     actions: SOFTWARE_COPY.zh.actions,

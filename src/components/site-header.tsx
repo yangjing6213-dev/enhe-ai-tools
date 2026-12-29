@@ -117,6 +117,11 @@ async function SiteHeaderContent({ forceLocale }: { forceLocale?: Locale }) {
           href: buildLocalePath("/ai-trends", locale),
           description: locale === "en" ? "Explore practical AI use cases." : "探索 AI 应用场景。",
         },
+        {
+          label: locale === "en" ? "Smart SEO Audit" : "SEO智能巡检",
+          href: buildLocalePath("/online-tools/seo-geo-audit", locale),
+          description: locale === "en" ? "Check your website for SEO and GEO issues." : "检查网站的 SEO 和 GEO 问题。",
+        },
       ],
     },
     { label: t.nav.aiNews, href: buildLocalePath("/ai-news", locale) },

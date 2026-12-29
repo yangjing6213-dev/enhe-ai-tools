@@ -1853,6 +1853,47 @@
   padding: 16px;
 }
 
+.enhe-admin-shell .enhe-catalog-picks {
+  border-color: var(--enhe-border);
+  color: var(--enhe-text);
+  background: var(--enhe-surface);
+}
+
+.enhe-admin-shell .enhe-catalog-picks p {
+  color: var(--enhe-text-muted);
+}
+
+.enhe-admin-shell .enhe-catalog-picks .enhe-catalog-pick {
+  max-width: min(18rem, 100%);
+  background: color-mix(in srgb, var(--enhe-action) 7%, var(--enhe-surface));
+  color: var(--enhe-action-text, var(--enhe-action));
+  border-color: color-mix(in srgb, var(--enhe-action) 20%, var(--enhe-border));
+}
+
+.enhe-admin-shell .enhe-catalog-pick:hover {
+  border-color: var(--enhe-action);
+}
+
+.enhe-admin-shell .enhe-catalog-picks [data-save-error] {
+  color: var(--enhe-danger, #c33232);
+}
+
+.enhe-admin-shell .enhe-catalog-feature-check {
+  color: var(--enhe-action-text, var(--enhe-action));
+  cursor: pointer;
+}
+
+.enhe-admin-shell .enhe-catalog-feature-check input {
+  accent-color: var(--enhe-action);
+  width: 17px;
+  height: 17px;
+}
+
+.enhe-admin-shell .enhe-catalog-feature-check:has(:disabled) {
+  cursor: not-allowed;
+  color: var(--enhe-text-muted);
+}
+
 .enhe-admin-shell .enhe-admin-tool-workflow .enhe-admin-tool-table {
   max-width: 100%;
   background: var(--enhe-surface);

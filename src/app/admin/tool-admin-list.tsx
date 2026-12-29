@@ -18,6 +18,8 @@ import { resolveToolImageSrc } from "@/lib/tool-image";
 import { getPrimaryToolPrice, type ToolPriceSpecStatus } from "@/lib/tool-price-specs";
 import { getToolPublishIssues } from "@/lib/tool-publish-check";
 import { normalizeToolUsageSteps } from "@/lib/tool-usage-instructions";
+import { isFeaturedCatalog, type CatalogSelection } from "@/lib/catalog-featured";
+import { CatalogFeatureCheckbox, CatalogFeaturePanel } from "./catalog-feature-panel";
 
 type AdminToolType = "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model" | "comfyui_workflow";
 
@@ -158,6 +160,7 @@ export function ToolAdminList({
   type,
   locale = "zh",
   tools,
+  featured,
   notice,
   categories = [],
   filters,
@@ -169,6 +172,7 @@ export function ToolAdminList({
   type: AdminToolType;
   locale?: Locale;
   tools: ToolItem[];
+  featured?: CatalogSelection;
   notice?: Notice;
   categories?: ToolCategoryItem[];
   filters?: ToolListFilters;
@@ -243,7 +247,7 @@ export function ToolAdminList({
         </>
       ) : null}
 
-      <div data-tool-type={type} className="enhe-admin-content-table enhe-admin-tool-table mt-8 overflow-x-auto rounded-2xl border border-white/12 bg-white/6">
+      <ToolListFeatures type={type} selection={featured} locale={locale}>
         <div className="enhe-admin-tool-table-heading grid min-w-[1080px] grid-cols-[1.4fr_0.8fr_0.6fr_0.8fr_1.1fr_0.6fr] gap-4 border-b border-white/10 px-5 py-3 text-xs uppercase tracking-wide text-[#8B95A7]">
           <span>{isSkillLearning ? copy.course : isAccountService ? copy.service : copy.tool}</span>
           <span>{copy.category}</span>
@@ -276,6 +280,7 @@ export function ToolAdminList({
                       <p className="break-words font-semibold text-[#E8EEF8]">{tool.name}</p>
                       {tool.englishName ? <p className="mt-1 break-words text-xs font-medium text-[var(--marketing-accent)]">{tool.englishName}</p> : null}
                       <p className="mt-1 text-xs text-[#8B95A7]">{tool.slug}</p>
+                      {featured ? <CatalogFeatureCheckbox id={tool.id} name={tool.name} published={tool.status === "published"} /> : null}
                     </div>
                   </div>
                   <div className="text-[#C5D0E2]">{tool.category?.name ?? copy.uncategorized}</div>
@@ -311,9 +316,22 @@ export function ToolAdminList({
             })}
           </div>
         )}
-      </div>
+      </ToolListFeatures>
     </AdminContentShell>
   );
+}
+
+function ToolListFeatures({ type, selection, locale, children }: React.PropsWithChildren<{
+  type: AdminToolType;
+  selection?: CatalogSelection;
+  locale: Locale;
+}>) {
+  const table = (
+    <div data-tool-type={type} className="enhe-admin-content-table enhe-admin-tool-table mt-8 overflow-x-auto rounded-2xl border border-white/12 bg-white/6">
+      {children}
+    </div>
+  );
+  return selection ? <CatalogFeaturePanel selection={selection} locale={locale}>{table}</CatalogFeaturePanel> : table;
 }
 
 export function ToolEditor({
@@ -418,10 +436,18 @@ export function ToolEditor({
 
         <EditorSection title={copy.displaySection} intro={copy.displaySectionIntro}>
           <div className="grid gap-4 md:grid-cols-2">
-            <label className="flex min-h-14 items-center gap-3 rounded-xl border border-white/10 bg-white/6 px-4 py-3 text-sm text-[#F6FAFF]">
-              <input name="isHomeRecommended" type="checkbox" defaultChecked={tool?.isHomeRecommended ?? false} /> {copy.homeRecommended}
-            </label>
-            <p className="text-xs leading-5 text-[#8B95A7] md:col-span-2">{copy.homeRecommendedHint}</p>
+            {!isFeaturedCatalog(type) ? (
+              <>
+                <label className="flex min-h-14 items-center gap-3 rounded-xl border border-white/10 bg-white/6 px-4 py-3 text-sm text-[#F6FAFF]">
+                  <input name="isHomeRecommended" type="checkbox" defaultChecked={tool?.isHomeRecommended ?? false} /> {copy.homeRecommended}
+                </label>
+                <p className="text-xs leading-5 text-[#8B95A7] md:col-span-2">{copy.homeRecommendedHint}</p>
+              </>
+            ) : (
+              <Link className="text-sm text-[var(--enhe-action)] underline md:col-span-2" href={getAdminToolBasePath(type)}>
+                {locale === "en" ? "Manage featured picks in the list" : "精选推荐请在列表中设置"}
+              </Link>
+            )}
             <Field label={copy.coverUpload}>
               <ToolMediaUploadGuard name="coverImageFile" inputClass={inputClass} />
               <span className="mt-2 block text-xs leading-5 text-[#8B95A7]">
@@ -766,7 +792,7 @@ const toolAdminCopy = {
     basicServiceIntro: "维护 AI 账号服务名称、分类、状态和排序。",
     basicAiModelIntro: "维护本地部署模型名称、模型类型、公开状态和排序。",
     displaySection: "展示设置",
-    displaySectionIntro: "设置 AI 工具精选、封面上传和软件基础运行信息。首页产品展示卡片在“首页推荐产品管理”中单独维护。",
+    displaySectionIntro: "设置产品封面和基础运行信息。首页轮播在“首页推荐产品管理”中单独维护。",
     priceSpecSection: "规格与价格",
     softwarePriceSpecIntro: "按授权规格设置购买价格。第一条启用且大于 0 的规格会作为列表和筛选中的主价格。",
     servicePriceSpecIntro: "按服务规格设置服务价格。可配置不同账号、时长或套餐规格。",
@@ -790,8 +816,8 @@ const toolAdminCopy = {
     coverHint: "建议尺寸 1200x675 或 16:9，JPG/PNG/WebP，8MB 以内。上传后会自动覆盖封面图地址。",
     version: "版本",
     systemRequirement: "系统要求",
-    securityReviewed: "标记为人工审核通过的安全产品",
-    securityReviewedHint: "勾选后会在产品卡片和详情页显示安全审核状态与确认日期；这是人工审核记录，不代表自动扫描或安全保证。",
+    securityReviewed: "通过人工和AI安全验证",
+    securityReviewedHint: "请在当前版本通过人工和 AI 两项安全验证后勾选。勾选只记录确认日期，不会自动运行检测。",
     creator: "创作者账号",
     noCreator: "暂不显示创作者",
     currentUser: "当前登录账号",
@@ -905,7 +931,7 @@ const toolAdminCopy = {
     basicServiceIntro: "Maintain AI account service name, category, status, and display order.",
     basicAiModelIntro: "Maintain the local model name, model category, publication status, and display order.",
     displaySection: "Display settings",
-    displaySectionIntro: "Set AI tool-list highlights, cover uploads, and software runtime basics. Manage homepage product cards separately in “Homepage Featured Products”.",
+    displaySectionIntro: "Set the product cover and runtime details. Manage the homepage carousel in “Homepage Featured Products”.",
     priceSpecSection: "Specifications and prices",
     softwarePriceSpecIntro: "Set purchase prices by authorization specification. The first active price above zero becomes the primary list price.",
     servicePriceSpecIntro: "Set service prices by account, duration, or package specification.",
@@ -929,8 +955,8 @@ const toolAdminCopy = {
     coverHint: "Recommended size: 1200x675 or 16:9, JPG/PNG/WebP, under 8MB. Uploading will replace the cover image URL.",
     version: "Version",
     systemRequirement: "System requirement",
-    securityReviewed: "Mark as manually reviewed for safety",
-    securityReviewedHint: "When selected, the product card and detail page show the review status and confirmation date. This records a human review; it does not claim an automated scan or guarantee safety.",
+    securityReviewed: "Passed human and AI safety checks",
+    securityReviewedHint: "Select only after this version has passed both checks. This records your confirmation date and does not run a scan.",
     creator: "Creator account",
     noCreator: "Do not show a creator",
     currentUser: "Current account",

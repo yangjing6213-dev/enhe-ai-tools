@@ -64,13 +64,16 @@ describe("admin tool editor source", () => {
     expect(editorSource).not.toContain("{copy.productImages}");
   });
 
-  it("keeps the AI software list featured option and explains its scope", () => {
+  it("manages AI tools and models from their lists and keeps other editor controls", () => {
     const editorSource = readFileSync(join(process.cwd(), "src/app/admin/tool-admin-list.tsx"), "utf8");
     const actionsSource = readFileSync(join(process.cwd(), "src/app/admin/actions.ts"), "utf8");
 
     expect(editorSource).toContain('name="isHomeRecommended"');
     expect(editorSource).toContain("homeRecommended");
-    expect(editorSource).toContain("首页推荐仅影响 AI 工具精选区域，不影响首页产品展示卡片");
+    expect(editorSource).toContain("CatalogFeatureCheckbox");
+    expect(editorSource).toContain("!isFeaturedCatalog(type)");
+    expect(editorSource).toContain("精选推荐请在列表中设置");
+    expect(actionsSource).toContain("isFeaturedCatalog(type)");
     expect(actionsSource).toContain("isHomeRecommended: parseBooleanField(formData.get(\"isHomeRecommended\"))");
     expect(actionsSource).toContain('revalidatePath("/")');
   });

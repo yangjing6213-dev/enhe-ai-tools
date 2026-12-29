@@ -37,6 +37,7 @@ import {
 } from "@/lib/admin-order-mutations";
 import { sendRefundProcessedAdminEmail } from "@/lib/admin-email-notifications";
 import { getAdminToolBasePath, getAdminToolEditPath } from "@/lib/admin-tool-routes";
+import { isFeaturedCatalog } from "@/lib/catalog-featured";
 import { buildAiNewsImportPayloadFromHtml } from "@/lib/ai-news-html-import";
 import { importAiNewsArticle } from "@/lib/ai-news-import";
 import { notifyBaiduSearch } from "@/lib/baidu-push";
@@ -1401,7 +1402,10 @@ export async function upsertToolAction(formData: FormData) {
       isMemberOnly,
       isDownloadPaid: isDownloadProduct && resolvedPurchasePrice > 0,
       isDownloadLinkVipOnly: isDownloadProduct && resolvedPurchasePrice > 0,
-      isHomeRecommended: parseBooleanField(formData.get("isHomeRecommended")),
+      // List management owns these picks. A stale editor cannot overwrite them.
+      ...(isFeaturedCatalog(type)
+        ? requestedStatus === "published" ? {} : { isHomeRecommended: false }
+        : { isHomeRecommended: parseBooleanField(formData.get("isHomeRecommended")) }),
       downloadPrice: resolvedPurchasePrice,
       onlineUrl: parseOptionalString(formData.get("onlineUrl")),
       downloadFileId: selectedDownloadFileId,

@@ -833,7 +833,7 @@ test("navigation and language links remain immediate after search moves into the
     "AI工具",
     "AI模型",
     "AI社区",
-    "AI资源AI SkillsAI 工作流AI应用场景",
+    "AI资源AI SkillsAI 工作流AI表格清洗AI应用场景SEO智能巡检",
     "AI资讯",
     "支持24/7在线支持联系我们",
   ]);

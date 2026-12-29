@@ -167,7 +167,10 @@ describe("AI tools candidate responsive browsing", () => {
     expect(css).toContain(".redesign-software-card-trust-list");
     expect(css).toContain(".redesign-software-card-trust {");
     expect(card).toContain('downloadCount={product.downloadCount}');
-    expect(card).toContain('"本站人工检查记录"');
+    expect(card).toContain('"通过人工和AI安全验证"');
+    expect(card).toContain('"Passed human and AI safety checks"');
+    expect(card).toContain("Boolean(product.securityReviewedAt)");
+    expect(card).not.toContain("本站人工检查记录");
     expect(card).not.toContain('"安全审核通过"');
     expect(card).toContain("data-trust-safety");
     expect(card).not.toContain("data-trust-price");

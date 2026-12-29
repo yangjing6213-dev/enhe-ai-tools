@@ -62,7 +62,7 @@ const EXPECTED_COPY = {
     page: {
       h1: "Featured AI tools",
       intro:
-        "Find public ENHE AI tools, courses, and a free audit by task, then open the matching detail page for price and boundaries.",
+        "Find public ENHE AI tools and courses by task, then open the matching detail page for price and boundaries.",
     },
     sections: {
       newReleases: {

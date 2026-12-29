@@ -129,8 +129,12 @@ describe("public navigation current-page state", () => {
     const enResources = enResourcesMenu?.children ?? [];
     expect(zhResourcesMenu?.label).toBe("AI资源");
     expect(enResourcesMenu?.label).toBe("AI Resources");
-    expect(zhResources.map((item) => item.label)).toEqual(["AI Skills", "AI 工作流", "AI应用场景"]);
-    expect(enResources.map((item) => item.label)).toEqual(["AI Skills", "AI Workflow", "AI Use Cases"]);
+    expect(zhResources.map((item) => item.label)).toEqual(["AI Skills", "AI 工作流", "AI表格清洗", "AI应用场景", "SEO智能巡检"]);
+    expect(enResources.map((item) => item.label)).toEqual(["AI Skills", "AI Workflow", "AI Table Cleaner", "AI Use Cases", "Smart SEO Audit"]);
+    expect(zhResources.at(-1)?.href).toBe("/online-tools/seo-geo-audit");
+    expect(enResources.at(-1)?.href).toBe("/en/online-tools/seo-geo-audit");
+    expect(isCurrentNavigationItem("/online-tools/seo-geo-audit", zhResourcesMenu!)).toBe(true);
+    expect(isCurrentNavigationItem("/en/online-tools/seo-geo-audit", enResourcesMenu!)).toBe(true);
   });
 
   it("allows desktop dropdown content to float without expanding the header", () => {

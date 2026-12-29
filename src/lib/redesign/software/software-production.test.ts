@@ -38,6 +38,18 @@ function buildRows(count: number) {
 }
 
 describe("production software catalog adapter", () => {
+  it.each(["zh", "en"] as const)("shows up to three featured models independently of software in %s", locale => {
+    const rows = buildRows(6).map(row => ({
+      ...row, id: "model-" + row.sortOrder, type: "ai_model" as const,
+      isHomeRecommended: row.sortOrder > 1,
+    }));
+    const page = buildSoftwareCatalogPage({ rows: [...buildRows(3), ...rows], locale, page: 1, catalogType: "ai_model" });
+    expect(page?.featuredProducts.map(item => item.id)).toEqual(["model-2", "model-3", "model-4"]);
+    expect(page?.items).toHaveLength(6);
+    expect(page?.total).toBe(6);
+    expect(page?.featuredProducts.every(item => item.detailHref.startsWith(locale === "zh" ? "/ai-models/" : "/en/ai-models/"))).toBe(true);
+  });
+
   it("builds the ComfyUI workflow listing with workflow categories and route", () => {
     const rows = buildRows(1).map((row) => ({
       ...row,

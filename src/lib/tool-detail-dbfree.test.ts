@@ -274,10 +274,11 @@ describe("public tool detail DB-free boundary", () => {
     expect(html).toContain("Fixture Creator");
     expect(html).toContain("Builds useful AI tools.");
     expect(html).toContain("creator-profile-card");
-    expect(html).toContain(locale === "en" ? "Review record" : "检查记录");
+    expect(html).toContain(locale === "en" ? "Passed human and AI safety checks" : "通过人工和AI安全验证");
     expect(html).toContain(locale === "en"
-      ? "Only the date was recorded. The reviewed version, checks performed and results were not recorded. Verify the source and requirements before installing."
-      : "这条记录仅含日期，未记录检查版本、项目或结果。安装前请核对文件来源和系统要求。");
+      ? "The publisher confirmed both checks. Verify the file source and system requirements before installing."
+      : "发布方已确认两项验证结果。安装前请核对文件来源和系统要求。");
+    expect(html).toContain(locale === "en" ? "Date recorded by an ENHE AI admin" : "ENHE AI 管理员记录日期");
     expect(html).not.toContain(locale === "en" ? "Safety review passed" : "安全审核通过");
     expect(html).toContain("lucide-shield-check");
     expect(html).not.toContain("lucide-info");
@@ -286,6 +287,7 @@ describe("public tool detail DB-free boundary", () => {
   it("does not invent a review, creator or refund entitlement for a free unreviewed AI Skill", async () => {
     const html = await renderFixtureDetail("ai_skill", "zh");
     expect(html).not.toContain("product-safety-info-card");
+    expect(html).not.toContain("通过人工和AI安全验证");
     expect(html).not.toContain("creator-profile-card");
     expect(html).toContain("data-refund-guarantee");
     expect(html).toContain("不单独收费");

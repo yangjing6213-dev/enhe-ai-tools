@@ -92,14 +92,15 @@ describe("software page schema boundary", () => {
   });
 
   it.each([["zh", ""], ["en", "/en"]] as const)(
-    "links to the public SEO/GEO audit from the %s tools catalog",
+    "keeps the %s tools catalog hero free of the relocated audit link",
     async (locale, prefix) => {
       const html = renderToStaticMarkup(await SoftwarePageShell({
         searchParams: Promise.resolve({}),
         forceLocale: locale,
         preloadedListing: emptyListing(),
       }));
-      expect(html).toContain('href="' + prefix + '/online-tools/seo-geo-audit"');
+      expect(html).toContain('class="redesign-software-hero"');
+      expect(html).not.toContain('href="' + prefix + '/online-tools/seo-geo-audit"');
     },
   );
 

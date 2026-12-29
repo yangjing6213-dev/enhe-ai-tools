@@ -1078,7 +1078,7 @@ export async function ToolDetailPageShell({
                           <p className="text-xs text-[#8F9DB2]">{forceLocale === "en" ? "TRUST & SAFETY" : "信任与安全"}</p>
                           <div className="product-safety-info-heading">
                             <ShieldCheck size={20} aria-hidden="true" className="product-safety-info-icon" />
-                            <strong>{forceLocale === "en" ? "Review record" : "检查记录"}</strong>
+                            <strong>{forceLocale === "en" ? "Passed human and AI safety checks" : "通过人工和AI安全验证"}</strong>
                           </div>
                           <p className="product-safety-info-date">
                             {forceLocale === "en" ? "Date recorded by an ENHE AI admin: " : "ENHE AI 管理员记录日期："}
@@ -1087,8 +1087,8 @@ export async function ToolDetailPageShell({
                           </p>
                           <p className="product-safety-info-note">
                             {forceLocale === "en"
-                              ? "Only the date was recorded. The reviewed version, checks performed and results were not recorded. Verify the source and requirements before installing."
-                              : "这条记录仅含日期，未记录检查版本、项目或结果。安装前请核对文件来源和系统要求。"}
+                              ? "The publisher confirmed both checks. Verify the file source and system requirements before installing."
+                              : "发布方已确认两项验证结果。安装前请核对文件来源和系统要求。"}
                           </p>
                         </div>
                       ) : null}

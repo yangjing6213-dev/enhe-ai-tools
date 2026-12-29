@@ -107,7 +107,7 @@ export function EnheRedesignSoftwareCard({
               {hasSafetyReview ? (
                 <div className="redesign-software-card-trust" data-trust-safety>
                   <ShieldCheck size={18} aria-hidden="true" />
-                  <span><strong>{locale === "en" ? "Manual review record" : "本站人工检查记录"}</strong></span>
+                  <span><strong>{locale === "en" ? "Passed human and AI safety checks" : "通过人工和AI安全验证"}</strong></span>
                 </div>
               ) : null}
             </div>

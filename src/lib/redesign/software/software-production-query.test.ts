@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
   toolFindMany: vi.fn(),
+  setting: vi.fn(),
   getSecureCosMediaUrl: vi.fn(),
 }));
 
@@ -25,6 +26,7 @@ vi.mock("next/cache", () => ({
 vi.mock("@/lib/db", () => ({
   prisma: {
     tool: { findMany: db.toolFindMany },
+    siteSetting: { findUnique: db.setting },
   },
 }));
 
@@ -77,6 +79,19 @@ describe("production software public query", () => {
     expect(JSON.stringify(query.select)).not.toMatch(
       /fileUrl|filePath|files|downloadFile|onlineUrl|orders|purchases|objectKey/i,
     );
+  });
+
+  it.each([false, true])("fills model slots only before the first manual selection (configured=%s)", async configured => {
+    vi.stubEnv("DATABASE_URL", "postgresql://configured.invalid/enhe");
+    db.toolFindMany.mockResolvedValue(Array.from({ length: 5 }, (_, i) => ({
+      id: "model-" + i, name: "Model " + i, type: "ai_model", isHomeRecommended: false,
+    })));
+    db.setting.mockResolvedValue(configured ? { value: "manual" } : null);
+    const { getPublicAiModelCatalogRows } = await import("@/lib/public-content");
+    const rows = await getPublicAiModelCatalogRows();
+    expect(db.toolFindMany.mock.calls[0][0].where).toEqual({ type: "ai_model", status: "published" });
+    expect(rows.filter(row => row.isHomeRecommended).map(row => row.id)).toEqual(configured ? [] : ["model-0","model-1","model-2"]);
+    expect(rows).toHaveLength(5);
   });
 
   it("does not turn a database outage into a cached empty catalog", async () => {

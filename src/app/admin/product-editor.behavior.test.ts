@@ -130,6 +130,16 @@ describe("product editor isolated save path", () => {
       data: { creatorBio: "A creator bio" },
     });
   });
+  it.each(["software", "ai_model"])("does not let a %s editor submission change list recommendations", async type => {
+    for (const status of ["published", "offline"]) {
+      const fields = form({ id: "local-tool", type, name: "Sample", slug: "sample", shortDescription: "A sample",
+        content: "Test details", status, isHomeRecommended: "on" });
+      await expect(upsertToolAction(fields)).rejects.toThrow("?saved=1");
+      const data = mocks.db.tool.update.mock.calls.at(-1)?.[0].data;
+      if (status === "published") expect(data).not.toHaveProperty("isHomeRecommended");
+      else expect(data.isHomeRecommended).toBe(false);
+    }
+  });
   it("requires admin authorization before saving product data", async () => {
     mocks.admin.mockRejectedValue(new Error("FORBIDDEN"));
     await expect(upsertToolAction(form({ type: "software" }))).rejects.toThrow("FORBIDDEN");

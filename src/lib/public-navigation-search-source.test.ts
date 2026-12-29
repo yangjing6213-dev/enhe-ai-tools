@@ -36,6 +36,8 @@ describe("public navigation and search source contract", () => {
     expect(header.slice(resources, about)).toContain('label: locale === "en" ? "AI Skills" : "AI Skills"');
     expect(header.slice(resources, about)).toContain('label: locale === "en" ? "AI Workflow" : "AI 工作流"');
     expect(header.slice(resources, about)).toContain('label: t.nav.aiTrends');
+    expect(header.slice(resources, about)).toContain('label: locale === "en" ? "Smart SEO Audit" : "SEO智能巡检"');
+    expect(header.slice(resources, about)).toContain('href: buildLocalePath("/online-tools/seo-geo-audit", locale)');
     expect(header.slice(0, resources)).not.toContain('label: locale === "en" ? "AI Skills" : "AI Skills"');
     expect(header.slice(0, resources)).not.toContain('label: t.nav.aiTrends');
     expect(about).toBeLessThan(search);

@@ -52,8 +52,9 @@ describe("P0 and P1 SEO/GEO optimization contracts", () => {
       "按真实任务找到已公开的 ENHE AI 工具、课程和效率入口",
     );
     expect(softwareCopy).toContain(
-      "Find public ENHE AI tools, courses, and a free audit by task",
+      "Find public ENHE AI tools and courses by task",
     );
+    expect(softwareCopy).not.toContain("and a free audit by task");
   });
 
   it("keeps folded summaries out of the heading tree to reduce rendered structure noise", () => {
