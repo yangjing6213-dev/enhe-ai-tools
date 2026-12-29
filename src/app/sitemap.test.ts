@@ -277,6 +277,7 @@ describe("sitemap canonical URL contract", () => {
     ).toEqual([
       "https://www.enhe-tech.com.cn/online-tools/seo-geo-audit",
       "https://www.enhe-tech.com.cn/en/online-tools/seo-geo-audit",
+      "https://www.enhe-tech.com.cn/online-tools/table-cleaner",
     ]);
 
     for (const machineReadable of [
