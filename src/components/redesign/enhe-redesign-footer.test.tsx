@@ -15,7 +15,7 @@ describe("footer decoration around account forms", () => {
     expect(html).not.toContain("redesign-footer-mascot");
     expect(html).not.toContain("enhe-dino-peek-mirrored.webp");
     expect(html).toContain("redesign-footer-inner");
-    expect(html).toContain("enhe-white-en-preview.gif");
+    expect(html).toContain("/images/brand/enhe-ai-vertical-white.webp");
     expect(html).toContain("legal/privacy-policy");
   });
 

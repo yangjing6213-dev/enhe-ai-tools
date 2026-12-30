@@ -11,11 +11,11 @@ Object.assign(globalThis, { React });
 const refreshStyles = readFileSync(join(process.cwd(), "src/styles/redesign/site-refresh.css"), "utf8");
 
 describe("mobile homepage reference", () => {
-  it("provides a mobile white logo and a three-card route set using site content", () => {
-    const logo = renderToStaticMarkup(<EnheBrandLockup href="/" label="ENHE AI 首页" mobileWhite />);
+  it("uses the supplied horizontal logo on mobile and a three-card route set using site content", () => {
+    const logo = renderToStaticMarkup(<EnheBrandLockup href="/" label="ENHE AI 首页" />);
     const hero = renderToStaticMarkup(<EnheRedesignHero locale="zh" />);
 
-    expect(logo).toContain("enhe-standard-white-plain-1024.webp");
+    expect(logo).toContain("/images/brand/enhe-ai-horizontal-color.webp");
     expect(hero).toContain("redesign-home-mobile-title");
     expect(hero).not.toContain("redesign-home-mobile-mascot");
     expect(hero.match(/class="redesign-home-mobile-card"/g)).toHaveLength(3);

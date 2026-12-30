@@ -312,8 +312,8 @@ export async function AiNewsPageShell({
         className="ai-news-page ai-news-workspace enhe-reference-workspace"
         topContent={
           <PageCover
-            src="/images/ai-news-cover-logo4.jpg"
-            alt={forceLocale === "en" ? "ENHE AI news and insights" : "ENHE AI 资讯品牌封面"}
+            src="/images/brand/enhe-ai-meeting-room.webp"
+            alt={forceLocale === "en" ? "Meeting room with the ENHE AI wall logo" : "带有 ENHE AI 标志的会议室"}
           />
         }
         dataStatusTarget="panel"
@@ -410,8 +410,8 @@ export async function AiNewsPageShell({
       <Container className="ai-news-workspace-container ai-news-page-container py-14">
         <StructuredData data={[breadcrumbSchema, collectionSchema, webPageSchema, faqSchema]} />
         <PageCover
-          src="/images/ai-news-cover-logo4.jpg"
-          alt={forceLocale === "en" ? "ENHE AI news and insights" : "ENHE AI 资讯品牌封面"}
+          src="/images/brand/enhe-ai-meeting-room.webp"
+          alt={forceLocale === "en" ? "Meeting room with the ENHE AI wall logo" : "带有 ENHE AI 标志的会议室"}
         />
         <section
           className="ai-news-workspace-hero"

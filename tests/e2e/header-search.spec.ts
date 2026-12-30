@@ -22,7 +22,7 @@ test("public header replaces the search link, opens recommendations, and submits
       await expect(footer.locator("nav").first()).toHaveCSS("background-color", "rgb(13, 58, 109)");
       await expect(footer.locator(".footer-brand-logo")).toHaveCSS("filter", "none");
       await expect(footer.locator(".footer-brand-logo")).toHaveCSS("mix-blend-mode", "lighten");
-      await expect(footer.locator(".footer-brand-logo")).toHaveAttribute("src", /enhe-white-en-preview\.gif/);
+      await expect(footer.locator(".footer-brand-logo")).toHaveAttribute("src", /enhe-ai-vertical-white\.webp$/);
       await expect(footer.locator(".footer-bottom")).toHaveCSS("justify-content", "center");
       await expect(footer.locator(".footer-bottom p")).toHaveCount(1);
       await expect(footer.locator(".footer-bottom p")).toHaveCSS("color", "rgb(255, 255, 255)");
@@ -178,11 +178,14 @@ test("public headers align the brand and search with the shared content edge on 
   }
 });
 
-test("footer uses the supplied animated white ENHE logo", async ({ page }) => {
+test("footer fits the supplied vertical white ENHE logo in the original slot", async ({ page }) => {
   await page.goto("/");
   const logo = page.locator(".redesign-footer .footer-brand-logo");
-  await expect(logo).toHaveAttribute("src", /enhe-white-en-preview\.gif/);
+  await expect(logo).toHaveAttribute("src", /enhe-ai-vertical-white\.webp$/);
   await expect(logo).toHaveAttribute("alt", "ENHE 品牌标志");
+  await expect(logo).toHaveCSS("object-fit", "contain");
+  const slot = (await logo.boundingBox())!;
+  expect(slot.width / slot.height).toBeCloseTo(3, 1);
   await expect(logo).toHaveCSS("filter", "none");
   await expect(logo).toHaveCSS("mix-blend-mode", "lighten");
 });

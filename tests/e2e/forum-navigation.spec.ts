@@ -24,7 +24,7 @@ test("homepage exposes the community forum in Chinese and English navigation and
 
   await page.goto("/forum", { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("heading", { level: 1, name: "AI社区", exact: true })).toBeVisible();
-  await expect(page.getByRole("img", { name: "笔记本电脑和手机上的 ENHE 官网画面" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "ENHE AI 多模态发布会现场，演讲者与品牌标志" })).toBeVisible();
 
   await page.goto("/en", { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("link", { name: "AI Community", exact: true }).first()).toHaveAttribute("href", "/en/forum");

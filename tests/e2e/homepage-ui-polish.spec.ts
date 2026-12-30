@@ -268,9 +268,12 @@ test("homepage polish stays readable, responsive, and interactive without extern
     await expect(footer).toHaveCSS("background-color", "rgb(13, 58, 109)");
     const headerLogo = page.locator(".redesign-brand-mark");
     const footerLogo = footer.locator(".footer-brand-logo");
-    const logoSource = width < 768 ? /enhe-standard-white-plain-1024\.webp$/ : /enhe-standard-black-preview\.gif$/;
-    const footerSource = width < 768 ? /enhe-white-en-preview\.webp$/ : /enhe-white-en-preview\.gif$/;
-    await expect(headerLogo).toHaveAttribute("src", /enhe-standard-black-preview\.gif/);
+    const logoSource = /enhe-ai-horizontal-color\.webp$/;
+    const footerSource = /enhe-ai-vertical-white\.webp$/;
+    await expect(headerLogo).toHaveAttribute("src", logoSource);
+    await expect(headerLogo).toHaveCSS("object-fit", "contain");
+    const slot = (await headerLogo.boundingBox())!;
+    expect(slot.width / slot.height).toBeCloseTo(3, 1);
     await expect.poll(() => headerLogo.evaluate((image) => (image as HTMLImageElement).currentSrc)).toMatch(logoSource);
     await footerLogo.scrollIntoViewIfNeeded();
     await expect.poll(() => footerLogo.evaluate((image) => (image as HTMLImageElement).currentSrc)).toMatch(footerSource);

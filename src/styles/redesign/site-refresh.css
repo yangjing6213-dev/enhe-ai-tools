@@ -193,6 +193,7 @@
 .redesign-brand-mark {
   width: 200px;
   height: auto;
+  aspect-ratio: 3 / 1;
   filter: none;
   object-fit: contain;
   /* Keep the visible mark centered against the search control. */
@@ -228,6 +229,9 @@
 
 .dark .redesign-brand-mark {
   filter: none;
+  background: #fff;
+  border-radius: 3px;
+  box-shadow: 0 0 0 3px #fff;
 }
 
 .redesign-header[data-home="true"] .redesign-desktop-nav {
@@ -1181,6 +1185,8 @@ body .redesign-footer nav {
 }
 
 .redesign-footer .footer-brand-logo {
+  aspect-ratio: 3 / 1;
+  object-fit: contain;
   filter: none;
   mix-blend-mode: lighten;
   transform: translateY(10%);
@@ -1198,10 +1204,6 @@ body .redesign-footer nav {
   justify-content: center;
   gap: 24px;
   transform: translateX(-20%);
-}
-
-.redesign-footer .footer-brand > picture {
-  display: contents;
 }
 
 @media (width < 1280px) {
@@ -2140,6 +2142,9 @@ html[data-enhe-early-menu="nav"] .tool-detail-mobile-purchase-bar,
     display: block;
     width: min(152px, 42vw);
     height: auto;
+    background: #fff;
+    border-radius: 3px;
+    box-shadow: 0 0 0 3px #fff;
     transform: none;
   }
 

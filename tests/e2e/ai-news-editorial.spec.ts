@@ -185,6 +185,8 @@ test("AI News cover matches content while About keeps the forum cover frame", as
       await page.goto(route, { waitUntil: "domcontentloaded" });
       const cover = page.locator(".enhe-page-cover");
       const image = cover.locator("img");
+      await expect(image).toHaveAttribute("src", route === "/ai-news" ? "/images/brand/enhe-ai-meeting-room.webp" : "/images/brand/enhe-ai-storefront.webp");
+      await expect(image).toHaveCSS("object-fit", "cover");
       await expect(cover).toBeVisible();
       await expect(image).toBeVisible();
 

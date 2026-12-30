@@ -8,6 +8,8 @@
 }
 
 .forum-cover {
+  --photo-inset: 8.5%;
+  --photo-position: center 37.5%;
   position: relative;
   width: 100%;
   aspect-ratio: 1448 / 620;
@@ -19,9 +21,21 @@
   box-shadow: 0 18px 48px rgba(4, 30, 80, 0.16);
 }
 
+/* Reflect only the out-of-focus side edges to fit the entire presenter and logo in the wide frame. */
+.forum-cover::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/images/brand/enhe-ai-conference.webp") var(--photo-position) / calc(100% - 2 * var(--photo-inset)) auto repeat-x;
+  transform: scaleX(-1);
+}
+
 .forum-cover-image {
   display: block;
+  box-sizing: border-box;
+  padding-inline: var(--photo-inset);
   object-fit: cover;
+  object-position: var(--photo-position);
 }
 
 .forum-heading,

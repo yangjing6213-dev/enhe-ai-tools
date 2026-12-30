@@ -136,7 +136,7 @@ describe("forum public surfaces", () => {
 
   it("shows the chosen topic cover without rendering post media in the list", () => {
     const html = renderToStaticMarkup(<ForumIndexContent locale="zh" posts={[post] as unknown as Parameters<typeof ForumIndexContent>[0]["posts"]} isAuthenticated />);
-    expect(html).toContain("forum-cover-logo4.png");
+    expect(html).toContain("/images/brand/enhe-ai-conference.webp");
     expect(html).toContain('data-nimg="fill"');
     expect(html).toContain('class="forum-topic-card__cover"');
     expect(html).toContain('/api/forum/media/image-1');

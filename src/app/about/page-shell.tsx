@@ -259,8 +259,8 @@ export function AboutPageShell({ forceLocale }: { forceLocale: Locale }) {
       <Container className="enhe-reference-editorial-container py-14">
         <StructuredData data={[breadcrumbSchema, aboutPageSchema, faqSchema]} />
         <PageCover
-          src="/images/about/enhe-about-cover-logo4.jpg"
-          alt={forceLocale === "en" ? "ENHE AI illuminated brand mark" : "ENHE AI 品牌灯光标志"}
+          src="/images/brand/enhe-ai-storefront.webp"
+          alt={forceLocale === "en" ? "Illuminated ENHE AI sign above the building entrance" : "恩禾大楼入口上方的 ENHE AI 发光标志"}
         />
         <section className="enhe-reference-editorial-hero relative overflow-hidden p-0 text-left">
           <div className="relative max-w-4xl">

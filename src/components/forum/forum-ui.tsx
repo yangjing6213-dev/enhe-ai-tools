@@ -26,7 +26,7 @@ const categories: ForumCategory[] = ["question", "experience", "workflow", "show
 function copy(locale: Locale) {
   return locale === "en" ? {
     title: "AI Community",
-    coverAlt: "ENHE AI website shown on a laptop and phone",
+    coverAlt: "Presenter and ENHE AI logo at the multimodal AI launch",
     intro: "Ask questions, share useful workflows, and learn from the ENHE AI community.",
     newPost: "Start a discussion",
     all: "All topics",
@@ -55,7 +55,7 @@ function copy(locale: Locale) {
     comment: "Comment",
   } : {
     title: "AI社区",
-    coverAlt: "笔记本电脑和手机上的 ENHE 官网画面",
+    coverAlt: "ENHE AI 多模态发布会现场，演讲者与品牌标志",
     intro: "在这里提问、分享实用工作流，与 ENHE AI 用户一起交流。",
     newPost: "发布新话题",
     all: "全部话题",
@@ -172,7 +172,8 @@ export function ForumIndexContent({ locale, posts, selectedCategory, isAuthentic
     <main className="forum-page">
       <div className="forum-cover">
         <Image
-          src="/images/forum-cover-logo4.png"
+          src="/images/brand/enhe-ai-conference.webp"
+          unoptimized
           alt={t.coverAlt}
           fill
           priority

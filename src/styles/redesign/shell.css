@@ -1340,6 +1340,10 @@
   object-fit: cover;
 }
 
+.enhe-reference-editorial .enhe-page-cover-image {
+  object-position: center 27%;
+}
+
 .enhe-reference-editorial .enhe-reference-editorial-container,
 .enhe-reference-workspace .ai-news-workspace-container {
   width: min(100% - 32px, var(--enhe-reference-content-max));

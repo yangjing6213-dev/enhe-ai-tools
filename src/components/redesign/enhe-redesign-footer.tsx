@@ -106,19 +106,15 @@ export function EnheRedesignFooter({
       <div className="redesign-footer-inner">
         <div className="footer-grid">
           <div className="footer-brand">
-            <picture>
-              <source media="(max-width: 767px), (prefers-reduced-motion: reduce)" srcSet="/images/brand/enhe-white-en-preview.webp" />
-              <Image
-                className="footer-brand-logo"
-                src="/images/brand/enhe-white-en-preview.gif"
-                alt={locale === "en" ? "ENHE brand" : "ENHE 品牌标志"}
-                width={800}
-                height={266}
-                sizes="240px"
-                loading="lazy"
-                unoptimized
-              />
-            </picture>
+            <Image
+              className="footer-brand-logo"
+              src="/images/brand/enhe-ai-vertical-white.webp"
+              alt={locale === "en" ? "ENHE brand" : "ENHE 品牌标志"}
+              width={400}
+              height={490}
+              loading="lazy"
+              unoptimized
+            />
             <nav className="footer-social-links" aria-label={locale === "en" ? "ENHE AI social media" : "ENHE AI 社交平台"}>
               <a href="https://github.com/yangjing6213-dev/yangjing6213-dev" target="_blank" rel="noreferrer" aria-label="GitHub">
                 <Github aria-hidden="true" size={20} strokeWidth={1.8} />
