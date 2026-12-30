@@ -1,4 +1,48 @@
 import { expect, test } from "@playwright/test";
+import { getAuthSecret, signHeaderUserCookieValue } from "@/lib/auth-security";
+import { headerUserCookieName } from "@/lib/header-user-cookie";
+
+for (const signedIn of [false, true]) {
+  test(`English tablet navigation stays inside the header for ${signedIn ? "a long account name" : "guests"}`, async ({ page, baseURL }) => {
+    if (signedIn) {
+      const payload = Buffer.from(JSON.stringify({
+        email: "visitor@example.com",
+        nickname: "Alexandria Long Display Name",
+        role: "user",
+      })).toString("base64url");
+      await page.context().addCookies([{
+        name: headerUserCookieName,
+        value: signHeaderUserCookieValue(payload, getAuthSecret()),
+        url: baseURL!,
+      }]);
+    }
+
+    await page.goto("/en");
+    const header = page.locator('.redesign-header[data-locale="en"]');
+    const nav = header.locator(".redesign-desktop-nav-list");
+    await expect(nav.locator(signedIn ? ".redesign-avatar-trigger" : ".redesign-login-link")).toBeVisible();
+    await page.evaluate(async () => { await document.fonts.ready; });
+
+    for (const width of [900, 912, 1023, 1024, 1100, 1279, 1280, 1366, 1439, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const layout = await header.evaluate(el => {
+        const box = (selector: string) => el.querySelector(selector)!.getBoundingClientRect();
+        const inner = box(".redesign-header-inner");
+        const logo = box(".redesign-brand-mark");
+        const search = box(".redesign-header-search");
+        const items = [...el.querySelectorAll(".redesign-desktop-nav-list > li")].map(li => li.getBoundingClientRect());
+        return {
+          fits: items.every((item, i) => item.width > 0 && item.right <= inner.right + 1 &&
+            item.left >= (i ? items[i - 1].right : logo.right) - 1 &&
+            (item.bottom <= search.top + 1 || item.left >= search.right - 1)),
+          lastRight: items[items.length - 1].right,
+          headerRight: inner.right,
+        };
+      });
+      expect(layout.fits, `${width}px, last item ${layout.lastRight}, header ${layout.headerRight}`).toBe(true);
+    }
+  });
+}
 
 test.describe("English public header layout", () => {
   for (const width of [900, 1024, 1100, 1280, 1366, 1440, 1600, 1920, 2087]) {

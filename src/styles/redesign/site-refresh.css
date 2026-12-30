@@ -2397,3 +2397,24 @@ html[data-enhe-early-menu="nav"] .tool-detail-mobile-purchase-bar,
     padding-inline: 4px;
   }
 }
+
+@media (900px <= width < 1440px) {
+  .redesign-header[data-locale="en"] .redesign-nav-link {
+    font-size: clamp(12px, 1.2vw, 13px);
+    padding-inline: 3px;
+  }
+
+  /* Constrain both the navigation and its Radix wrapper so long account names can shrink. */
+  .redesign-header[data-locale="en"] .redesign-desktop-nav,
+  .redesign-header[data-locale="en"] .redesign-desktop-nav > div {
+    max-width: 100%;
+  }
+
+  .redesign-header[data-locale="en"] .redesign-desktop-nav-list > li:has(.redesign-account-menu) {
+    min-width: 52px;
+  }
+
+  .redesign-header[data-locale="en"] .redesign-avatar-trigger {
+    padding-inline: 4px;
+  }
+}
