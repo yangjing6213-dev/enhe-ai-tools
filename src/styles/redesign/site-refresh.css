@@ -1411,6 +1411,14 @@ body .redesign-footer nav {
     grid-template-columns: 240px minmax(0, 1fr);
   }
 
+  .redesign-footer .footer-brand {
+    transform: none;
+  }
+
+  .redesign-footer .footer-brand .footer-social-links {
+    margin-inline-end: 0;
+  }
+
   .footer-navigation {
     grid-column: 1 / -1;
   }

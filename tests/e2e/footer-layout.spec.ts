@@ -49,6 +49,21 @@ test.describe("footer menu layout", () => {
       const expectedHeight = width >= 1280 ? 276 : width >= 768 ? 328 : locale === "en" ? 528 : 448;
       expect(initialHeight).toBe(expectedHeight);
 
+      const brand = await footer.locator(".footer-brand-logo, .footer-social-links > a, .footer-social-bookmark").evaluateAll((items) =>
+        items.map(item => {
+          const { left, right } = item.getBoundingClientRect();
+          return { left, right };
+        })
+      );
+      expect(brand).toHaveLength(5);
+      for (const frame of brand) {
+        expect(frame.left).toBeGreaterThanOrEqual(0);
+        expect(frame.right).toBeLessThanOrEqual(width);
+      }
+      const logoCenter = (brand[0].left + brand[0].right) / 2;
+      const controlsCenter = (brand[1].left + brand[4].right) / 2;
+      expect(Math.abs(logoCenter - controlsCenter)).toBeLessThan(1);
+
       const verticalLayout = await footer.evaluate((element) => {
         const slogan = element.querySelector(".redesign-home-brand-value-inner h2")!.getBoundingClientRect();
         const legal = element.querySelector(".footer-bottom")!.getBoundingClientRect();
