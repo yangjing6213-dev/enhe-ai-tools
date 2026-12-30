@@ -22,7 +22,7 @@ export default async function AdminOnlineToolsPage({ searchParams }: { searchPar
 
   return (
     <ToolAdminList
-      title={locale === "en" ? "AI account service management" : "AI账号服务管理"}
+      title={locale === "en" ? "AI service management" : "AI服务管理"}
       type="online"
       locale={locale}
       tools={tools}

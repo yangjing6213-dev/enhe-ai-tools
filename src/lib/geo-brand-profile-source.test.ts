@@ -81,11 +81,11 @@ describe("GEO brand profile source contracts", () => {
       "<StructuredData data={[breadcrumbSchema, webPageSchema, taskCollectionSchema, taskItemListSchema]} />",
     );
     expect(homeShell).not.toContain("faqSchema");
-    for (const term of ["面向中文用户", "AI 工具与技能学习平台", "AI工具", "本地部署AI应用", "AI智能体", "AI技能教程", "AI账号服务", "AI最新资讯", "AI趋势分析", "可执行成果"]) {
+    for (const term of ["面向中文用户", "AI 工具与技能学习平台", "AI工具", "本地部署AI应用", "AI智能体", "AI技能教程", "AI服务", "AI最新资讯", "AI趋势分析", "可执行成果"]) {
       expect(dictionaries).toContain(term);
     }
     expect(dictionaries).toContain("AI软件应用");
-    expect(dictionaries).toContain("AI账号服务");
+    expect(dictionaries).toContain("AI服务");
     expect(dictionaries).toContain("AI前沿资讯");
     expect(dictionaries).not.toContain("本地部署AI应用、AI智能体、AI技能教程、AI账号服务和 AI最新资讯");
   });
@@ -122,6 +122,6 @@ describe("GEO brand profile source contracts", () => {
     expect(detail).not.toContain("文章目录");
     expect(detail).not.toContain("最新资讯");
     expect(detail).toContain("buildFaqSchema");
-    expect(detail).toContain("AI软件应用、AI技能教程和 AI账号服务");
+    expect(detail).toContain("AI软件应用、AI技能教程和 AI服务");
   });
 });

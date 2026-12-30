@@ -296,7 +296,7 @@ function sanitizeAccountServiceRichCopy(
 
 function getDefaultToolLabel(type: ToolType, locale: Locale) {
   if (locale === "en") {
-    if (type === "online") return "AI Account Service";
+    if (type === "online") return "AI Service";
     if (type === "skill_learning") return "AI Skill Course";
     if (type === "ai_skill") return "AI Skill";
     if (type === "ai_workflow") return "AI Workflow";
@@ -305,7 +305,7 @@ function getDefaultToolLabel(type: ToolType, locale: Locale) {
     return "AI Software App";
   }
 
-  if (type === "online") return "AI账号服务";
+  if (type === "online") return "AI服务";
   if (type === "skill_learning") return "AI技能课程";
   if (type === "ai_skill") return "AI Skill";
   if (type === "ai_workflow") return "AI 工作流";

@@ -27,6 +27,7 @@ export const REDESIGN_NAV_ITEMS = {
       children: [
         { label: "AI Skills", href: "/ai-skills" },
         { label: "AI 工作流", href: "/comfyui-workflows" },
+        { label: "AI服务", href: "/account-services" },
         { label: "AI表格清洗", href: "/online-tools/table-cleaner" },
         { label: "AI 想对你说", href: wordsPath },
         { label: "AI应用场景", href: "/ai-trends" },
@@ -54,6 +55,7 @@ export const REDESIGN_NAV_ITEMS = {
       children: [
         { label: "AI Skills", href: "/en/ai-skills" },
         { label: "AI Workflow", href: "/en/comfyui-workflows" },
+        { label: "AI Services", href: "/en/account-services" },
         { label: "AI Table Cleaner", href: "/en/online-tools/table-cleaner" },
         { label: "AI Words for You (ZH)", href: wordsPath },
         { label: "AI Use Cases", href: "/en/ai-trends" },

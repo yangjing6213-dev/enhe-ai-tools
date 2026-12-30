@@ -93,7 +93,7 @@ const populatedAdminDetailRoutes = [
   },
   {
     path: "/admin/online-tools/local-visual-online-tool",
-    heading: "编辑AI账号服务",
+    heading: "编辑AI服务",
     surface: ".enhe-admin-tool-editor-form",
     valueSelector: 'input[name="name"]',
     value: "Local visual fixture online service",

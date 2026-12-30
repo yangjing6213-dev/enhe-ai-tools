@@ -310,7 +310,7 @@ module.exports = [
         "href": "/tutorials"
       },
       {
-        "label": "查看AI账号服务",
+        "label": "查看AI服务",
         "href": "/account-services"
       }
     ],
@@ -490,7 +490,7 @@ module.exports = [
     ],
     "actionLinks": [
       {
-        "label": "查看AI账号服务",
+        "label": "查看AI服务",
         "href": "/account-services"
       },
       {

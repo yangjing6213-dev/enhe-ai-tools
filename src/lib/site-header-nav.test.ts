@@ -52,8 +52,8 @@ describe("site header navigation", () => {
     expect(skillLearningIndex).toBeGreaterThan(-1);
     expect(accountServiceIndex).toBeGreaterThan(skillLearningIndex);
     expect(buildYourOwnXIndex).toBeGreaterThan(accountServiceIndex);
-    expect(source).toContain("Account service guidance and access notes");
-    expect(source).toContain("AI账号服务咨询与使用说明");
+    expect(source).toContain("AI service guidance and access notes");
+    expect(source).toContain("AI服务咨询与使用说明");
   });
 
   it("uses category landing links for software dropdown entries", () => {

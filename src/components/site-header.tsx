@@ -90,8 +90,8 @@ async function SiteHeaderContent({ forceLocale }: { forceLocale?: Locale }) {
           href: buildLocalePath("/account-services", locale),
           description:
             locale === "en"
-              ? "Account service guidance and access notes"
-              : "AI账号服务咨询与使用说明",
+              ? "AI service guidance and access notes"
+              : "AI服务咨询与使用说明",
         },
         {
           label:

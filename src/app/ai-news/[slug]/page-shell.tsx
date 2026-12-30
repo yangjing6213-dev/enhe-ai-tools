@@ -999,7 +999,7 @@ function buildAiNewsFaqItems(
     {
       question: "还能在 ENHE AI 查看哪些相关内容？",
       answer:
-        "可以继续查看 ENHE AI 的 AI软件应用、AI技能教程和 AI账号服务栏目，把资讯判断转化为工具选择、学习路径或合规使用建议。",
+        "可以继续查看 ENHE AI 的 AI软件应用、AI技能教程和 AI服务栏目，把资讯判断转化为工具选择、学习路径或合规使用建议。",
     },
   ];
 }

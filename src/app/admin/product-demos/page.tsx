@@ -88,7 +88,7 @@ export default async function AdminProductDemosPage({ searchParams }: AdminProdu
           <option value="">全部类型</option>
           <option value="software">AI软件应用</option>
           <option value="skill_learning">AI技能学习</option>
-          <option value="account_service">AI账号服务</option>
+          <option value="account_service">AI服务</option>
         </select>
         <select name="featured" defaultValue={typeof featured === "boolean" ? String(featured) : ""} className={selectClass}>
           <option value="">演示库精选不限</option>

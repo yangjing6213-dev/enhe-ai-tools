@@ -423,7 +423,7 @@ export function buildListingMetadataTitle(
 ) {
   const zhTitles: Record<ListingMetadataKind, string> = {
     software: "最热门AI工具、热门AI软件与高频效率产品",
-    "account-services": "AI账号服务咨询、订阅说明与合规边界",
+    "account-services": "AI服务｜工具订阅、使用支持与合规说明",
     "skill-learning": "AI教程与课程｜图像生成与实际操作指南",
     "ai-news": "AI资讯、趋势解读与工具落地指南",
     pricing: "AI工具报价、购买流程与交付说明",
@@ -431,7 +431,7 @@ export function buildListingMetadataTitle(
   };
   const enTitles: Record<ListingMetadataKind, string> = {
     software: "Most Popular AI Tools And Productivity Software",
-    "account-services": "AI Account Service Guidance and Compliance",
+    "account-services": "AI Services | Subscriptions, Support and Compliance",
     "skill-learning": "AI Tutorials & Courses | Image Creation and Practical Guides",
     "ai-news": "AI News, Trend Insights, and Tool Decisions",
     pricing: "AI Tool Pricing, Purchase, and Delivery Guide",
@@ -764,14 +764,14 @@ function resolveToolTypeLabel(
   locale: Locale,
 ) {
   if (locale === "en") {
-    if (type === "online") return "AI account service";
+    if (type === "online") return "AI service";
     if (type === "skill_learning") return "AI skill course";
     if (type === "ai_skill") return "AI Skill Pack";
     if (type === "ai_model") return "local AI model";
     return "AI software app";
   }
 
-  if (type === "online") return "AI账号服务";
+  if (type === "online") return "AI服务";
   if (type === "skill_learning") return "AI技能课程";
   if (type === "ai_skill") return "AI技能包";
   if (type === "ai_model") return "本地部署模型";

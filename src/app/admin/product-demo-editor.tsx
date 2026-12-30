@@ -28,7 +28,7 @@ type ProductDemoEditorProps = {
 const categoryOptions: Array<{ value: ProductDemoCategory; label: string }> = [
   { value: "software", label: "AI软件应用" },
   { value: "skill_learning", label: "AI技能学习" },
-  { value: "account_service", label: "AI账号服务" },
+  { value: "account_service", label: "AI服务" },
 ];
 
 const statusOptions: Array<{ value: ProductDemoStatus; label: string }> = [

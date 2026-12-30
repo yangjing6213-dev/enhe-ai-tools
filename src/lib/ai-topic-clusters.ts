@@ -953,7 +953,7 @@ export const aiTopicClusters: AiTopicCluster[] = [
         relatedLinks: [
           {
             href: "/account-services",
-            label: "AI 账号服务",
+            label: "AI服务",
             description: "查看访问说明和服务边界。",
           },
           {
@@ -1033,7 +1033,7 @@ export const aiTopicClusters: AiTopicCluster[] = [
         relatedLinks: [
           {
             href: "/account-services",
-            label: "AI account services",
+            label: "AI Services",
             description: "Review access notes and service boundaries.",
           },
           {

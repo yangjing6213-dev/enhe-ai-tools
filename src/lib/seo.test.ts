@@ -72,8 +72,8 @@ describe("seo helpers", () => {
     expect(buildListingMetadataTitle("pricing", "en", "ENHE AI")).toContain("Pricing");
     expect(buildListingMetadataTitle("tutorials", "en", "ENHE AI")).toContain("Tutorials");
     expect(buildListingMetadataTitle("software", "zh", "ENHE AI")).toContain("最热门AI工具");
-    expect(buildListingMetadataTitle("account-services", "zh", "ENHE AI")).toContain("AI账号服务");
-    expect(buildListingMetadataTitle("account-services", "en", "ENHE AI")).toContain("AI Account Service");
+    expect(buildListingMetadataTitle("account-services", "zh", "ENHE AI")).toContain("AI服务");
+    expect(buildListingMetadataTitle("account-services", "en", "ENHE AI")).toContain("AI Services");
     expect(buildListingMetadataTitle("skill-learning", "zh", "ENHE AI")).toContain("AI教程与课程");
     expect(buildListingMetadataTitle("skill-learning", "en", "ENHE AI")).toContain("AI Tutorials & Courses");
     expect(buildListingMetaDescription("software", "zh")).toContain("最热门AI工具");

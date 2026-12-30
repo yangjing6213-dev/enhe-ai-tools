@@ -71,12 +71,12 @@ export function getProductDemoCategoryParam(category: ProductDemoFilter) {
 export function getProductDemoCategoryLabel(category: ProductDemoCategory, locale: Locale) {
   if (locale === "en") {
     if (category === "skill_learning") return "AI Skill Learning";
-    if (category === "account_service") return "AI Account Service";
+    if (category === "account_service") return "AI Services";
     return "AI Software App";
   }
 
   if (category === "skill_learning") return "AI技能学习";
-  if (category === "account_service") return "AI账号服务";
+  if (category === "account_service") return "AI服务";
   return "AI软件应用";
 }
 

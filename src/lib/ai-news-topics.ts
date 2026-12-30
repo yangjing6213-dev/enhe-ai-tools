@@ -287,7 +287,7 @@ export const aiNewsTopics: AiNewsTopic[] = [
       actionLinks: [
         { label: "查看AI软件应用", href: "/software" },
         { label: "阅读工具教程", href: "/tutorials" },
-        { label: "查看AI账号服务", href: "/account-services" },
+        { label: "查看AI服务", href: "/account-services" },
       ],
       faqs: [
         {
@@ -433,7 +433,7 @@ export const aiNewsTopics: AiNewsTopic[] = [
         "把账号服务与软件应用、教程学习和资讯解读连接起来。",
       ],
       actionLinks: [
-        { label: "查看AI账号服务", href: "/account-services" },
+        { label: "查看AI服务", href: "/account-services" },
         { label: "查看AI软件应用", href: "/software" },
         { label: "查看服务规则", href: "/legal/user-agreement" },
       ],

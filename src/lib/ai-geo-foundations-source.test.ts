@@ -196,7 +196,7 @@ describe("AI GEO foundations", () => {
     expect(accountServices).toContain("buildFaqSchema");
     expect(accountServices).toContain("buildAccountServicesCollectionSchema");
     expect(accountServices).toContain('"@type": "Service"');
-    expect(accountServices).toContain("AI账号服务适合解决什么问题？");
+    expect(accountServices).toContain("AI服务适合解决什么问题？");
     expect(accountServices).toContain("What does AI account service guidance help with?");
   });
 

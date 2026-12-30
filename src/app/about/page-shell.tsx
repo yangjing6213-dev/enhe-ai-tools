@@ -76,7 +76,7 @@ const aboutCopy = {
       { label: "AI资讯", href: "/ai-news", text: "跟踪全球 AI 工具、模型、智能体和平台变化。" },
       { label: "AI应用场景", href: "/ai-trends", text: "把趋势拆成用户需求、产品机会和下一步行动。" },
       { label: "AI工具", href: "/software", text: "按任务选择效率、创作、自动化和安全可控的工具路径。" },
-      { label: "AI账号服务", href: "/account-services", text: "理解访问方式、服务范围、交付边界和平台规则。" },
+      { label: "AI服务", href: "/account-services", text: "理解访问方式、服务范围、交付边界和平台规则。" },
       { label: "AI教程与课程", href: "/skill-learning", text: "学习提示词、自动化流程、内容创作和可复用工作方法。" },
       { label: "工具使用教程", href: "/tutorials", text: "按工具查看安装、配置、使用步骤和常见问题。" }
     ],
@@ -113,7 +113,7 @@ const aboutCopy = {
           "不是。本地或更可控的 AI 路径只是安全、隐私和稳定需求下的一种选择。ENHE AI 同时覆盖在线工具、软件应用、技能教程、账号服务说明、AI 趋势和开发者项目学习。"
       },
       {
-        question: "AI账号服务是什么？",
+        question: "AI服务是什么？",
         answer:
           "AI账号服务围绕 AI 工具访问方式、订阅咨询、账号使用支持、交付说明和合规边界展开。涉及第三方平台时，应以对应平台官方政策为准，不应被理解为绕过规则的捷径。"
       }
@@ -174,7 +174,7 @@ const aboutCopy = {
       { label: "AI News", href: "/ai-news", text: "Track global AI tools, models, agents, and platform changes." },
       { label: "AI Use Cases", href: "/ai-trends", text: "Turn trend signals into user needs, opportunities, and next actions." },
       { label: "AI Tools", href: "/software", text: "Choose tools by productivity, creation, automation, or safer controlled workflows." },
-      { label: "AI Account Services", href: "/account-services", text: "Understand access paths, service scope, delivery boundaries, and platform rules." },
+      { label: "AI Services", href: "/account-services", text: "Understand access paths, service scope, delivery boundaries, and platform rules." },
       { label: "AI Tutorials & Courses", href: "/skill-learning", text: "Learn prompts, automation, content creation, and reusable AI work methods." },
       { label: "Tool Guides", href: "/tutorials", text: "Read setup, configuration, usage steps, and common issues by tool." }
     ],

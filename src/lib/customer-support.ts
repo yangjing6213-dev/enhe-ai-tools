@@ -54,7 +54,7 @@ const customerSupportFaqs: Record<CustomerSupportLocale, CustomerSupportFaq[]> =
       question: "AI 账号订购和升级服务是什么？",
       answer:
         "账号订购和升级服务提供相关平台的购买说明、交付边界与使用提示。下单前请先查看对应详情和第三方平台规则。",
-      links: [{ label: "查看账号服务", href: "/account-services" }]
+      links: [{ label: "查看AI服务", href: "/account-services" }]
     },
     {
       id: "leave-message",
@@ -106,7 +106,7 @@ const customerSupportFaqs: Record<CustomerSupportLocale, CustomerSupportFaq[]> =
       question: "What are AI account subscription and upgrade services?",
       answer:
         "These services provide purchase guidance, delivery boundaries, and usage notes for supported platforms. Review the detail page and third-party platform rules before ordering.",
-      links: [{ label: "View account services", href: "/en/account-services" }]
+      links: [{ label: "View AI Services", href: "/en/account-services" }]
     },
     {
       id: "leave-message",

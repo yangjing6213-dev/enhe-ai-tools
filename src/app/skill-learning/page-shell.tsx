@@ -465,7 +465,7 @@ function SkillLearningGeoBlock({ forceLocale }: { forceLocale: Locale }) {
       href: buildLocalePath("/software", forceLocale),
     },
     {
-      label: { zh: "了解 AI 账号服务", en: "Review account service guidance" },
+      label: { zh: "了解 AI服务", en: "Explore AI Services" },
       href: buildLocalePath("/account-services", forceLocale),
     },
     {

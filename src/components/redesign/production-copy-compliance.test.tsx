@@ -68,6 +68,7 @@ describe("ENHE Phase 2C.1.2 production copy compliance", () => {
     expect(REDESIGN_ZH_NAV_ITEMS.find((item) => item.href === "/ai-skills")?.children?.map(({ label }) => label)).toEqual([
       "AI Skills",
       "AI 工作流",
+      "AI服务",
       "AI表格清洗",
       "AI 想对你说",
       "AI应用场景",
@@ -76,6 +77,7 @@ describe("ENHE Phase 2C.1.2 production copy compliance", () => {
     expect(REDESIGN_EN_NAV_ITEMS.find((item) => item.href === "/en/ai-skills")?.children?.map(({ label }) => label)).toEqual([
       "AI Skills",
       "AI Workflow",
+      "AI Services",
       "AI Table Cleaner",
       "AI Words for You (ZH)",
       "AI Use Cases",

@@ -29,7 +29,7 @@ const accountServicesGeoSections = {
   zh: [
     {
       title: "先确认访问需求",
-      body: "AI账号服务页用于理解 AI 工具访问方式、订阅咨询、账号使用支持、交付边界和平台规则，先确认你要使用的工具、任务和官方规则。",
+      body: "AI服务页用于理解 AI 工具访问方式、订阅咨询、账号使用支持、交付边界和平台规则，先确认你要使用的工具、任务和官方规则。",
     },
     {
       title: "再看服务边界",
@@ -59,9 +59,9 @@ const accountServicesGeoSections = {
 const accountServicesFaqItems = {
   zh: [
     {
-      question: "AI账号服务适合解决什么问题？",
+      question: "AI服务适合解决什么问题？",
       answer:
-        "AI账号服务适合在购买或使用 AI 工具前确认订阅方式、访问路径、交付说明、售后边界和平台规则提醒。它应该帮助用户合规理解工具使用，而不是替代官方授权或绕过平台限制。",
+        "AI服务适合在购买或使用 AI 工具前确认订阅方式、访问路径、交付说明、售后边界和平台规则提醒。它应该帮助用户合规理解工具使用，而不是替代官方授权或绕过平台限制。",
     },
     {
       question: "使用第三方 AI 平台账号服务要注意什么？",
@@ -96,9 +96,9 @@ const accountServicesFaqItems = {
 const accountServicesDecisionBlock = {
   zh: {
     eyebrow: "咨询前先确认",
-    title: "账号服务不是捷径，而是帮你把访问、订阅和平台规则先看清楚。",
+    title: "先了解访问方式、订阅条件和平台规则，再选择适合你的 AI 服务。",
     body:
-      "在咨询 AI账号服务前，建议先确认你要使用哪个工具、需要完成什么任务、是否涉及第三方平台规则，以及是否已经阅读对应软件或课程页面。这样沟通会更快，也能减少不必要的试错。",
+      "在咨询 AI服务前，建议先确认你要使用哪个工具、需要完成什么任务、是否涉及第三方平台规则，以及是否已经阅读对应软件或课程页面。这样沟通会更快，也能减少不必要的试错。",
     checks: ["确认真实任务", "查看官方规则", "看清交付边界", "再决定是否咨询"],
   },
   en: {
@@ -117,7 +117,7 @@ function buildAccountServicesCollectionSchema(forceLocale: Locale) {
   return {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    name: isEnglish ? "AI Account Services" : "AI账号服务",
+    name: isEnglish ? "AI Services" : "AI服务",
     description: buildListingMetaDescription("account-services", forceLocale),
     url,
     inLanguage: isEnglish ? "en-US" : "zh-CN",
@@ -125,7 +125,7 @@ function buildAccountServicesCollectionSchema(forceLocale: Locale) {
       "@type": "Service",
       name: isEnglish
         ? "AI account service guidance"
-        : "AI账号服务咨询",
+        : "AI服务咨询",
       serviceType: isEnglish
         ? "AI account subscription and usage guidance"
         : "AI工具订阅与账号使用支持",
@@ -202,7 +202,7 @@ export async function AccountServicesPageShell({
       <ContentlessState
         locale={forceLocale}
         className="account-services-page"
-        eyebrow={forceLocale === "en" ? "Account services" : "账号服务"}
+        eyebrow={forceLocale === "en" ? "AI Services" : "AI服务"}
         title={t.listing.onlineTitle}
         intro={
           forceLocale === "en"
@@ -255,7 +255,7 @@ export async function AccountServicesPageShell({
           summary={
             forceLocale === "en"
               ? "Account service compliance guide and FAQ"
-              : "账号服务合规说明与常见问题"
+              : "AI服务合规说明与常见问题"
           }
         >
           <AccountServicesGeoBlock forceLocale={forceLocale} />

@@ -21,8 +21,8 @@ export default async function AdminOnlineToolEditorPage({
   return (
     <ToolEditor
       title={id === "new"
-        ? (locale === "en" ? "New AI account service" : "新增AI账号服务")
-        : (locale === "en" ? "Edit AI account service" : "编辑AI账号服务")}
+        ? (locale === "en" ? "New AI service" : "新增AI服务")
+        : (locale === "en" ? "Edit AI service" : "编辑AI服务")}
       type="online"
       locale={locale}
       tool={tool ?? undefined}
