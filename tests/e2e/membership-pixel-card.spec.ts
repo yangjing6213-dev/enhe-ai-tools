@@ -38,9 +38,11 @@ test("membership language links preserve the chosen plan on mobile and desktop",
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto(path);
+    await expect(page.locator("html")).toHaveCSS("scroll-behavior", "auto");
     for (const locale of ["en", "zh"]) {
       await page.locator(`.redesign-header .redesign-language-link[lang="${locale}"]:visible`).click();
       await expect(page).toHaveURL((locale === "en" ? "/en" : "") + path);
+      await expect(page.locator("html")).toHaveCSS("scroll-behavior", "auto");
       await expect(page.locator(`article#${plan}[aria-current="true"]`)).toBeInViewport();
       await expect(page.locator("dialog[open]")).toHaveCount(0);
     }

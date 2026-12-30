@@ -35,6 +35,10 @@
 .enhe-redesign-production .user-center-page.enhe-user-center-member :is(.user-center-panel, .user-center-record):hover {
   border-color: #c8a449 !important;
 }
+/* Match the instant focus restoration when a language link includes the selected plan. */
+html:has(.enhe-membership-plan[aria-current="true"]) {
+  scroll-behavior: auto;
+}
 .enhe-membership-page {
   padding-block: clamp(2rem, 6vw, 4.5rem);
 }
