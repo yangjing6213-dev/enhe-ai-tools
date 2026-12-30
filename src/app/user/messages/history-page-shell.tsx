@@ -4,6 +4,8 @@ import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getCurrentLocale, type Locale } from "@/lib/i18n";
 import { getNotificationDisplay } from "@/lib/notification-display";
+import { getInboxDeliveries } from "@/lib/order-delivery-service";
+import { OrderDeliveryCard } from "@/components/order-delivery-card";
 import { getNotificationHistoryWhere, getNotificationInboxWhere } from "@/lib/notification-history";
 import { buildLocalePath } from "@/lib/seo";
 
@@ -36,6 +38,7 @@ export async function NotificationHistoryPageShell({
     take: PAGE_SIZE,
     skip: (page - 1) * PAGE_SIZE,
   });
+  const inboxDeliveries = await getInboxDeliveries(prisma, user.id, notifications);
 
   return (
     <Container className="user-center-page py-14">
@@ -53,6 +56,7 @@ export async function NotificationHistoryPageShell({
           <div className="space-y-3">
             {notifications.map((notification) => {
               const display = getNotificationDisplay(notification, locale);
+              const delivery = inboxDeliveries.get(notification.id);
               return (
                 <article key={notification.id} className="user-center-record user-center-notification user-center-notification--read rounded-xl border p-4">
                   <h2 className="font-semibold text-[var(--marketing-text)]">{display.title}</h2>
@@ -60,6 +64,7 @@ export async function NotificationHistoryPageShell({
                   <time dateTime={notification.createdAt.toISOString()} className="mt-2 block text-xs text-[var(--marketing-muted)]">
                     {notification.createdAt.toLocaleString(locale === "en" ? "en-US" : "zh-CN")}
                   </time>
+                  {delivery && <OrderDeliveryCard delivery={delivery} locale={locale} compact />}
                   {notification.linkUrl ? (
                     <Link href={notification.linkUrl} className="mt-3 inline-flex text-xs font-semibold text-[var(--marketing-accent)]">
                       {locale === "en" ? "View details" : "查看详情"}

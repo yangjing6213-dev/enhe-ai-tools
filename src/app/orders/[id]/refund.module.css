@@ -1,0 +1,14 @@
+/* Keep primary actions readable under the global light-theme text reset. */
+.refund:global(#refund) :is(summary, button[type="submit"]) {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+
+.refund :is(input, textarea):not(:focus) {
+  border-color: var(--border);
+}
+
+.refund :is(input, textarea) {
+  min-width: 0;
+  font-size: 1rem;
+}

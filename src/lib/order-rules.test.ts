@@ -54,6 +54,8 @@ describe("order business rules", () => {
   it("detects refund attempts from records and provider state, including provider rejection", () => {
     expect(hasExistingRefundAttempt({ refundRecordCount: 0 })).toBe(false);
     expect(hasExistingRefundAttempt({ refundRecordCount: 1 })).toBe(true);
+    expect(hasExistingRefundAttempt({ refundRecordCount: 0, paymentStatus: "refunded" })).toBe(true);
+    expect(hasExistingRefundAttempt({ refundRecordCount: 0, paymentStatus: "paid" })).toBe(false);
     expect(hasExistingRefundAttempt({
       refundRecordCount: 0,
       paymentRefundRecordId: "refund-1"

@@ -1,4 +1,4 @@
-import type { OrderStatus, OrderType, PaymentRefundState, Prisma, RefundStatus } from "@prisma/client";
+import type { OrderStatus, OrderType, PaymentRefundState, PaymentTransactionStatus, Prisma, RefundStatus } from "@prisma/client";
 import { getMembershipPlan } from "@/lib/membership-plans";
 import { wordsSlug, wordsSpecName, wordsUsageId } from "@/lib/words-2027/product";
 
@@ -22,10 +22,12 @@ export function canUserRequestRefundForOrder(status: OrderStatus, hasExistingRef
 
 export function hasExistingRefundAttempt(input: {
   refundRecordCount: number;
+  paymentStatus?: PaymentTransactionStatus | null;
   paymentRefundRecordId?: string | null;
   paymentRefundState?: PaymentRefundState | null;
 }) {
   return input.refundRecordCount > 0
+    || input.paymentStatus === "refunded"
     || Boolean(input.paymentRefundRecordId)
     || Boolean(input.paymentRefundState);
 }

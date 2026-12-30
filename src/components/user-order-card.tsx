@@ -38,6 +38,11 @@ export function UserOrderCard({ order, locale }: { order: UserOrder; locale: Loc
         <Link href={`/orders/${order.id}`} className="user-center-action user-center-action--compact px-3 py-1 text-xs">
           {t.userCenter.details}
         </Link>
+        {["paid", "activated", "refunded"].includes(order.orderStatus) ? (
+          <Link href={`/orders/${order.id}#refund`} className="user-center-action user-center-action--compact px-3 py-1 text-xs">
+            {locale === "en" ? "Support & refunds" : "售后 / 退款"}
+          </Link>
+        ) : null}
         {["pending_payment", "rejected"].includes(order.orderStatus) ? (
           <Link href={`/orders/${order.id}/pay`} className="user-center-action user-center-action--primary user-center-action--compact px-3 py-1 text-xs font-semibold">
             {t.userCenter.payNow}

@@ -8,6 +8,11 @@ import { canRecordRefundForOrder, getRefundRecordActorLabel } from "@/lib/order-
 import { getStatusLabel, orderStatusLabels, proofStatusLabels, refundStatusLabels } from "@/lib/status-labels";
 import { formatCurrency } from "@/lib/utils";
 import { HoldDeleteForm } from "@/components/hold-delete-form";
+import { OrderDeliveryCard } from "@/components/order-delivery-card";
+import { requireAdmin } from "@/lib/auth";
+import { canSendOrderDelivery, deliveryExtensions, deliveryMaxBytes, deliveryMaxCharacters, deliveryMaxFiles } from "@/lib/order-delivery";
+import { getOrderDeliveries } from "@/lib/order-delivery-service";
+import { DeliveryForm } from "./delivery-form";
 
 const orderStatusOptions = [
   ["pending_payment", "待支付"],
@@ -24,6 +29,7 @@ type AdminOrderDetailPageProps = {
 };
 
 export default async function AdminOrderDetailPage({ params, searchParams }: AdminOrderDetailPageProps) {
+  await requireAdmin();
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const order = await prisma.order.findUnique({
     where: { id },
@@ -43,6 +49,7 @@ export default async function AdminOrderDetailPage({ params, searchParams }: Adm
   });
   if (!order) notFound();
 
+  const deliveries = await getOrderDeliveries(prisma, order, true);
   const protectedCounts = {
     paymentTransaction: order.paymentTransaction ? 1 : 0,
     paymentProof: order.paymentProof ? 1 : 0,
@@ -59,7 +66,7 @@ export default async function AdminOrderDetailPage({ params, searchParams }: Adm
   });
 
   return (
-    <AdminSection title="订单详情" intro="在单独详情页处理订单状态、付款记录、售后退款和删除风险确认。">
+    <AdminSection title="订单详情" intro="查看付款记录、向买家发货，或处理订单状态和售后退款。">
       <AdminContentShell className="enhe-admin-content-management enhe-admin-order-detail">
       <div className="enhe-admin-content-toolbar enhe-admin-commerce-toolbar mb-6 flex flex-wrap gap-3">
         <Link href="/admin/orders" className="enhe-admin-commerce-back rounded-full border border-white/15 px-4 py-2 text-sm transition hover:border-[#48F5D3]/50 hover:text-[#48F5D3]">
@@ -132,6 +139,30 @@ export default async function AdminOrderDetailPage({ params, searchParams }: Adm
           </div>
         </form>
       </div>
+
+      <section id="shipping" className="glass mt-6 min-w-0 scroll-mt-24 rounded-2xl p-6" aria-labelledby="shipping-heading">
+        <h2 id="shipping-heading" className="text-xl font-bold">订单发货</h2>
+        {deliveries.some(item => item.id === query.sent) && (
+          <p role="status" className="status-success mt-3 rounded-xl p-3 font-semibold">发货成功，买家可在站内信和订单详情查看。</p>
+        )}
+        {canSendOrderDelivery(order) ? (
+          <>
+            <p className="mt-2 text-sm leading-6 text-[var(--marketing-muted)]">
+              仅发送给本单买家。发货不会修改付款或开通状态，补充发货将新增一条记录。
+            </p>
+            <DeliveryForm orderId={order.id} submissionId={crypto.randomUUID()} hasHistory={deliveries.length > 0}
+              accept={deliveryExtensions.join(",")} maxFiles={deliveryMaxFiles} maxBytes={deliveryMaxBytes} maxCharacters={deliveryMaxCharacters} />
+          </>
+        ) : (
+          <p className="mt-3 text-sm leading-6 text-[var(--marketing-muted)]">仅已支付或已开通的订单可以发货。退款处理中及已退款的订单不可发货。</p>
+        )}
+        {deliveries.length > 0 && (
+          <div className="mt-6 border-t pt-5">
+            <h3 className="font-semibold">发货记录（{deliveries.length}）</h3>
+            {deliveries.map(item => <OrderDeliveryCard key={item.id} delivery={item} />)}
+          </div>
+        )}
+      </section>
 
       <div className="enhe-admin-order-refunds-card glass mt-6 rounded-2xl p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">

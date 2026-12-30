@@ -29,6 +29,10 @@ export function getNotificationDisplay(notification: NotificationLike, locale: L
   const orderNo = extractOrderNo(notification.content) ?? extractOrderNo(notification.title) ?? "this order";
   const note = extractTrailingNote(notification.content);
 
+  if (notification.type === "order_delivery") {
+    return { title: "Order delivered", content: `Your delivery for ${orderNo} is ready. View the details below.` };
+  }
+
   if (notification.type === "creator_message") {
     const sender = notification.content.match(/^发送者：(.+)$/m)?.[1]?.trim();
     const product = notification.content.match(/^产品：(.+)$/m)?.[1]?.trim();

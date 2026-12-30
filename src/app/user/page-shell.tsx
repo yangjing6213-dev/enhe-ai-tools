@@ -16,6 +16,8 @@ import { prisma } from "@/lib/db";
 import { getCurrentLocale, getDictionary, type Locale } from "@/lib/i18n";
 import { getNotificationDisplay } from "@/lib/notification-display";
 import { getNotificationInboxWhere } from "@/lib/notification-history";
+import { getInboxDeliveries } from "@/lib/order-delivery-service";
+import { OrderDeliveryCard } from "@/components/order-delivery-card";
 import { buildCanonicalToolPath } from "@/lib/public-slugs";
 import { buildLocalePath } from "@/lib/seo";
 import { reviewCompletionNotice, reviewCompletionNoticeEn } from "@/lib/review-copy";
@@ -125,6 +127,7 @@ export async function UserCenterPageShell({
   const username = user.nickname || (locale === "en" ? "Set a username" : "请设置用户名");
   const notificationsById = new Map([...latestNotifications, ...unreadNotifications].map((notification) => [notification.id, notification]));
   const notifications = Array.from(notificationsById.values()).sort((left, right) => right.createdAt.getTime() - left.createdAt.getTime());
+  const inboxDeliveries = await getInboxDeliveries(prisma, user.id, notifications);
 
   const entitlementSummary = buildUserToolEntitlements({
     purchasedToolIds: purchases.map((purchase) => purchase.toolId),
@@ -214,6 +217,7 @@ export async function UserCenterPageShell({
                 </form>
                 {notifications.map((notification) => {
                   const display = getNotificationDisplay(notification, locale);
+                  const delivery = inboxDeliveries.get(notification.id);
 
                   return (
                     <div
@@ -243,6 +247,7 @@ export async function UserCenterPageShell({
                           </form>
                         ) : null}
                       </div>
+                      {delivery && <OrderDeliveryCard delivery={delivery} locale={locale} compact />}
                       {notification.linkUrl ? (
                         <Link href={notification.linkUrl} className="mt-3 inline-flex text-xs font-semibold text-[var(--marketing-accent)]">
                           {t.notifications.viewDetails}

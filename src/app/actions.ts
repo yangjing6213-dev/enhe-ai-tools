@@ -405,7 +405,7 @@ export async function createRefundRequestAction(formData: FormData) {
         refundRecords: { select: { id: true }, take: 1 },
         tool: { select: { slug: true } },
         membershipGrant: { select: { firstUsedAt: true } },
-        paymentTransaction: { select: { refundRecordId: true, refundState: true } },
+        paymentTransaction: { select: { status: true, refundRecordId: true, refundState: true } },
       }
     });
     if (!currentOrder) throw new Error("订单不存在。");
@@ -446,6 +446,7 @@ export async function createRefundRequestAction(formData: FormData) {
     const hasUsedBenefits = Boolean(currentOrder.membershipGrant?.firstUsedAt) || downloadCount > 0 || usageCount > 0 || seoAuditRunCount > 0;
     const hasExistingRefund = hasExistingRefundAttempt({
       refundRecordCount: currentOrder.refundRecords.length,
+      paymentStatus: currentOrder.paymentTransaction?.status,
       paymentRefundRecordId: currentOrder.paymentTransaction?.refundRecordId,
       paymentRefundState: currentOrder.paymentTransaction?.refundState
     });
