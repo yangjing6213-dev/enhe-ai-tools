@@ -1,6 +1,6 @@
 export const wordsSlug = "newyear-card";
 export const wordsPath = "/online-tools/newyear-card";
-export const wordsPrice = 1;
+export const wordsPrice = 2;
 export const wordsSpecName = "单次生成分享链接";
 export const legacyBuyoutPrice = 9.9;
 

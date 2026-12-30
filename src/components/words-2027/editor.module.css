@@ -48,6 +48,13 @@
 .panel .drop, .panel .tiles button:first-child { border-radius: 14px !important; }
 .drop b { font-size: 16px; }
 .drop:hover, .music button[aria-pressed=true] { background: #fff0ee; color: var(--berry); border-color: #e7b4b7; }
+.cover { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 12px; border-radius: 12px; background: var(--surface); }
+.cover span { font-size: 13px; color: var(--muted); }
+.cover button { margin-left: auto; min-height: 40px; padding: 0 6px; font-size: 13px; font-weight: 700; color: var(--berry); cursor: pointer; }
+.cover button:hover { text-decoration: underline; }
+.coverBadge { position: absolute; bottom: 0; left: 0; padding: 2px 7px; border-radius: 0 9px 0 12px; background: var(--berry); color: white; font-size: 11px; }
+.tiles button:has(.coverBadge) { box-shadow: 0 0 0 2px var(--berry); }
+.tiles button[aria-pressed=false]:hover { box-shadow: 0 0 0 2px #e7b4b7; }
 .tiles { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 8px; }
 .tiles div { position: relative; }
 .tiles button { border-radius: 9px; background: #f7f2ef center / cover; width: 100%; aspect-ratio: 1.15; }
@@ -73,6 +80,13 @@
 .result div { display: flex; justify-content: space-evenly; gap: 10px; }
 .result a { display: inline-flex; gap: 6px; align-items: center; color: var(--berry); min-height: 44px; font-size: 14px; font-weight: 700; }
 .result a:hover { text-decoration: underline; }
+.qr { margin: 14px auto 16px; }
+.qr :is(canvas, img) { max-width: min(212px, 100%); height: auto; margin: auto; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); }
+.qr figcaption { margin-top: 10px; color: var(--muted); font-size: 13px; }
+.result .shareActions { margin-top: 12px; }
+.shareActions :is(button, a) { flex: 1; justify-content: center; margin: 0; min-height: 46px; padding: 0 4px; font-size: 14px; border-radius: 12px; }
+.shareActions a { border: 1px solid var(--berry); }
+.shareActions a:hover { background: var(--surface); text-decoration: none; }
 .panel button:disabled { cursor: default; }
 .dialog { position: fixed; border: none; inset: 0; padding: 0; margin: 0; width: 100%; max-width: none; height: 100%; max-height: none; background: #171319; }
 .dialog::backdrop { background: #171319; }

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { wordsPrice } from "@/lib/words-2027/product";
 
 const { findTools, findPosts } = vi.hoisted(() => ({
   findTools: vi.fn(),
@@ -40,10 +41,11 @@ describe("public search", () => {
     vi.stubEnv("DATABASE_URL", "postgresql://fixture.invalid/test");
     findTools.mockResolvedValueOnce([{
       id: "photo-letter", slug: "newyear-card", name: "AI 想对你说", englishName: "AI Words for You",
-      shortDescription: "2027 年想对 TA 说的话。免费预览，生成分享链接每次 1 元，会员免费。", content: "", category: null, type: "online",
+      shortDescription: `2027 年想对 TA 说的话。免费预览，生成分享链接每次 ${wordsPrice} 元，会员免费。`, content: "", category: null, type: "online",
     }]);
     const results = await searchPublicContent("2027", "zh");
     expect(results[0]).toMatchObject({ id: "tool-photo-letter", title: "AI 想对你说", type: "online", href: "/online-tools/newyear-card" });
+    expect(results[0].excerpt).toContain("生成分享链接每次 2 元");
   });
 
   it("ranks named English-visible models ahead of body matches even when they are not indexed", async () => {

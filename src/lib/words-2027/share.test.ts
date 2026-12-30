@@ -4,7 +4,24 @@ import path from "node:path";
 import sharp from "sharp";
 import { expect, it } from "vitest";
 import { defaultLines, featuredSong, type Letter } from "./letter";
-import { storedLetter, receiptFor, readShared, writeShared, findShare, readBody } from "./share";
+import { shareInput, storedLetter, receiptFor, readShared, writeShared, findShare, readBody } from "./share";
+
+it("checks and saves the selected cover independently of photo order", async () => {
+  const photo = async (background: string) => "data:image/png;base64," + (await sharp({
+    create: { width: 4, height: 4, channels: 3, background },
+  }).png().toBuffer()).toString("base64");
+  const photos = [...Array(14).fill(await photo("red")), await photo("blue")];
+  const letter = { to: "小禾", from: "", lines: defaultLines, photos, song: null };
+  const original = await storedLetter(shareInput.parse({ letter }).letter);
+  expect(original.coverIndex).toBe(0);
+  const selected = await storedLetter(shareInput.parse({ letter: { ...letter, coverIndex: 14 } }).letter);
+  expect(selected.coverIndex).toBe(14);
+  expect(selected.photos).toEqual(original.photos);
+  expect(selected.photos[0]).not.toBe(selected.photos[14]);
+  for (const coverIndex of [-1, 15, 1.2, "1", null]) {
+    expect(shareInput.safeParse({ letter: { ...letter, coverIndex } }).success).toBe(false);
+  }
+});
 
 it("keeps one private link per work without reusing a link for another account or another order", async () => {
   const base = await mkdtemp(path.join(os.tmpdir(), "words-link-"));

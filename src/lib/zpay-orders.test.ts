@@ -346,13 +346,13 @@ describe("activateOrderFromZpayNotify", () => {
     expect(tx.tool.update).not.toHaveBeenCalled();
   });
 
-  it("activates a Words order without granting permanent access to the tool", async () => {
+  it.each([1, 2])("activates a %i yuan Words order without granting permanent access to the tool", async amount => {
     const { db, tx } = seoAuditFixture({
       orderType: "software_download", tool: { type: "online", slug: "newyear-card" }, toolPriceSpecName: "单次生成分享链接",
-      toolId: "w27", seoAuditOfferId: null, amount: { toString: () => "1", equals: () => true },
+      toolId: "w27", seoAuditOfferId: null, amount: { toString: () => String(amount), equals: () => true },
     });
     const payload = buildZpaySignedParams({
-      pid: config.pid, money: "1.00", out_trade_no: order.orderNo,
+      pid: config.pid, money: amount.toFixed(2), out_trade_no: order.orderNo,
       trade_no: "order-2", trade_status: "TRADE_SUCCESS", type: "wxpay",
     }, config.key);
     const result = await activateOrderFromZpayNotify(payload, { db: db as never, config, trackEvent: vi.fn() });

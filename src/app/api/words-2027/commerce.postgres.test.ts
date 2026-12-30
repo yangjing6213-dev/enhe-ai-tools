@@ -78,14 +78,14 @@ describe.skipIf(!url)("Words payment and sharing on PostgreSQL", () => {
     return token;
   }
 
-  it("preserves one product and one active 1 yuan spec after seed reruns", async () => {
+  it("preserves one product and one active 2 yuan spec after seed reruns", async () => {
     const tool = await db.tool.findUniqueOrThrow({ where: { slug: "newyear-card" }, include: { priceSpecs: true } });
     expect(tool.name).toBe("AI 想对你说");
     expect(tool.onlineUrl).toBe("/online-tools/newyear-card");
     const active = tool.priceSpecs.filter(spec => spec.status === "active");
     expect(active).toHaveLength(1);
     expect(active[0].name).toBe("单次生成分享链接");
-    expect(active[0].price.toFixed(2)).toBe("1.00");
+    expect(active[0].price.toFixed(2)).toBe("2.00");
   });
 
   it("gives active members and prior paid buyers free access, and closes it on expiry or refund", async () => {
@@ -160,19 +160,26 @@ describe.skipIf(!url)("Words payment and sharing on PostgreSQL", () => {
     await readWithLink(url);
   }, 20_000);
 
-  it("allows only the paid owner and matching work to create or recover a link", async () => {
+  it.each([1, 2])("preserves the %i yuan order snapshot for pending, paid and shared works", async amount => {
     const buyer = await db.user.create({ data: { passwordHash: "local-fixture" } });
     fixture.user.mockResolvedValue(buyer);
     const digest = await fingerprint(letter);
     const { orderId } = await (await checkout(post({ digest, paymentMethod: "alipay" }))).json();
+    // Model an order issued before the same price specification moved to 2 yuan.
+    if (amount === 1) await db.order.update({ where: { id: orderId }, data: { amount: 1 } });
+    const resume = async () => (await checkout(post({ digest, paymentMethod: "alipay" }))).json();
+    expect(await resume()).toEqual({ orderId, url: `/orders/${orderId}/pay` });
     const fetchLink = () => recover(new Request(origin + "/api/words-2027/share?orderId=" + orderId));
     expect((await share(post({ letter, orderId }))).status).toBe(403);
     const order = await db.order.findUniqueOrThrow({ where: { id: orderId } });
     const payment = await activateOrderFromZpayNotify(buildZpaySignedParams({
       pid: config.pid, out_trade_no: order.orderNo, trade_no: randomUUID(),
-      money: "1.00", type: "alipay", trade_status: "TRADE_SUCCESS",
+      money: amount.toFixed(2), type: "alipay", trade_status: "TRADE_SUCCESS",
     }, config.key), { db, config });
     expect(payment.ok).toBe(true);
+    expect(await resume()).toEqual({ orderId, url: `/online-tools/newyear-card?orderId=${orderId}` });
+    expect(await hasFreeAccess(buyer.id)).toBe(false);
+    expect(await db.order.count({ where: { userId: buyer.id } })).toBe(1);
     expect((await share(post({ letter: { ...letter, to: "他人" }, orderId }))).status).toBe(403);
     const response = await share(post({ letter, orderId }));
     expect(response.status).toBe(200);
@@ -186,7 +193,7 @@ describe.skipIf(!url)("Words payment and sharing on PostgreSQL", () => {
     fixture.user.mockResolvedValue(null);
     expect((await fetchLink()).status).toBe(401);
     const token = await readWithLink(url);
-    await db.orderRefundRecord.create({ data: { orderId, status: "pending", reason: "local fixture", amount: 1 } });
+    await db.orderRefundRecord.create({ data: { orderId, status: "pending", reason: "local fixture", amount } });
     expect((await open(post({ token }))).status).toBe(404);
   }, 30_000);
 
@@ -203,7 +210,7 @@ describe.skipIf(!url)("Words payment and sharing on PostgreSQL", () => {
     const [{ orderId }, again] = await Promise.all([create(digest), create(digest)]);
     expect(again.orderId).toBe(orderId);
     const order = await db.order.findUniqueOrThrow({ where: { id: orderId } });
-    expect(order.amount.toFixed(2)).toBe("1.00");
+    expect(order.amount.toFixed(2)).toBe("2.00");
     const mayShare = (work = digest) => db.$transaction(async tx => {
       const current = await tx.order.findUniqueOrThrow({ where: { id: orderId }, select: orderSelect });
       return (await boundOrders(tx, buyer.id, work)).includes(orderId) && canExport(current, buyer.id);
@@ -215,7 +222,8 @@ describe.skipIf(!url)("Words payment and sharing on PostgreSQL", () => {
       money, type: "wxpay", trade_status: "TRADE_SUCCESS",
     }, config.key), { db, config });
     expect((await pay("0.01")).ok).toBe(false);
-    expect((await pay("1.00")).ok).toBe(true);
+    expect((await pay("1.00")).ok).toBe(false);
+    expect((await pay("2.00")).ok).toBe(true);
     expect(await db.toolPurchase.count({ where: { userId: buyer.id } })).toBe(0);
     expect((await create(digest)).url).toBe(`/online-tools/newyear-card?orderId=${orderId}`);
     expect((await create(changed)).orderId).not.toBe(orderId);
@@ -223,7 +231,7 @@ describe.skipIf(!url)("Words payment and sharing on PostgreSQL", () => {
     expect(await mayShare(changed)).toBe(false);
     expect(await mayShare()).toBe(true);
     expect(await hasFreeAccess(buyer.id)).toBe(false);
-    await db.orderRefundRecord.create({ data: { orderId, status: "pending", reason: "local fixture", amount: 1 } });
+    await db.orderRefundRecord.create({ data: { orderId, status: "pending", reason: "local fixture", amount: 2 } });
     expect(await mayShare()).toBe(false);
     expect((await checkout(post({ digest, paymentMethod: "alipay" }))).status).toBe(409);
   }, 20_000);

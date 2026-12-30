@@ -36,7 +36,7 @@ function Ticket({ letter, vertical, onOpen }: { letter: Letter; vertical: boolea
               <div className="wl-title">想对你说的话</div>
             </div>
             <figure>
-              <div style={{ backgroundImage: 'url("' + letter.photos[0] + '")' }} />
+              <div style={{ backgroundImage: 'url("' + letter.photos[letter.coverIndex ?? 0] + '")' }} />
               <svg viewBox="0 0 72 28" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
                 <path d="M2 21 Q20 12 47 15 Q60 19 69 18 M38 23 C6 -2 35 -1 37 13 C44 -5 62 4 38 23 Z"/>
               </svg>
@@ -74,7 +74,7 @@ function Messages({ letter, onEnd }: { letter: Letter; onEnd: () => void }) {
   return (
     <div className="wl-words">
       <div className="wl-line" style={{ fontSize }}>
-        <span className="wl-dedication">{letter.to}，</span>
+        <span className="wl-dedication">{letter.to}：</span>
         <RotatingText ref={rotating} texts={letter.lines} auto={false} loop={false}
           highlight highlightColor="rgba(244, 63, 94, 0.55)" animatePresenceInitial
           mainClassName="wl-rotate" staggerDuration={0.013} onNext={setIndex} />
@@ -97,7 +97,7 @@ function Memories({ letter, replay }: { letter: Letter; replay: () => void }) {
   const items = useMemo(() => letter.photos.map((image, i) => ({ image, alt: "回忆 " + (i + 1) })), [letter.photos]);
   return (
     <div className="wl-gallery" role="region" aria-label="回忆相册">
-      <h2>{letter.from ? "来自 " + letter.from + " 的" : "我们的"}回忆</h2>
+      <h2>{letter.from ? "来自 " + letter.from + " 的" : "我们的"}美好记忆</h2>
       {simple ? (
         <div className="wl-album" onScroll={e => {
           const rail = e.currentTarget;
@@ -157,8 +157,9 @@ function Player({ song, sample, settings }: { song: Song | null; sample: boolean
     const audio = audioRef.current;
     if (!current || !audio) return;
     const url = musicSource(current);
+    audio.autoplay = !settings?.current.paused;
     audio.src = url;
-    if (!settings?.current.paused) play(audio);
+    if (audio.autoplay) play(audio);
     return () => {
       audio.pause();
       audio.removeAttribute("src");
@@ -211,7 +212,10 @@ function Player({ song, sample, settings }: { song: Song | null; sample: boolean
           const audio = audioRef.current!;
           if (settings) settings.current.paused = !audio.paused;
           if (audio.paused) play(audio);
-          else audio.pause();
+          else {
+            audio.autoplay = false;
+            audio.pause();
+          }
         }}>{status === "playing" ? <Pause size={16}/> : <Play size={16}/>}</button>
         <ElasticSlider value={volume} onChange={setVolume} valuePosition="none" ariaLabel="音乐音量"
           rightIcon={null} thickness={4} activeThickness={8} rangeColor="#fff" />
@@ -236,6 +240,7 @@ export function LetterScene({ letter, sample = false, settings }: {
   const [vertical, setVertical] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const showGallery = useCallback(() => setStage("gallery"), []);
+  useEffect(() => { setStage("ticket"); }, [letter.coverIndex]);
   useEffect(() => {
     const resize = new ResizeObserver(([{ contentRect }]) => {
       // This flag controls the direction of the tear. Both ticket layouts are wide.

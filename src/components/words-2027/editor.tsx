@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Copy, Expand, ExternalLink, Film, Images, Link2, LockKeyhole, MessageCircleHeart, Music2, Plus, RotateCcw, X } from "lucide-react";
+import Image from "next/image";
+import { QRCodeCanvas } from "qrcode.react";
+import { Copy, Download, Expand, ExternalLink, Film, Images, Link2, LockKeyhole, MessageCircleHeart, Music2, Plus, RotateCcw, X } from "lucide-react";
 import { demoPhotos, defaultLines, fingerprint, maxShareBytes, validateLetter, type Letter, type Song } from "@/lib/words-2027/letter";
 import { wordsOrderPath, wordsPath, wordsPrice } from "@/lib/words-2027/product";
 import { draft, photoSource, readSong } from "./files";
@@ -38,7 +40,15 @@ function shareUrl(value: unknown) {
 
 function ShareResult({ url }: { url: string }) {
   const field = useRef<HTMLInputElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [png, setPng] = useState("");
   const [feedback, setFeedback] = useState("");
+
+  useEffect(() => {
+    // Keep the full link (including its private fragment) on this device.
+    if (canvas.current) setPng(canvas.current.toDataURL("image/png"));
+  }, [url]);
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
@@ -50,11 +60,19 @@ function ShareResult({ url }: { url: string }) {
   }
   return (
     <section className={`${styles.panel} ${styles.result}`}>
-      <h2>分享链接已生成</h2>
-      <p>拿到链接的人都能看到这份作品。请只发给你信任的人，并保存好链接。</p>
+      <h2>作品已生成</h2>
+      <figure className={styles.qr}>
+        <QRCodeCanvas ref={canvas} value={url} size={636} level="M" marginSize={4}
+          style={{ width: "100%", height: "auto" }} hidden={Boolean(png)} aria-label="作品分享二维码" />
+        {png && <Image src={png} alt="作品分享二维码" width={212} height={212} unoptimized />}
+        <figcaption>扫码打开作品，也可以长按保存二维码</figcaption>
+      </figure>
       <input ref={field} aria-label="分享链接" readOnly value={url} onFocus={e => e.target.select()}/>
-      <button className={styles.primary} onClick={copy}><Copy size={18}/>复制链接</button>
-      <p role="status">{feedback}</p>
+      <div className={styles.shareActions}>
+        <button className={styles.primary} onClick={copy}><Copy size={17}/>复制链接</button>
+        {png && <a href={png} download="ENHE-2027.png"><Download size={17}/>保存二维码</a>}
+      </div>
+      <p role="status">{feedback || "链接和二维码都能打开作品，请只发给信任的人。"}</p>
       <div>
         <a href={url} target="_blank" rel="noopener noreferrer">打开作品<ExternalLink size={15}/></a>
         <a href={wordsPath}>另做一份</a>
@@ -76,6 +94,8 @@ export function LetterEditor({ owner, songs, orderId, resume, freeAccess }: {
   const [version, setVersion] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const [url, setUrl] = useState("");
+  const [choosingCover, setChoosingCover] = useState(false);
+  const coverIndex = letter.coverIndex ?? 0;
   const dialog = useRef<HTMLDialogElement>(null);
   const photosInput = useRef<HTMLInputElement>(null);
   const songInput = useRef<HTMLInputElement>(null);
@@ -123,6 +143,18 @@ export function LetterEditor({ owner, songs, orderId, resume, freeAccess }: {
   function change(changes: Partial<Letter>) {
     setLetter(prev => ({ ...prev, ...changes }));
     setNotice("");
+  }
+
+  function removePhoto(index: number) {
+    const photos = letter.photos.filter((_, i) => i !== index);
+    const nextCover = index === coverIndex ? 0 : coverIndex - Number(index < coverIndex);
+    change({ photos, coverIndex: nextCover });
+  }
+
+  function selectPhoto(index: number) {
+    if (!choosingCover) return pick(index);
+    change({ coverIndex: index });
+    setChoosingCover(false);
   }
 
   async function processFiles(files: FileList | null) {
@@ -233,6 +265,7 @@ export function LetterEditor({ owner, songs, orderId, resume, freeAccess }: {
   }
 
   const preview: Letter = {
+    coverIndex,
     to: letter.to.trim() || "小禾", from: letter.from.trim(),
     lines: letter.lines.map((line, i) => line.trim() || defaultLines[i]),
     photos: [...letter.photos, ...demoPhotos.slice(letter.photos.length)], song: preset ?? letter.song,
@@ -268,13 +301,13 @@ export function LetterEditor({ owner, songs, orderId, resume, freeAccess }: {
             <button onClick={() => setVersion(v => v + 1)}><RotateCcw size={16}/>重播</button>
             <button onClick={() => { setExpanded(true); dialog.current?.showModal(); }}><Expand size={16}/>全屏预览</button>
           </div>
-          <p className={styles.hint}><LockKeyhole size={15}/>免费预览只在本机进行，生成链接时才会上传照片、留言和音乐。拿到链接的人都能看到作品，请保护好隐私。</p>
+          <p className={styles.hint}><LockKeyhole size={15}/>免费预览只在本机进行，生成链接时才会上传照片、留言和音乐。生成后可复制链接或保存二维码，请只分享给信任的人。</p>
         </div>
 
         <div className={styles.panel}>
           <div className={styles.tabs}>
             {tabs.map(({ icon: Icon, label }, i) => (
-              <button type="button" key={label} aria-pressed={page === i} onClick={() => setPage(i)}>
+              <button type="button" key={label} aria-pressed={page === i} onClick={() => { setChoosingCover(false); setPage(i); }}>
                 <Icon size={17}/>{label}
               </button>
             ))}
@@ -296,15 +329,30 @@ export function LetterEditor({ owner, songs, orderId, resume, freeAccess }: {
                   <span>可分批添加或拖入，支持 JPG、PNG、WebP</span>
                 </button>
               ) : (
-                <div className={styles.tiles}>
-                  {letter.photos.map((src, index) => <div key={index}>
-                    <button style={{ backgroundImage: 'url("' + src + '")' }} aria-label={"替换照片 " + (index + 1)} onClick={() => pick(index)}/>
-                    {!locked && <button aria-label={"移除照片 " + (index + 1)} onClick={() => change({ photos: letter.photos.filter((_, i) => i !== index) })}><X size={12}/></button>}
-                  </div>)}
-                  {letter.photos.length < 15 && <button onClick={() => pick(null)} aria-label="继续添加照片"><Plus size={20}/></button>}
-                </div>
+                <>
+                  <div className={styles.cover}>
+                    <b>放映票照片</b>
+                    <span aria-live="polite">第 {coverIndex + 1} 张</span>
+                    {!locked && <button type="button" onClick={() => setChoosingCover(!choosingCover)}>
+                      {choosingCover ? "取消选择" : "选择票面照片"}
+                    </button>}
+                  </div>
+                  <div className={styles.tiles}>
+                    {letter.photos.map((src, index) => <div key={index}>
+                      <button style={{ backgroundImage: 'url("' + src + '")' }}
+                        aria-label={choosingCover ? "将第 " + (index + 1) + " 张设为票面" : "替换照片 " + (index + 1)}
+                        aria-pressed={choosingCover ? index === coverIndex : undefined}
+                        onClick={() => selectPhoto(index)}>
+                        {index === coverIndex && <span className={styles.coverBadge}>票面</span>}
+                      </button>
+                      {!locked && !choosingCover && <button aria-label={"移除照片 " + (index + 1)} onClick={() => removePhoto(index)}><X size={12}/></button>}
+                    </div>)}
+                    {!choosingCover && letter.photos.length < 15 && <button onClick={() => pick(null)} aria-label="继续添加照片"><Plus size={20}/></button>}
+                  </div>
+                </>
               )}
-              <p>第一张会印在票面上。{!locked && "点击照片即可替换。"}</p>
+              {!locked && <p>{!letter.photos.length ? "上传后可任选一张印在放映票上，默认使用第一张。" :
+                choosingCover ? "点选一张照片作为票面，相册顺序不变。" : "点击照片可替换，点击右上角的 × 可移除。"}</p>}
             </>}
             {page === 1 && <>
               <div className={styles.subheading}><b>想说的话</b><span>按顺序播放，每句最多 36 字</span></div>

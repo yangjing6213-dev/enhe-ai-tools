@@ -11,6 +11,7 @@ export const shareInput = z.object({
     to: z.string().min(1).max(12), from: z.string().max(12),
     lines: z.array(z.string().min(1).max(36)).length(10),
     photos: z.array(z.string().max(maxPhotoLength)).length(15),
+    coverIndex: z.number().int().min(0).max(14).optional(),
     song: z.object({ name: z.string().min(1).max(maxSongNameLength), src: z.string().max(16 * 1024 * 1024 + 64) }).strict().nullable(),
   }).strict(),
   orderId: orderKey.optional(),
@@ -70,7 +71,7 @@ export async function storedLetter(letter: Letter): Promise<Letter> {
     const bytes = await image.rotate().resize(1280, 1280, { fit: "inside", withoutEnlargement: true }).webp({ quality: 88 }).toBuffer();
     photos.push("data:image/webp;base64," + bytes.toString("base64"));
   }
-  return { to: letter.to, from: letter.from, lines: letter.lines, photos, song };
+  return { to: letter.to, from: letter.from, lines: letter.lines, photos, song, coverIndex: letter.coverIndex ?? 0 };
 }
 
 type Shared = { letter: Letter; usageId: string; orderId?: string };
