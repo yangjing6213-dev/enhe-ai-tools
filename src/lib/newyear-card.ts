@@ -10,7 +10,7 @@ export const NEWYEAR_TEMPLATES: Array<{ id: NewYearTemplateId; name: string; fre
   { id: "minimal", name: "奶油治愈", free: true, bg: ["#faf6f0", "#f3e3d3"], fg: "#6e5546", accent: "#c49a6c", sub: "#a68b76" },
   { id: "guochao", name: "抹茶奶盖", free: false, bg: ["#e6efe2", "#cfe0cb"], fg: "#44573f", accent: "#8aa87e", sub: "#71876b" },
   { id: "starry", name: "雾紫星河", free: false, bg: ["#101736", "#3b2a6d"], fg: "#eef1ff", accent: "#9fd8ff", sub: "#c9c6ff" },
-  { id: "handwritten", name: "樱花奶冻", free: false, bg: ["#fdf0ee", "#f6d9d7"], fg: "#7a4a4d", accent: "#d29aa0", sub: "#a87b7e" },
+  { id: "handwritten", name: "气球松树", free: false, bg: ["#fdf0ee", "#f6d9d7"], fg: "#7a4a4d", accent: "#d29aa0", sub: "#a87b7e" },
 ];
 
 export const RELATIONS: Array<{ id: RelationId; name: string }> = [
@@ -73,13 +73,14 @@ export function decodeShare(s: string): SharePayload | null {
 
 export type NewYearThemeId = "sakura" | "cat" | "cloud" | "moon" | "bouquet" | "aurora";
 export interface NewYearTheme { id: NewYearThemeId; name: string; en: string; free: boolean; dark: boolean; bg: [string, string]; card: [string, string]; fg: string; accent: string; soft: string; sub: string }
+// 主题 id 沿用旧值以兼容已发出的分享链接；名称/背景为 2026-12-30 小禾确认的 v3 治愈清爽跨年模板
 export const NEWYEAR_THEMES: NewYearTheme[] = [
-  { id: "sakura", name: "樱花奶冻", en: "Sakura Milk", free: true, dark: false, bg: ["#fdf0ee", "#f7d9dc"], card: ["#fffaf7", "#ffe9ec"], fg: "#7a4a4d", accent: "#e58aa5", soft: "#f6c6d3", sub: "#a87b7e" },
-  { id: "cat", name: "奶油猫咪", en: "Creamy Cat", free: true, dark: false, bg: ["#faf3e7", "#f3e0c8"], card: ["#fffdf6", "#fdeed3"], fg: "#6e5546", accent: "#e0a458", soft: "#f2cf9e", sub: "#a68b76" },
-  { id: "cloud", name: "云朵彩虹", en: "Cloud Rainbow", free: true, dark: false, bg: ["#eef6fb", "#dbeef7"], card: ["#ffffff", "#e8f4fb"], fg: "#4a6572", accent: "#7fb8d9", soft: "#bfe0f2", sub: "#7d99a8" },
-  { id: "moon", name: "星月晚安", en: "Moon Lullaby", free: false, dark: true, bg: ["#141a3d", "#33255e"], card: ["#232a5e", "#3d2f73"], fg: "#f2efff", accent: "#ffd98a", soft: "#8f9be0", sub: "#c9c6ff" },
-  { id: "bouquet", name: "花束信件", en: "Bouquet Letter", free: false, dark: false, bg: ["#f3f0e4", "#e2ecd9"], card: ["#fffef7", "#eef3e2"], fg: "#55624a", accent: "#93b47e", soft: "#c9dcb8", sub: "#82916f" },
-  { id: "aurora", name: "极光星尘", en: "Aurora Dust", free: false, dark: true, bg: ["#0b1e33", "#173a4d"], card: ["#14304a", "#1e4a5e"], fg: "#eafff6", accent: "#7fe3c0", soft: "#5fb8d9", sub: "#a9d8cc" },
+  { id: "sakura", name: "气球松树", en: "Balloon Pine", free: true, dark: false, bg: ["#f9d9c4", "#f3b48f"], card: ["#fff6ec", "#ffe3d0"], fg: "#6b4232", accent: "#d96f4e", soft: "#f2b48f", sub: "#9a6a55" },
+  { id: "cat", name: "彩带迎新", en: "Confetti Wish", free: true, dark: false, bg: ["#cfe8f7", "#a8d4f0"], card: ["#f4fbff", "#dff1fc"], fg: "#7a3b2e", accent: "#d94f30", soft: "#f2c14e", sub: "#8a5a4a" },
+  { id: "cloud", name: "云朵星愿", en: "Cloud Wish", free: true, dark: false, bg: ["#bcdcf7", "#8fc0ef"], card: ["#ffffff", "#e8f4fb"], fg: "#33506e", accent: "#e8a13c", soft: "#ffffff", sub: "#5d7d99" },
+  { id: "moon", name: "考拉花束", en: "Koala Bouquet", free: false, dark: false, bg: ["#f7e8d8", "#eed3b8"], card: ["#fffaf2", "#fdeedd"], fg: "#6e5546", accent: "#d98a9e", soft: "#f2cfc0", sub: "#a68b76" },
+  { id: "bouquet", name: "红福迎新", en: "Red Fortune", free: false, dark: false, bg: ["#fdf3e7", "#f9e2c8"], card: ["#fffaf2", "#fdeeda"], fg: "#8a2f23", accent: "#c93a26", soft: "#e8a13c", sub: "#a86a55" },
+  { id: "aurora", name: "气球出发", en: "Balloon Trip", free: false, dark: false, bg: ["#fdf6ec", "#f7e3c8"], card: ["#fffdf6", "#fdeed3"], fg: "#6e4a35", accent: "#d94f30", soft: "#f2c14e", sub: "#9a7a63" },
 ];
 const TPL_THEME: Record<NewYearTemplateId, NewYearThemeId> = { fireworks: "moon", "red-gold": "cat", minimal: "sakura", guochao: "bouquet", starry: "aurora", handwritten: "sakura" };
 export function themeFor(p: { theme?: string; tpl: NewYearTemplateId }): NewYearTheme {
