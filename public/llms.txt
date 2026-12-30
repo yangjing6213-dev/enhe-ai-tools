@@ -39,7 +39,7 @@ Important pages:
 - [Pricing and purchase notes](https://www.enhe-tech.com.cn/pricing)
 - [Tool Guides](https://www.enhe-tech.com.cn/tutorials)
 - [AI 表格清洗工具：Excel 去重、格式统一与异常标记，浏览器本地处理不上传](https://www.enhe-tech.com.cn/online-tools/table-cleaner)
-- [AI 跨年贺卡盲盒：手机HTML分享链接6张卡背拆卡翻面，会员免费无限使用，非会员9.9元买断全部氛围/自定义背景/长效分享](https://www.enhe-tech.com.cn/online-tools/newyear-card)
+- [AI 跨年贺卡：手机HTML分享链接撕票动效+15张照片画廊+10句想说的话，会员免费无限使用，非会员9.9元买断全部氛围/长效分享](https://www.enhe-tech.com.cn/online-tools/newyear-card)
 - [AI news](https://www.enhe-tech.com.cn/ai-news)
 - [AI Use Cases](https://www.enhe-tech.com.cn/ai-trends)
 <!-- PUBLIC_DISCOVERY_PAGES:END -->

@@ -13,6 +13,8 @@ const CHORDS: Record<Exclude<NewYearMusicId, "none">, { roots: number[][]; tempo
   "sakura-breeze": { roots: [[349.2, 440, 523.3], [392, 493.9, 587.3], [329.6, 392, 493.9], [440, 523.3, 659.3]], tempo: 1800, wave: "triangle", bright: 0.1 },
   // C - G/B - Am - F
   "slow-morning": { roots: [[261.6, 329.6, 392], [246.9, 293.7, 392], [220, 261.6, 329.6], [174.6, 220, 349.2]], tempo: 2600, wave: "triangle", bright: 0.13 },
+  // D - A/C# - Bm - G (golden hour glow)
+  "golden-hour": { roots: [[293.7, 370, 440], [277.2, 329.6, 440], [246.9, 293.7, 370], [196, 293.7, 392]], tempo: 2800, wave: "sine", bright: 0.15 },
 };
 
 export class HealingMusic {
@@ -20,6 +22,8 @@ export class HealingMusic {
   private timer: ReturnType<typeof setInterval> | null = null;
   private master: GainNode | null = null;
   playing = false;
+  private volume = 0.9;
+  setVolume(v: number) { this.volume = Math.min(1, Math.max(0, v)); if (this.master && this.ctx) this.master.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.05); }
 
   start(id: NewYearMusicId) {
     if (id === "none" || typeof window === "undefined") return;
@@ -28,7 +32,7 @@ export class HealingMusic {
     if (!AC) return;
     this.ctx = new AC();
     this.master = this.ctx.createGain();
-    this.master.gain.value = 0.9;
+    this.master.gain.value = this.volume;
     const filter = this.ctx.createBiquadFilter();
     filter.type = "lowpass"; filter.frequency.value = 2400;
     this.master.connect(filter); filter.connect(this.ctx.destination);

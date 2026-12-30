@@ -52,7 +52,25 @@ export const SURPRISES = [
   "愿烦恼清零，快乐满格。", "一步一步，也能到远方。", "今晚的月亮，为你留着。",
 ];
 
-export interface SharePayload { to: string; from: string; kw: string; msg: string; tpl: NewYearTemplateId; paid: boolean; exp?: number; theme?: NewYearThemeId; music?: NewYearMusicId }
+export interface SharePayload { to: string; from: string; kw: string; msg: string; tpl: NewYearTemplateId; paid: boolean; exp?: number; theme?: NewYearThemeId; music?: NewYearMusicId; lines?: string[]; photos?: string[] }
+export const MAX_CARD_PHOTOS = 15;
+export const MAX_CARD_LINES = 10;
+/** 想说的话默认10句（按关系取祝福轮换补齐，用户可逐句改） */
+export function defaultLines(relation: RelationId, kw: string): string[] {
+  const base = [...BLESSINGS[relation], ...SURPRISES];
+  const out = [`2027，我的关键词是「${kw}」`];
+  for (let i = 0; out.length < MAX_CARD_LINES; i++) out.push(base[i % base.length]);
+  return out;
+}
+const PHOTO_RE = /^(\/uploads\/[A-Za-z0-9._-]*newyear-card[A-Za-z0-9._-]*|https:\/\/[A-Za-z0-9.-]+\/newyear-card\/[A-Za-z0-9._/-]+)$/;
+export function cleanPhotos(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  return v.filter((x): x is string => typeof x === "string" && PHOTO_RE.test(x)).slice(0, MAX_CARD_PHOTOS);
+}
+export function cleanLines(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  return v.filter((x): x is string => typeof x === "string" && !!x.trim()).map((x) => x.trim().slice(0, 40)).slice(0, MAX_CARD_LINES);
+}
 
 export function encodeShare(p: SharePayload): string {
   const bytes = new TextEncoder().encode(JSON.stringify(p));
@@ -67,7 +85,7 @@ export function decodeShare(s: string): SharePayload | null {
     const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
     const p = JSON.parse(new TextDecoder().decode(bytes)) as SharePayload;
     if (!p.to || !p.kw || !NEWYEAR_TEMPLATES.some((t) => t.id === p.tpl)) return null;
-    return { to: String(p.to).slice(0, 12), from: String(p.from ?? "").slice(0, 12), kw: String(p.kw).slice(0, 6), msg: String(p.msg ?? "").slice(0, 80), tpl: p.tpl, paid: !!p.paid, exp: p.exp, theme: NEWYEAR_THEMES.some((t) => t.id === p.theme) ? p.theme : undefined, music: NEWYEAR_MUSIC.some((m) => m.id === p.music) ? p.music : undefined };
+    return { to: String(p.to).slice(0, 12), from: String(p.from ?? "").slice(0, 12), kw: String(p.kw).slice(0, 6), msg: String(p.msg ?? "").slice(0, 80), tpl: p.tpl, paid: !!p.paid, exp: p.exp, theme: NEWYEAR_THEMES.some((t) => t.id === p.theme) ? p.theme : undefined, music: NEWYEAR_MUSIC.some((m) => m.id === p.music) ? p.music : undefined, ...(cleanLines(p.lines).length ? { lines: cleanLines(p.lines) } : {}), ...(cleanPhotos(p.photos).length ? { photos: cleanPhotos(p.photos) } : {}) };
   } catch { return null; }
 }
 
@@ -86,11 +104,12 @@ const TPL_THEME: Record<NewYearTemplateId, NewYearThemeId> = { fireworks: "moon"
 export function themeFor(p: { theme?: string; tpl: NewYearTemplateId }): NewYearTheme {
   return NEWYEAR_THEMES.find((t) => t.id === p.theme) ?? NEWYEAR_THEMES.find((t) => t.id === TPL_THEME[p.tpl]) ?? NEWYEAR_THEMES[0];
 }
-export type NewYearMusicId = "warm-hug" | "moonlight" | "sakura-breeze" | "slow-morning" | "none";
+export type NewYearMusicId = "warm-hug" | "moonlight" | "sakura-breeze" | "slow-morning" | "golden-hour" | "none";
 export const NEWYEAR_MUSIC: Array<{ id: NewYearMusicId; name: string; en: string; desc: string }> = [
   { id: "warm-hug", name: "暖拥抱", en: "Warm Hug", desc: "钢琴感暖和弦，像被轻轻抱住" },
   { id: "moonlight", name: "月光摇篮", en: "Moonlight Lullaby", desc: "慢速星尘音，安慰入睡" },
   { id: "sakura-breeze", name: "樱花微风", en: "Sakura Breeze", desc: "轻盈琶音，花瓣飘落感" },
   { id: "slow-morning", name: "慢早晨", en: "Slow Morning", desc: "清晨阳光感，慢慢醒来" },
+  { id: "golden-hour", name: "金色黄昏", en: "Golden Hour Glow", desc: "黄昏暖光感旋律，跨年夜氛围" },
   { id: "none", name: "无音乐", en: "Silent", desc: "安静拆卡" },
 ];

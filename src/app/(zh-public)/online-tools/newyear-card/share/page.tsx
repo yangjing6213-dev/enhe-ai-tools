@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { BlindBox } from "@/components/newyear-card/blind-box";
+import { CardExperience } from "@/components/newyear-card/card-experience";
 import { decodeShare } from "@/lib/newyear-card";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "你收到一张跨年贺卡盲盒 | 恩禾 ENHE AI", robots: { index: false } };
+export const metadata = { title: "你收到一张跨年贺卡 | 恩禾 ENHE AI", robots: { index: false } };
 export const viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" as const };
 
 export default async function SharePage({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
@@ -12,7 +12,7 @@ export default async function SharePage({ searchParams }: { searchParams: Promis
   const expired = data?.exp && data.exp < Date.now();
   return (
     <main className={data && !expired ? "" : "flex min-h-[100dvh] items-center bg-[#faf6f0] px-4 py-8"}>
-      {data && !expired ? <BlindBox data={data} fullscreen /> : (
+      {data && !expired ? <CardExperience data={data} fullscreen /> : (
         <div className="mx-auto max-w-[420px] rounded-[28px] bg-white p-8 text-center shadow-xl">
           <p className="text-4xl">✿</p>
           <h1 className="mt-3 text-xl font-black text-[#6e5546]">{expired ? "这张贺卡链接已过期" : "贺卡链接不完整"}</h1>
