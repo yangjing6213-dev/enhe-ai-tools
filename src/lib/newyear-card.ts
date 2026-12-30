@@ -52,7 +52,7 @@ export const SURPRISES = [
   "愿烦恼清零，快乐满格。", "一步一步，也能到远方。", "今晚的月亮，为你留着。",
 ];
 
-export interface SharePayload { to: string; from: string; kw: string; msg: string; tpl: NewYearTemplateId; paid: boolean; exp?: number }
+export interface SharePayload { to: string; from: string; kw: string; msg: string; tpl: NewYearTemplateId; paid: boolean; exp?: number; theme?: NewYearThemeId; music?: NewYearMusicId }
 
 export function encodeShare(p: SharePayload): string {
   const bytes = new TextEncoder().encode(JSON.stringify(p));
@@ -67,6 +67,29 @@ export function decodeShare(s: string): SharePayload | null {
     const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
     const p = JSON.parse(new TextDecoder().decode(bytes)) as SharePayload;
     if (!p.to || !p.kw || !NEWYEAR_TEMPLATES.some((t) => t.id === p.tpl)) return null;
-    return { to: String(p.to).slice(0, 12), from: String(p.from ?? "").slice(0, 12), kw: String(p.kw).slice(0, 6), msg: String(p.msg ?? "").slice(0, 80), tpl: p.tpl, paid: !!p.paid, exp: p.exp };
+    return { to: String(p.to).slice(0, 12), from: String(p.from ?? "").slice(0, 12), kw: String(p.kw).slice(0, 6), msg: String(p.msg ?? "").slice(0, 80), tpl: p.tpl, paid: !!p.paid, exp: p.exp, theme: NEWYEAR_THEMES.some((t) => t.id === p.theme) ? p.theme : undefined, music: NEWYEAR_MUSIC.some((m) => m.id === p.music) ? p.music : undefined };
   } catch { return null; }
 }
+
+export type NewYearThemeId = "sakura" | "cat" | "cloud" | "moon" | "bouquet" | "aurora";
+export interface NewYearTheme { id: NewYearThemeId; name: string; en: string; free: boolean; dark: boolean; bg: [string, string]; card: [string, string]; fg: string; accent: string; soft: string; sub: string }
+export const NEWYEAR_THEMES: NewYearTheme[] = [
+  { id: "sakura", name: "樱花奶冻", en: "Sakura Milk", free: true, dark: false, bg: ["#fdf0ee", "#f7d9dc"], card: ["#fffaf7", "#ffe9ec"], fg: "#7a4a4d", accent: "#e58aa5", soft: "#f6c6d3", sub: "#a87b7e" },
+  { id: "cat", name: "奶油猫咪", en: "Creamy Cat", free: true, dark: false, bg: ["#faf3e7", "#f3e0c8"], card: ["#fffdf6", "#fdeed3"], fg: "#6e5546", accent: "#e0a458", soft: "#f2cf9e", sub: "#a68b76" },
+  { id: "cloud", name: "云朵彩虹", en: "Cloud Rainbow", free: true, dark: false, bg: ["#eef6fb", "#dbeef7"], card: ["#ffffff", "#e8f4fb"], fg: "#4a6572", accent: "#7fb8d9", soft: "#bfe0f2", sub: "#7d99a8" },
+  { id: "moon", name: "星月晚安", en: "Moon Lullaby", free: false, dark: true, bg: ["#141a3d", "#33255e"], card: ["#232a5e", "#3d2f73"], fg: "#f2efff", accent: "#ffd98a", soft: "#8f9be0", sub: "#c9c6ff" },
+  { id: "bouquet", name: "花束信件", en: "Bouquet Letter", free: false, dark: false, bg: ["#f3f0e4", "#e2ecd9"], card: ["#fffef7", "#eef3e2"], fg: "#55624a", accent: "#93b47e", soft: "#c9dcb8", sub: "#82916f" },
+  { id: "aurora", name: "极光星尘", en: "Aurora Dust", free: false, dark: true, bg: ["#0b1e33", "#173a4d"], card: ["#14304a", "#1e4a5e"], fg: "#eafff6", accent: "#7fe3c0", soft: "#5fb8d9", sub: "#a9d8cc" },
+];
+const TPL_THEME: Record<NewYearTemplateId, NewYearThemeId> = { fireworks: "moon", "red-gold": "cat", minimal: "sakura", guochao: "bouquet", starry: "aurora", handwritten: "sakura" };
+export function themeFor(p: { theme?: string; tpl: NewYearTemplateId }): NewYearTheme {
+  return NEWYEAR_THEMES.find((t) => t.id === p.theme) ?? NEWYEAR_THEMES.find((t) => t.id === TPL_THEME[p.tpl]) ?? NEWYEAR_THEMES[0];
+}
+export type NewYearMusicId = "warm-hug" | "moonlight" | "sakura-breeze" | "slow-morning" | "none";
+export const NEWYEAR_MUSIC: Array<{ id: NewYearMusicId; name: string; en: string; desc: string }> = [
+  { id: "warm-hug", name: "暖拥抱", en: "Warm Hug", desc: "钢琴感暖和弦，像被轻轻抱住" },
+  { id: "moonlight", name: "月光摇篮", en: "Moonlight Lullaby", desc: "慢速星尘音，安慰入睡" },
+  { id: "sakura-breeze", name: "樱花微风", en: "Sakura Breeze", desc: "轻盈琶音，花瓣飘落感" },
+  { id: "slow-morning", name: "慢早晨", en: "Slow Morning", desc: "清晨阳光感，慢慢醒来" },
+  { id: "none", name: "无音乐", en: "Silent", desc: "安静拆卡" },
+];

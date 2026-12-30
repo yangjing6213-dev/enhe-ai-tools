@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BLESSINGS, NEWYEAR_TEMPLATES, blessingFor, wrapText } from "./newyear-card";
+import { BLESSINGS, NEWYEAR_MUSIC, NEWYEAR_TEMPLATES, NEWYEAR_THEMES, blessingFor, themeFor, wrapText } from "./newyear-card";
 
 describe("newyear card", () => {
   it("has 6 templates, 3 free preview and 3 paid", () => {
@@ -22,4 +22,12 @@ describe("share payload", () => {
     expect(decodeShare(encodeShare(p))).toEqual(p);
   });
   it("rejects garbage", () => { expect(decodeShare("!!!")).toBeNull(); });
+  it("round-trips theme and music, falls back for old links", () => {
+    const p = { to: "小禾", from: "恩禾", kw: "健康", msg: "愿你被温柔以待", tpl: "minimal" as const, paid: true, theme: "cat" as const, music: "warm-hug" as const };
+    expect(decodeShare(encodeShare(p))).toEqual(p);
+    expect(themeFor({ tpl: "fireworks" }).id).toBe("moon");
+    expect(NEWYEAR_THEMES).toHaveLength(6);
+    expect(NEWYEAR_THEMES.filter((t) => t.free)).toHaveLength(3);
+    expect(NEWYEAR_MUSIC.map((m) => m.en)).toContain("Warm Hug");
+  });
 });

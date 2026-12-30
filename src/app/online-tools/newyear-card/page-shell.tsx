@@ -20,7 +20,8 @@ const faqs = [
   ["跨年贺卡盲盒怎么玩？", "填收卡人名字、署名、关系和年度关键词，复制分享链接发给对方。对方手机打开先看到6张卡背，点选一张全屏动效翻面，揭晓关键词与祝福，其余5张是治愈小惊喜。"],
   ["会员和非会员有什么区别？", "网站会员免费无限使用，全部6套氛围、自定义背景图、去水印、链接长期有效全部解锁；非会员免费版3套氛围、带预览水印、分享链接7天有效，9.9元买断解锁全部权益。"],
   ["9.9元包含什么？", "买断价9.9元，交付物为无水印长效贺卡分享权益，含奶油治愈、深夜星尘等6套氛围模板与治愈祝福文案，跨年季与春节季通用，后续更新免费。"],
-  ["名字和照片会被上传吗？", "不会。名字与祝福只编码在分享链接里；自定义背景图只在本机浏览器预览、自适应裁切，不上传服务器，也不进入分享链接。"],
+  ["名字和照片会被上传吗？", "不会。名字与祝福只编码在分享链接里；自定义背景图与自己上传的音乐只在本机浏览器预览，不上传服务器，也不进入分享链接。"],
+  ["背景音乐怎么选？", "预设4首温暖治愈英文名音乐（Warm Hug/Moonlight Lullaby/Sakura Breeze/Slow Morning，程序合成原创和弦无版权风险），随分享链接送达，收卡人拆卡时播放可静音；也可以上传自己的音乐本机预览（不进链接）。"],
   ["买断后怎么售后？", "支付成功自动开通；若支付后未解锁，凭订单号联系客服核查补开通。虚拟权益开通后不支持无理由退款，重复支付可联系处理。"],
 ];
 
@@ -67,16 +68,16 @@ export async function NewYearCardPageShell() {
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <div className="rounded-2xl bg-muted p-4">
             <p className="font-black">免费预览</p>
-            <p className="mt-1 text-sm text-muted-foreground">3套氛围在线预览与分享（带水印，链接7天有效）。没有免费下载试用版。</p>
+            <p className="mt-1 text-sm text-muted-foreground">3套主题在线预览与分享（带水印，链接7天有效）。没有免费下载试用版。</p>
           </div>
           <div className="rounded-2xl border-2 border-primary p-4">
             <p className="font-black">会员免费无限使用 / 非会员 9.9 元买断</p>
-            <p className="mt-1 text-sm text-muted-foreground">网站会员免费无限使用全部权益；非会员9.9元买断后全部6套氛围模板、自定义背景图、去水印、分享链接长期有效，跨年季+春节季通用，更新免费。</p>
+            <p className="mt-1 text-sm text-muted-foreground">网站会员免费无限使用全部权益；非会员9.9元买断后全部6套主题模板、预设背景音乐、自定义背景图、去水印、分享链接长期有效，跨年季+春节季通用，更新免费。</p>
           </div>
         </div>
         <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
-          <div><dt className="font-black">包含</dt><dd className="text-muted-foreground">全部氛围模板、自定义背景、去水印长效分享链接、春节季复用。</dd></div>
-          <div><dt className="font-black">不包含</dt><dd className="text-muted-foreground">实物印刷、邮寄、代发；自定义图片不进分享链接（隐私保护）。</dd></div>
+          <div><dt className="font-black">包含</dt><dd className="text-muted-foreground">全部主题模板、预设背景音乐、自定义背景、去水印长效分享链接、春节季复用。</dd></div>
+          <div><dt className="font-black">不包含</dt><dd className="text-muted-foreground">实物印刷、邮寄、代发；自定义图片与上传音乐不进分享链接（隐私保护）。</dd></div>
           <div><dt className="font-black">交付</dt><dd className="text-muted-foreground">支付成功自动开通，在本页生成无水印长效分享链接。</dd></div>
           <div><dt className="font-black">售后</dt><dd className="text-muted-foreground">支付后未解锁凭订单号联系客服补开通；重复支付可联系处理。</dd></div>
         </dl>
