@@ -43,6 +43,10 @@
   display: grid; text-align: right; color: #fff9ed; text-shadow: 0 1px 4px #100912;
 }
 .wl-player-info small { font-size: 11px; }
+.wl-player-info [role="status"] {
+  justify-self: end; padding: 4px 10px; margin-bottom: 3px; border-radius: 14px;
+  background: #1d1719d9; color: white; font-size: 13px; cursor: pointer;
+}
 .wl-player-info a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .wl-intro { display: grid; place-items: center; }
 .wl-ticket {

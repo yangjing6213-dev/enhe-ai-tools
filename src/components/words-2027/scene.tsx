@@ -162,12 +162,15 @@ function Player({ song, sample, settings, english, toggle }: {
   const [fileError, setFileError] = useState("");
   const current = track ?? song;
 
-  const play = useCallback((audio: HTMLAudioElement) => {
+  const play = useCallback(async (audio: HTMLAudioElement) => {
     const source = audio.src;
-    void audio.play().catch(error => {
-      if (audio.src !== source || error.name === "AbortError") return;
-      setStatus(error.name === "NotAllowedError" ? "blocked" : "error");
-    });
+    try {
+      await audio.play();
+    } catch (error) {
+      if (audio.src !== source || !audio.paused || !audio.autoplay) return;
+      const name = error instanceof Error || error instanceof DOMException ? error.name : "";
+      setStatus(name === "NotAllowedError" || name === "AbortError" ? "blocked" : "error");
+    }
   }, []);
 
   useEffect(() => {
@@ -179,36 +182,39 @@ function Player({ song, sample, settings, english, toggle }: {
     const audio = audioRef.current;
     if (!current || !audio) return;
     const url = musicSource(current);
+    const startup = new AbortController();
+    const { signal } = startup;
+    const start = () => {
+      if (audio.autoplay && audio.paused && !audio.error && !document.hidden) void play(audio);
+    };
+    const interact = (event: Event) => {
+      if (event.target instanceof Element && event.target.closest(".wl-player button:not(.wl-language), .wl-player a")) return;
+      if (event instanceof KeyboardEvent && !["Enter", " "].includes(event.key)) return;
+      start();
+    };
+
+    // Listen before play(): a mobile browser can interrupt startup without rejecting it as blocked.
+    const scene = audio.closest(".wl-scene");
+    for (const event of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) {
+      scene?.addEventListener(event, interact, { capture: true, passive: true, signal });
+    }
+    audio.addEventListener("playing", () => startup.abort(), { signal });
+    audio.addEventListener("canplay", start, { once: true, signal });
+    document.addEventListener("visibilitychange", start, { signal });
+    document.addEventListener("WeixinJSBridgeReady", start, { once: true, signal });
+    window.addEventListener("pageshow", start, { signal });
+
     audio.autoplay = !settings?.current.paused;
     audio.src = url;
-    if (audio.autoplay) play(audio);
+    start();
     return () => {
+      startup.abort();
       audio.pause();
       audio.removeAttribute("src");
       audio.load();
       if (url.startsWith("blob:")) URL.revokeObjectURL(url);
     };
   }, [current, play, settings]);
-
-  useEffect(() => {
-    // Retry a browser-blocked start on a real interaction, never after a deliberate pause.
-    const audio = audioRef.current;
-    const scene = audio?.closest<HTMLElement>(".wl-scene");
-    if (status !== "blocked" || !audio || !scene) return;
-    const start = (event: Event) => {
-      if (event.target instanceof Element && event.target.closest(".wl-player button, .wl-player a")) return;
-      if (event instanceof KeyboardEvent && !["Enter", " "].includes(event.key)) return;
-      if (audio.paused) play(audio);
-    };
-    scene.addEventListener("pointerup", start, true);
-    scene.addEventListener("click", start, true);
-    scene.addEventListener("keydown", start, true);
-    return () => {
-      scene.removeEventListener("pointerup", start, true);
-      scene.removeEventListener("click", start, true);
-      scene.removeEventListener("keydown", start, true);
-    };
-  }, [status, play, current]);
 
   return (
     <div className="wl-player">
@@ -235,12 +241,11 @@ function Player({ song, sample, settings, english, toggle }: {
       {current && <>
         <button type="button" aria-label={status === "playing" ? (english ? "Pause music" : "暂停音乐") : (english ? "Play music" : "播放音乐")} title={current.name} onClick={() => {
           const audio = audioRef.current!;
-          if (settings) settings.current.paused = !audio.paused;
-          if (audio.paused) play(audio);
-          else {
-            audio.autoplay = false;
-            audio.pause();
-          }
+          const shouldPlay = audio.paused;
+          if (settings) settings.current.paused = !shouldPlay;
+          audio.autoplay = shouldPlay;
+          if (shouldPlay) void play(audio);
+          else audio.pause();
         }}>{status === "playing" ? <Pause size={16}/> : <Play size={16}/>}</button>
         <ElasticSlider value={volume} onChange={setVolume} valuePosition="none" ariaLabel={english ? "Volume" : "音乐音量"}
           rightIcon={null} thickness={4} activeThickness={8} rangeColor="#fff" />

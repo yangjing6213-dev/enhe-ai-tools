@@ -293,6 +293,49 @@ test("photo letter keeps drafts through login, charges once and restores a gener
 });
 
 
+test("shared photo letter recovers an interrupted start on the first interaction", async ({ page, baseURL }) => {
+  const [preset] = songOptions(readdirSync("public/words-2027/music"));
+  const data = readFileSync("public" + decodeURIComponent(preset.src)).toString("base64");
+  await page.route("**/*", route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.origin !== baseURL) return route.abort();
+    if (url.pathname === "/api/words-2027/open") return route.fulfill({ json: {
+      to: "阿星", from: "夏天", photos: demoPhotos, lines: Array(10).fill("你好"),
+      song: { name: preset.name, src: "data:audio/mpeg;base64," + data },
+    } });
+    return request.method() === "GET" ? route.continue() : route.abort();
+  });
+  await page.addInitScript(() => {
+    // Simulate a browser that ignores native autoplay and interrupts the initial play request.
+    Object.defineProperty(HTMLMediaElement.prototype, "autoplay", { writable: true, value: false });
+    let interacted = false;
+    window.addEventListener("pointerdown", () => { interacted = true; }, { capture: true, once: true });
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      if (this instanceof HTMLAudioElement && !interacted) {
+        if (this.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) this.dataset.retried = "true";
+        return Promise.reject(new DOMException("Interrupted startup", "AbortError"));
+      }
+      return play.call(this);
+    };
+  });
+  await page.goto(path + "/share#" + "a".repeat(64));
+  const audio = page.locator(".wl-player audio");
+  await expect(audio).toHaveAttribute("src", /^blob:/, { timeout: 20_000 });
+  await expect(audio).toHaveAttribute("data-retried", "true");
+  await expect(page.getByText("轻点画面播放音乐", { exact: true })).toBeVisible();
+  await expect(audio).toHaveJSProperty("paused", true);
+  await expect(audio).toHaveJSProperty("muted", false);
+  await expect(audio).toHaveJSProperty("loop", true);
+  await page.getByRole("button", { name: "Switch to English" }).click();
+  await expect.poll(() => audio.evaluate(el => (el as HTMLAudioElement).currentTime)).toBeGreaterThan(0);
+  await page.getByRole("button", { name: "Pause music" }).click();
+  await page.locator(".wl-stub b").click();
+  await expect(page.locator(".wl-dedication")).toBeVisible();
+  await expect(audio).toHaveJSProperty("paused", true);
+});
+
 test("shared photo letter keeps the ENHE link through playback and uses a private access code", async ({ page, baseURL }) => {
   test.setTimeout(65000);
   const token = "f".repeat(64);
