@@ -118,6 +118,7 @@ export const publicDiscoveryRoutes: readonly PublicDiscoveryRoute[] = [
     lastModified: "2026-12-31T00:00:00.000Z",
     llmsLabel: `AI 想对你说 · 2027 年想对 TA 说的话。用 15 张照片和 10 句话制作一张跨年纪念票。免费预览，生成分享链接每次 ${wordsPrice} 元，网站会员免费。`,
   },
+  { path: `/en${wordsPath}`, lastModified: "2026-12-31T00:00:00.000Z" },
   { path: "/en/tutorials", lastModified: "2026-12-26T00:00:00.000Z" },
   {
     path: "/ai-news",

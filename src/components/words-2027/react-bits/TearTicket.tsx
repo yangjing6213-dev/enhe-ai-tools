@@ -55,6 +55,7 @@ export interface TearTicketProps {
   recenter?: boolean;
   disabled?: boolean;
   ariaLabel?: string;
+  tornLabel?: string;
   className?: string;
 }
 
@@ -245,6 +246,7 @@ const TearTicket: React.FC<TearTicketProps> = ({
   recenter = true,
   disabled = false,
   ariaLabel = 'Tear off the stub',
+  tornLabel = '已撕开',
   className = ''
 }) => {
   const reduce = useReducedMotion();
@@ -800,7 +802,7 @@ const TearTicket: React.FC<TearTicketProps> = ({
         </motion.div>
       </div>
       <span className="tear-ticket__sr" role="status">
-        {used ? '已撕开' : ''}
+        {used ? tornLabel : ''}
       </span>
     </div>
   );

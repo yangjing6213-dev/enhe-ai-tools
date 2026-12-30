@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowRight, Clapperboard, Music2, Pause, Play, RotateCcw } from "lucide-react";
-import { featuredSong, type Letter, type Song } from "@/lib/words-2027/letter";
+import { defaultLines, defaultLinesEn, featuredSong, type Letter, type Song } from "@/lib/words-2027/letter";
+import FoldText from "./react-bits/FoldText";
 import GridMotion from "./react-bits/GridMotion";
 import TearTicket from "./react-bits/TearTicket";
 import RotatingText, { type RotatingTextRef } from "./react-bits/RotatingText";
@@ -11,7 +12,7 @@ import ElasticSlider from "./react-bits/ElasticSlider";
 import { readSong } from "./files";
 import "./scene.css";
 
-function Ticket({ letter, vertical, onOpen }: { letter: Letter; vertical: boolean; onOpen: () => void }) {
+function Ticket({ letter, vertical, onOpen, english }: { letter: Letter; english: boolean; vertical: boolean; onOpen: () => void }) {
   return (
     <div className="wl-ticket">
       <TearTicket
@@ -20,20 +21,20 @@ function Ticket({ letter, vertical, onOpen }: { letter: Letter; vertical: boolea
         rotate={vertical ? -2 : -4} tiltMax={6} border={false} radius={17} holes={vertical ? 25 : 18}
         notch={12} holeSize={7} roughness={1.4} tearAngle={16} resistance={0.2}
         background="#fff5df" color="#322120" stubBackground="#e63250"
-        onTear={onOpen} ariaLabel="撕开票根"
+        onTear={onOpen} ariaLabel={english ? "Tear off the stub" : "撕开票根"} tornLabel={english ? "Ticket opened" : "已撕开"}
         stub={<div className="wl-stub">
           <span>ADMIT ONE</span>
-          <b>撕 开 {vertical ? <ArrowDown/> : <ArrowRight/>}</b>
+          <b>{english ? "TEAR" : "撕 开"} {vertical ? <ArrowDown/> : <ArrowRight/>}</b>
           <div className="wl-bars" />
           <span>№ 01012027</span>
         </div>}
       >
         <div className="wl-print">
-          <div className="wl-cinema"><Clapperboard size={20}/> 私人放映票 <i/> <span>01 JAN 2027</span></div>
+          <div className="wl-cinema"><Clapperboard size={20}/> {english ? "PRIVATE SCREENING" : "私人放映票"} <i/> <span>01 JAN 2027</span></div>
           <div className="wl-headline">
             <div>
               <strong>2027</strong>
-              <div className="wl-title">想对你说的话</div>
+              <div className="wl-title">{english ? "A note for you" : "想对你说的话"}</div>
             </div>
             <figure>
               <div style={{ backgroundImage: 'url("' + letter.photos[letter.coverIndex ?? 0] + '")' }} />
@@ -48,39 +49,49 @@ function Ticket({ letter, vertical, onOpen }: { letter: Letter; vertical: boolea
           </div>
         </div>
       </TearTicket>
-      <div className="wl-cue" aria-hidden="true">{vertical ? "上下滑动" : "右拉"}或轻点红色票根，开始放映</div>
+      <div className="wl-cue" aria-hidden="true">
+        {english ? (vertical ? "Swipe down or tap the red stub to start" : "Pull right or tap the red stub to start")
+          : (vertical ? "上下滑动" : "右拉") + "或轻点红色票根，开始放映"}
+      </div>
     </div>
   );
 }
 
-function Messages({ letter, onEnd }: { letter: Letter; onEnd: () => void }) {
+function Messages({ letter, onEnd, english }: { letter: Letter; english: boolean; onEnd: () => void }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const rotating = useRef<RotatingTextRef>(null);
-  const line = letter.lines[index];
+  const lines = useMemo(() => english ? letter.lines.map((original, i) =>
+    letter.linesEn?.[i]?.trim() || (original === defaultLines[i] ? defaultLinesEn[i] : original)
+  ) : letter.lines, [english, letter.lines, letter.linesEn]);
+  const line = lines[index];
   // Reserve room for the name, punctuation and highlight padding throughout the reel.
-  const longest = Math.max(...letter.lines.map(text => Array.from(text).length));
-  const units = Array.from(letter.to).length + longest + 2.2;
+  const units = useMemo(() => {
+    const context = document.createElement("canvas").getContext("2d");
+    if (context) context.font = '700 100px "Microsoft YaHei", "微软雅黑", sans-serif';
+    const width = (s: string) => context ? context.measureText(s).width / 100 : Array.from(s).length;
+    return width(letter.to) + Math.max(...lines.map(width)) + 2.2;
+  }, [letter.to, lines]);
   const fontSize = "min(60px, 8cqh, " + (92 / units) + "cqw)";
   useEffect(() => {
     if (paused) return;
     const timer = window.setTimeout(() => {
       if (index === letter.lines.length - 1) onEnd();
       else rotating.current?.next();
-    }, Math.max(3100, Array.from(line).length * 155 + 900));
+    }, Math.max(3100, Array.from(line).length * (english ? 85 : 155) + 900));
     return () => window.clearTimeout(timer);
-  }, [paused, line, index, letter.lines.length, onEnd]);
+  }, [paused, line, index, letter.lines.length, onEnd, english]);
 
   return (
     <div className="wl-words">
       <div className="wl-line" style={{ fontSize }}>
-        <span className="wl-dedication">{letter.to}：</span>
-        <RotatingText ref={rotating} texts={letter.lines} auto={false} loop={false}
+        <span className="wl-dedication">{letter.to}<span className="wl-colon">：</span></span>
+        <RotatingText ref={rotating} texts={lines} auto={false} loop={false}
           highlight highlightColor="rgba(244, 63, 94, 0.55)" animatePresenceInitial
           mainClassName="wl-rotate" staggerDuration={0.013} onNext={setIndex} />
       </div>
       <div className="wl-controls">
-        <button type="button" onClick={() => setPaused(!paused)} aria-label={paused ? "继续放映" : "暂停放映"}>
+        <button type="button" onClick={() => setPaused(!paused)} aria-label={english ? (paused ? "Resume slideshow" : "Pause slideshow") : (paused ? "继续放映" : "暂停放映")}>
           {paused ? <Play size={15}/> : <Pause size={15}/>}
         </button>
         <span>{String(index + 1).padStart(2, "0")} / 10</span>
@@ -90,29 +101,38 @@ function Messages({ letter, onEnd }: { letter: Letter; onEnd: () => void }) {
   );
 }
 
-function Memories({ letter, replay }: { letter: Letter; replay: () => void }) {
+function Memories({ letter, replay, english }: { letter: Letter; english: boolean; replay: () => void }) {
   const [current, setCurrent] = useState(0);
   const [simple, setSimple] = useState(false);
   const fallback = useCallback(() => setSimple(true), []);
-  const items = useMemo(() => letter.photos.map((image, i) => ({ image, alt: "回忆 " + (i + 1) })), [letter.photos]);
+  const title = english ? (letter.from ? "Memories from " + letter.from : "Our favorite memories")
+    : (letter.from ? "来自 " + letter.from + " 的" : "我们的") + "美好记忆";
+  const items = useMemo(() => letter.photos.map((image, i) => ({
+    image, alt: (english ? "Memory " : "回忆 ") + (i + 1),
+    text: (english && letter.photoCaptionsEn?.[i]?.trim()) || letter.photoCaptions?.[i]?.trim() || "",
+  })), [letter.photos, letter.photoCaptions, letter.photoCaptionsEn, english]);
   return (
-    <div className="wl-gallery" role="region" aria-label="回忆相册">
-      <h2>{letter.from ? "来自 " + letter.from + " 的" : "我们的"}美好记忆</h2>
+    <div className="wl-gallery" role="region" aria-label={english ? "Photo album" : "回忆相册"}>
+      <h2 aria-label={title}><FoldText text={title}/></h2>
       {simple ? (
         <div className="wl-album" onScroll={e => {
           const rail = e.currentTarget;
           setCurrent(Math.round(rail.scrollLeft / rail.clientWidth));
         }}>
-          {items.map(({ image, alt }) => <div role="img" key={alt} aria-label={alt} style={{ backgroundImage: 'url("' + image + '")' }}/>)}
+          {items.map(({ image, alt, text }, i) => <figure key={i}>
+            <div role="img" aria-label={alt} style={{ backgroundImage: 'url("' + image + '")' }}/>
+            {text && <figcaption>{text}</figcaption>}
+          </figure>)}
         </div>
       ) : (
         <CircularGallery items={items} bend={3.3} itemAspect={0.82} itemSize={1.24} autoScroll={1.1}
-          gap={0.12} wave={0.65} showTitles={false} borderRadius={0.038}
+          gap={0.12} wave={0.65} showTitles={items.some(item => item.text)} borderRadius={0.038}
+          english={english} textColor="#fff9ed" font={'bold 30px "Microsoft YaHei", "微软雅黑", sans-serif'}
           onActiveChange={setCurrent} onUnavailable={fallback}/>
       )}
       <div className="wl-gallery-foot">
-        <span>{String(current + 1).padStart(2, "0")} / 15　左右滑动{!simple && " · 点击看大图"}</span>
-        <button type="button" onClick={replay}><RotateCcw size={15} /> 再看一次</button>
+        <span>{String(current + 1).padStart(2, "0")} / 15　{english ? "Swipe" : "左右滑动"}{!simple && (english ? " · Tap to enlarge" : " · 点击看大图")}</span>
+        <button type="button" onClick={replay}><RotateCcw size={15} /> {english ? "Replay" : "再看一次"}</button>
       </div>
     </div>
   );
@@ -131,7 +151,9 @@ function musicSource(song: Song) {
 // Editor previews can move between the page and a full-screen dialog.
 type PlayerSettings = React.RefObject<{ volume: number; paused: boolean }>;
 
-function Player({ song, sample, settings }: { song: Song | null; sample: boolean; settings?: PlayerSettings }) {
+function Player({ song, sample, settings, english, toggle }: {
+  song: Song | null; sample: boolean; settings?: PlayerSettings; english: boolean; toggle: () => void;
+}) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const [volume, setVolume] = useState(() => settings?.current.volume ?? 55);
@@ -188,11 +210,14 @@ function Player({ song, sample, settings }: { song: Song | null; sample: boolean
     };
   }, [status, play, current]);
 
-  if (!current && !sample) return null;
   return (
     <div className="wl-player">
-      <audio ref={audioRef} loop preload="auto" onPlaying={() => setStatus("playing")}
-        onPause={() => setStatus("paused")} onError={() => setStatus("error")} />
+      <button type="button" className="wl-language" lang={english ? "zh-CN" : "en"}
+        onClick={toggle} aria-label={english ? "切换至中文" : "Switch to English"}>
+        {english ? "中文" : "EN"}
+      </button>
+      {current && <audio ref={audioRef} loop preload="auto" onPlaying={() => setStatus("playing")}
+        onPause={() => setStatus("paused")} onError={() => setStatus("error")} />}
       {sample && <>
         <input type="file" hidden ref={picker} accept="audio/*" onChange={async e => {
           const file = e.target.files?.[0];
@@ -203,12 +228,12 @@ function Player({ song, sample, settings }: { song: Song | null; sample: boolean
             setFileError("");
           } catch (error) { setFileError((error as Error).message); }
         }}/>
-        <button type="button" onClick={() => picker.current?.click()} aria-label="选择本机音乐" title="换成本机音乐">
-          <Music2 size={16}/>{!current && "加音乐"}
+        <button type="button" onClick={() => picker.current?.click()} aria-label={english ? "Choose music" : "选择本机音乐"} title={english ? "Use local music" : "换成本机音乐"}>
+          <Music2 size={16}/>{!current && (english ? "Add music" : "加音乐")}
         </button>
       </>}
       {current && <>
-        <button type="button" aria-label={status === "playing" ? "暂停音乐" : "播放音乐"} title={current.name} onClick={() => {
+        <button type="button" aria-label={status === "playing" ? (english ? "Pause music" : "暂停音乐") : (english ? "Play music" : "播放音乐")} title={current.name} onClick={() => {
           const audio = audioRef.current!;
           if (settings) settings.current.paused = !audio.paused;
           if (audio.paused) play(audio);
@@ -217,13 +242,13 @@ function Player({ song, sample, settings }: { song: Song | null; sample: boolean
             audio.pause();
           }
         }}>{status === "playing" ? <Pause size={16}/> : <Play size={16}/>}</button>
-        <ElasticSlider value={volume} onChange={setVolume} valuePosition="none" ariaLabel="音乐音量"
+        <ElasticSlider value={volume} onChange={setVolume} valuePosition="none" ariaLabel={english ? "Volume" : "音乐音量"}
           rightIcon={null} thickness={4} activeThickness={8} rangeColor="#fff" />
       </>}
       <div className="wl-player-info">
         {fileError ? <small role="alert">{fileError}</small> :
-          status === "error" ? <small role="alert">音乐无法播放，请换个浏览器打开</small> :
-          status === "blocked" && <small role="status">轻点画面播放音乐</small>}
+          status === "error" ? <small role="alert">{english ? "Try a different browser to play music." : "音乐无法播放，请换个浏览器打开"}</small> :
+          status === "blocked" && <small role="status">{english ? "Tap to play music" : "轻点画面播放音乐"}</small>}
         {current?.name === featuredSong && <small>
           <a href="https://joshwoodward.bandcamp.com/track/shade" target="_blank" rel="noreferrer">Shade · Josh Woodward</a>
           {" · "}<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>
@@ -233,9 +258,10 @@ function Player({ song, sample, settings }: { song: Song | null; sample: boolean
   );
 }
 
-export function LetterScene({ letter, sample = false, settings }: {
-  letter: Letter; sample?: boolean; settings?: PlayerSettings;
+export function LetterScene({ letter, sample = false, settings, english: initialEnglish = false }: {
+  letter: Letter; sample?: boolean; settings?: PlayerSettings; english?: boolean;
 }) {
+  const [english, setEnglish] = useState(initialEnglish);
   const [stage, setStage] = useState<"ticket" | "words" | "gallery">("ticket");
   const [vertical, setVertical] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -251,21 +277,21 @@ export function LetterScene({ letter, sample = false, settings }: {
     return () => resize.disconnect();
   }, []);
   return (
-    <div className="wl-scene" ref={root} data-step={stage} data-vertical={vertical}>
+    <div className="wl-scene" ref={root} lang={english ? "en" : "zh-CN"} data-step={stage} data-vertical={vertical}>
       <div className="wl-wall" aria-hidden>
         <GridMotion items={letter.photos} rows={vertical ? 5 : 4} aspectRatio={vertical ? 1.09 : 1.31}
           dim={0.23} gap={vertical ? 9 : 14} speed={18} radius={10} angle={-12} spotlight={0.55} fade={0} />
       </div>
       <div className="wl-screen" />
       <a className="wl-mark" href="https://www.enhe-tech.com.cn/" target="_blank" rel="noopener noreferrer"
-        aria-label="恩禾 ENHE AI 官网" title="恩禾 ENHE AI 官网"
+        aria-label={english ? "ENHE AI homepage" : "恩禾 ENHE AI 官网"} title={english ? "ENHE AI" : "恩禾 ENHE AI 官网"}
         style={{ backgroundImage: 'url("/words-2027/enhe-logo.png")' }} />
-      <Player song={letter.song} sample={sample} settings={settings}/>
+      <Player song={letter.song} sample={sample} settings={settings} english={english} toggle={() => setEnglish(value => !value)}/>
       {stage === "ticket" && <div className="wl-intro">
-        <Ticket letter={letter} vertical={vertical} onOpen={() => setStage("words")}/>
+        <Ticket letter={letter} english={english} vertical={vertical} onOpen={() => setStage("words")}/>
       </div>}
-      {stage === "words" && <Messages letter={letter} onEnd={showGallery} />}
-      {stage === "gallery" && <Memories letter={letter} replay={() => setStage("ticket")} />}
+      {stage === "words" && <Messages letter={letter} english={english} onEnd={showGallery} />}
+      {stage === "gallery" && <Memories letter={letter} english={english} replay={() => setStage("ticket")} />}
     </div>
   );
 }

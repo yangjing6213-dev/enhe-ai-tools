@@ -3,14 +3,20 @@ import { mkdir, readFile, readdir, rename, unlink, writeFile } from "node:fs/pro
 import path from "node:path";
 import sharp from "sharp";
 import { z } from "zod";
-import { acceptsAudioHeader, featuredSong, maxPhotoLength, maxSongNameLength, type Letter } from "./letter";
+import {
+  acceptsAudioHeader, featuredSong, maxLineEnLength, maxPhotoCaptionEnLength, maxPhotoCaptionLength,
+  maxPhotoLength, maxSongNameLength, normalizeOptionalLines, singleLinePattern, type Letter,
+} from "./letter";
 
 export const orderKey = z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/);
 export const shareInput = z.object({
   letter: z.object({
     to: z.string().min(1).max(12), from: z.string().max(12),
     lines: z.array(z.string().min(1).max(36)).length(10),
+    linesEn: z.array(z.string().max(maxLineEnLength).regex(singleLinePattern)).length(10).optional(),
     photos: z.array(z.string().max(maxPhotoLength)).length(15),
+    photoCaptions: z.array(z.string().max(maxPhotoCaptionLength).regex(singleLinePattern)).length(15).optional(),
+    photoCaptionsEn: z.array(z.string().max(maxPhotoCaptionEnLength).regex(singleLinePattern)).length(15).optional(),
     coverIndex: z.number().int().min(0).max(14).optional(),
     song: z.object({ name: z.string().min(1).max(maxSongNameLength), src: z.string().max(16 * 1024 * 1024 + 64) }).strict().nullable(),
   }).strict(),
@@ -71,7 +77,12 @@ export async function storedLetter(letter: Letter): Promise<Letter> {
     const bytes = await image.rotate().resize(1280, 1280, { fit: "inside", withoutEnlargement: true }).webp({ quality: 88 }).toBuffer();
     photos.push("data:image/webp;base64," + bytes.toString("base64"));
   }
-  return { to: letter.to, from: letter.from, lines: letter.lines, photos, song, coverIndex: letter.coverIndex ?? 0 };
+  return {
+    to: letter.to, from: letter.from, lines: letter.lines, photos, song, coverIndex: letter.coverIndex ?? 0,
+    linesEn: normalizeOptionalLines(letter.linesEn),
+    photoCaptions: normalizeOptionalLines(letter.photoCaptions),
+    photoCaptionsEn: normalizeOptionalLines(letter.photoCaptionsEn),
+  };
 }
 
 type Shared = { letter: Letter; usageId: string; orderId?: string };

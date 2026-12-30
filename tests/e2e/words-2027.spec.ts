@@ -40,6 +40,13 @@ test("2027 photo letter previews fifteen local photos, ten lines and a replay wi
   expect(picker.isMultiple()).toBe(true);
   await picker.setFiles(demoPhotos.map(name => "public" + name));
   await expect(page.getByText("15 / 15", { exact: true })).toBeVisible({ timeout: 20_000 });
+  const caption = (index: number) => page.getByLabel("第 " + index + " 张照片的配文", { exact: true });
+  await caption(1).fill("一起看过的晚霞");
+  await page.getByLabel("填写英文配文", { exact: true }).click();
+  await page.getByLabel("第 1 张照片的英文配文", { exact: true }).fill("We watched the sunset together.");
+  await page.getByLabel("填写原文配文", { exact: true }).click();
+  await caption(7).fill("第七张的笑脸");
+  await caption(8).fill("我们的小路");
   const ticketPhoto = page.locator(".wl-headline figure > div");
   const coverPicker = page.getByRole("button", { name: "选择票面照片" });
   const seventh = await page.getByRole("button", { name: "替换照片 7", exact: true })
@@ -51,10 +58,13 @@ test("2027 photo letter previews fifteen local photos, ten lines and a replay wi
   await page.getByRole("button", { name: "移除照片 3", exact: true }).click();
   await expect.poll(matchesSelected).toBe(true);
   await expect(page.getByText("第 6 张", { exact: true })).toBeVisible();
+  await expect(caption(6)).toHaveValue("第七张的笑脸");
   await page.getByRole("button", { name: "移除照片 6", exact: true }).click();
   await expect(page.getByText("第 1 张", { exact: true })).toBeVisible();
   await page.locator('input[accept^="image"]').setInputFiles(demoPhotos.slice(0, 2).map(file => "public" + file));
   await expect(page.getByText("15 / 15", { exact: true })).toBeVisible();
+  await expect(caption(6)).toHaveValue("我们的小路");
+  await expect(caption(15)).toHaveValue("");
   await page.getByRole("button", { name: "想说的话", exact: true }).click();
   await page.getByLabel("第 10 句想说的话").fill("一起去看海吧");
   await page.getByRole("button", { name: "配乐", exact: true }).click();
@@ -107,7 +117,10 @@ test("2027 photo letter previews fifteen local photos, ten lines and a replay wi
   await expect.poll(() => preview.evaluate(el => {
     const name = el.querySelector(".wl-dedication")!.getBoundingClientRect();
     const words = el.querySelector(".wl-rotate")!.getBoundingClientRect();
-    return name.right <= words.left && Math.abs(name.top + name.height / 2 - words.top - words.height / 2) < 2;
+    const colon = el.querySelector(".wl-colon")?.getBoundingClientRect();
+    const centerY = words.top + words.height / 2;
+    return name.right <= words.left && Math.abs(name.top + name.height / 2 - centerY) < 2
+      && !!colon && Math.abs(colon.top + colon.height / 2 - centerY) < 1;
   })).toBe(true);
   await expect(preview.locator("audio")).toHaveJSProperty("paused", false);
   await expect(preview.locator("audio")).toHaveJSProperty("loop", true);
@@ -115,6 +128,13 @@ test("2027 photo letter previews fifteen local photos, ten lines and a replay wi
   await expect(text).toHaveCSS("font-size", fontSize);
   await expect(preview.locator(".wl-gallery")).toBeVisible({ timeout: 8_000 });
   await expect(preview.locator(".wl-gallery h2")).toHaveText("来自 知夏 的美好记忆");
+  await expect(preview.getByText("一起看过的晚霞", { exact: true }).first()).toBeVisible();
+  await expect(preview.getByText("第七张的笑脸", { exact: true })).toHaveCount(0);
+  await expect(preview.locator(".wl-fold-piece").first()).toHaveCSS("color", "rgb(255, 255, 255)");
+  await preview.getByRole("button", { name: "Switch to English" }).click();
+  await expect(preview.locator(".wl-gallery h2")).toHaveText("Memories from 知夏");
+  await expect(preview.getByText("We watched the sunset together.", { exact: true }).first()).toBeAttached();
+  await preview.getByRole("button", { name: "切换至中文" }).click();
   await expect(preview.locator(".wl-gallery")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(preview.getByRole("link", { name: "恩禾 ENHE AI 官网" })).toBeVisible();
   await preview.getByText("再看一次").click();
@@ -202,10 +222,13 @@ test("photo letter keeps drafts through login, charges once and restores a gener
   await prepare();
   await page.getByRole("button", { name: "选择票面照片" }).click();
   await page.getByRole("button", { name: "将第 15 张设为票面" }).click();
+  const lastCaption = page.getByLabel("第 15 张照片的配文", { exact: true });
+  await lastCaption.fill("去看没看完的海");
   await page.getByRole("button", { name: /登录后生成/ }).click();
   await page.waitForURL(/resume=1/);
   await expect(page.getByLabel("送给谁", { exact: true })).toHaveValue("小夏");
   expect(requests).toEqual([]);
+  await expect(lastCaption).toHaveValue("去看没看完的海");
   await page.getByLabel("支付方式").selectOption("wechat");
   await page.getByRole("button", { name: /支付 2 元/ }).click();
   await page.waitForURL(/orderId=mock-order/);
@@ -237,6 +260,7 @@ test("photo letter keeps drafts through login, charges once and restores a gener
   expect(shares).toHaveLength(2);
   expect(shares[1].orderId).toBe("mock-order");
   expect(shares[1].letter.coverIndex).toBe(14);
+  expect(shares[1].letter.photoCaptions).toEqual([...Array(14).fill(""), "去看没看完的海"]);
   expect(shares[1].letter.song?.src).toMatch(/^data:audio\/mpeg;base64,/);
   expect(await fingerprint(shares[1].letter)).toBe(checkout!.digest);
   await page.getByRole("button", { name: "复制链接" }).click();
@@ -321,6 +345,10 @@ test("shared photo letter keeps the ENHE link through playback and uses a privat
   await expect(audio).toHaveJSProperty("paused", true);
   await page.locator(".wl-stub b").click();
   await expect(page.locator(".wl-dedication")).toHaveText("阿星：");
+  await page.getByRole("button", { name: "Switch to English" }).click();
+  await expect(page.locator(".text-rotate-sr-only")).toHaveText("写给你的第1句话");
+  await expect(audio).toHaveJSProperty("paused", true);
+  await page.getByRole("button", { name: "切换至中文" }).click();
   await expect(mark).toBeVisible();
   await expect(audio).toHaveJSProperty("paused", true);
   await page.getByRole("button", { name: "播放音乐" }).click();

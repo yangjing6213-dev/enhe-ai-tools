@@ -79,7 +79,7 @@ describe("ENHE Phase 2C.1.2 production copy compliance", () => {
       "AI Workflow",
       "AI Services",
       "AI Table Cleaner",
-      "AI Words for You (ZH)",
+      "AI Words for You",
       "AI Use Cases",
       "Smart SEO Audit",
     ]);

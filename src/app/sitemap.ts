@@ -20,7 +20,6 @@ import {
   buildAvailableLanguageAlternates as buildSeoAvailableLanguageAlternates,
 } from "@/lib/seo";
 import { shouldIndexEnglishToolPage } from "@/lib/tool-localization";
-import { wordsPath } from "@/lib/words-2027/product";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 300;
@@ -176,9 +175,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: absoluteSitemapUrl(route.path),
       ...(route.lastModified && !dynamicListingPaths.has(stripLocalePrefix(route.path)) ? { lastModified: new Date(route.lastModified) } : {}),
       alternates: {
-        languages: route.path === wordsPath
-          ? buildAvailableLanguageAlternates(route.path, ["zh"])
-          : buildLanguageAlternates(getCanonicalSourcePath(route.path)),
+        languages: buildLanguageAlternates(getCanonicalSourcePath(route.path)),
       },
       changeFrequency:
         route.path === "/" || route.path === "/en"

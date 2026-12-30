@@ -18,12 +18,12 @@
 .panel, .viewer { min-width: 0; }
 .viewer { position: sticky; top: 92px; }
 .stage { height: clamp(430px, 41vw, 535px); overflow: hidden; border-radius: 22px; }
-.toolbar, .panel, .pair input, .lines input, .checkout select {
+.toolbar, .panel, .pair input, .lines input, .captions input, .checkout select {
   background: white; border: 1px solid var(--line); border-radius: 14px;
 }
 .toolbar, .tabs, .subheading, .checkout label, .hint, .pair, .music, .lines label { display: flex; align-items: center; gap: 10px; }
 .toolbar { gap: 18px; justify-content: flex-end; padding: 6px 18px; margin-top: 12px; font-size: 14px; }
-.toolbar span, .toolbar button, .tabs button, .primary, .music button, .close, .drop, .tiles button {
+.toolbar span, .toolbar button, .tabs button, .primary, .music button, .close, .drop, .thumbnail, .add, .remove {
   display: flex; justify-content: center; align-items: center; gap: 7px; cursor: pointer;
   min-height: 42px; font-weight: 650; transition: background-color .16s, transform .16s;
 }
@@ -39,26 +39,34 @@
 .fields { margin: 0; min-width: 0; padding: 0; border: none; display: grid; gap: 13px; font-size: 14px; }
 .fields p,.subheading span,.drop span,.checkout small { font-size: 13px; line-height: 1.65; color: var(--muted); font-weight: 400; }
 .pair label { font-weight: 700; flex: 1; min-width: 0; }
-.pair input, .lines input, .checkout select { display: block; font-size: 15px; color: #35282a; font-weight: 400; padding: 10px 12px; width: 100%; min-width: 0; border-radius: 10px; }
+.pair input, .lines input, .captions input, .checkout select { display: block; font-size: 15px; color: #35282a; font-weight: 400; padding: 10px 12px; width: 100%; min-width: 0; border-radius: 10px; }
 .pair input { margin-top: 7px; }
 .editor input:focus-visible, .editor button:focus-visible, .editor select:focus-visible { outline: 2px solid #e74a67; outline-offset: 2px; }
 .subheading, .checkout label { justify-content: space-between; font-size: 14px; font-weight: 700; }
 .subheading { margin-top: 6px; }
 .drop { border: 1px dashed #e7b4b7; border-radius: 16px; height: 174px; flex-direction: column; background: var(--surface); color: var(--berry); padding: 8px; }
-.panel .drop, .panel .tiles button:first-child { border-radius: 14px !important; }
+.panel .drop, .panel .thumbnail { border-radius: 14px !important; }
 .drop b { font-size: 16px; }
-.drop:hover, .music button[aria-pressed=true] { background: #fff0ee; color: var(--berry); border-color: #e7b4b7; }
+.drop:hover, .add:hover, .music button[aria-pressed=true] { background: #fff0ee; color: var(--berry); border-color: #e7b4b7; }
 .cover { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 12px; border-radius: 12px; background: var(--surface); }
 .cover span { font-size: 13px; color: var(--muted); }
 .cover button { margin-left: auto; min-height: 40px; padding: 0 6px; font-size: 13px; font-weight: 700; color: var(--berry); cursor: pointer; }
 .cover button:hover { text-decoration: underline; }
 .coverBadge { position: absolute; bottom: 0; left: 0; padding: 2px 7px; border-radius: 0 9px 0 12px; background: var(--berry); color: white; font-size: 11px; }
-.tiles button:has(.coverBadge) { box-shadow: 0 0 0 2px var(--berry); }
+.thumbnail:has(.coverBadge) { box-shadow: 0 0 0 2px var(--berry); }
 .tiles button[aria-pressed=false]:hover { box-shadow: 0 0 0 2px #e7b4b7; }
 .tiles { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 8px; }
-.tiles div { position: relative; }
-.tiles button { border-radius: 9px; background: #f7f2ef center / cover; width: 100%; aspect-ratio: 1.15; }
-.tiles button + button { position: absolute; right: 1px; top: 1px; background: #1c0f14b3; color: white; width: 23px; height: 23px; min-height: 23px; border-radius: 99px; }
+.thumbnail { position: relative; background: #f7f2ef center / cover; width: 100%; aspect-ratio: 1.15; }
+.language { display: flex; gap: 2px; padding: 3px; background: #f7f3f2; border-radius: 11px; }
+.language button { min-height: 34px; padding: 0 12px; font-size: 13px; color: var(--muted); cursor: pointer; border-radius: 9px; }
+.language button[aria-pressed=true] { background: white; color: var(--berry); box-shadow: 0 2px 5px #39241d17; }
+.captions { display: grid; gap: 10px; padding: 4px; max-height: 298px; overflow-y: auto; scrollbar-width: thin; }
+.captions > div { display: flex; align-items: center; min-width: 0; gap: 8px; }
+.captions .thumbnail { flex: 0 0 50px; width: 50px; height: 50px; }
+.captions input { flex: 1; padding-inline: 9px; }
+.remove { flex: 0 0 36px; border-radius: 10px; color: var(--muted); }
+.remove:hover { color: var(--berry); background: #fff0ee; }
+.add { border: 1px dashed #e7b4b7; border-radius: 12px; background: var(--surface); color: var(--berry); }
 .lines { display: grid; gap: 7px; }
 .lines label { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: #b76974; min-width: 0; }
 .lines input { font-size: 15px; line-height: 1.4; }
@@ -91,7 +99,11 @@
 .dialog { position: fixed; border: none; inset: 0; padding: 0; margin: 0; width: 100%; max-width: none; height: 100%; max-height: none; background: #171319; }
 .dialog::backdrop { background: #171319; }
 .dialog .close { position: absolute; left: calc(4cqw + 56px); top: max(20px,4vh,env(safe-area-inset-top)); min-height: 39px; font-size: 14px; border-radius: 24px; border: 1px solid #ffffff77; color: #fff; background: #19171aa1; padding-inline: 14px; }
-@media (max-width: 380px) {
+.editor[lang=en] .coverBadge { font-size: 10px; padding-inline: 5px; }
+.editor[lang=en] .language button { padding-inline: 9px; }
+.editor[lang=en] .tabs button:nth-child(2) { flex: 1.45; }
+.editor[lang=en] .toolbar { flex-wrap: wrap; }
+@media (max-width: 435px) {
   .dialog .close { left: calc(4vw + 42px); font-size: 12px; padding-inline: 7px; gap: 3px; }
 }
 @media (max-width: 900px) {
@@ -102,10 +114,16 @@
   .toolbar { font-size: 13px; gap: 12px; padding: 3px 10px; justify-content: flex-start; }
   .toolbar span { order: 3; margin: 0 0 0 auto; }
   .toolbar span,.toolbar button { gap: 4px; }
-  .pair input,.lines input { font-size: 16px; }
+  .pair input,.lines input,.captions input { font-size: 16px; }
 }
 @media (max-width: 360px) {
+  .dialog .close span span { display: none; }
   .tabs button,.toolbar { font-size: 12px; gap: 4px; }
   .toolbar { gap: 10px; }
+  .editor[lang=en] .toolbar { gap: 6px; }
+  .editor[lang=en] .toolbar span svg { display: none; }
+  .editor[lang=en] .cover { gap: 5px; padding-inline: 7px; }
+  .editor[lang=en] .shareActions { flex-direction: column; }
+  .editor[lang=en] .checkout label { font-size: 13px; }
 }
 :global(.dark) .heading, :global(.dark) .heading p, :global(.dark) .hint { color: #f8eee7; }

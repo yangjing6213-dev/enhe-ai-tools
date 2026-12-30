@@ -279,9 +279,15 @@ describe("sitemap canonical URL contract", () => {
       "https://www.enhe-tech.com.cn/en/online-tools/seo-geo-audit",
       "https://www.enhe-tech.com.cn/online-tools/table-cleaner",
       "https://www.enhe-tech.com.cn/online-tools/newyear-card",
+      "https://www.enhe-tech.com.cn/en/online-tools/newyear-card",
     ]);
-    expect(entries.find((entry) => entry.url.endsWith("/online-tools/newyear-card"))?.alternates?.languages)
-      .toEqual({ "x-default": "https://www.enhe-tech.com.cn/online-tools/newyear-card", "zh-CN": "https://www.enhe-tech.com.cn/online-tools/newyear-card" });
+    for (const entry of entries.filter((entry) => entry.url.endsWith("/online-tools/newyear-card"))) {
+      expect(entry.alternates?.languages).toEqual({
+        "x-default": "https://www.enhe-tech.com.cn/online-tools/newyear-card",
+        "zh-CN": "https://www.enhe-tech.com.cn/online-tools/newyear-card",
+        "en-US": "https://www.enhe-tech.com.cn/en/online-tools/newyear-card",
+      });
+    }
 
     for (const machineReadable of [
       "/llms.txt",

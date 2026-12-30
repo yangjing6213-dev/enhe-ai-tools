@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultLines, encodeLetter, fillTemplate, fingerprint, songOptions, validateLetter, type Letter } from "./letter";
+import { defaultLines, defaultLinesEn, encodeLetter, fillTemplate, fingerprint, songOptions, validateLetter, type Letter } from "./letter";
 
 const sample: Letter = {
   to: "小禾", from: "", lines: defaultLines,
@@ -33,9 +33,57 @@ describe("2027 photo letter", () => {
     const digest = "2cef524845f5a370f09c958f7dd28c260ad1b469a96d9bac3774387816978738";
     expect(await fingerprint(old)).toBe(digest);
     expect(await fingerprint({ ...old, coverIndex: 0 })).toBe(digest);
+    expect(await fingerprint({ ...old, coverIndex: 0, photoCaptions: Array(15).fill("  ") })).toBe(digest);
+    expect(await fingerprint({ ...old, linesEn: Array(10).fill(" "), photoCaptionsEn: Array(15).fill("") })).toBe(digest);
     expect(await fingerprint({ ...old, coverIndex: 14 })).not.toBe(digest);
     for (const coverIndex of [0, 14]) expect(validateLetter({ ...sample, coverIndex })).toBe("");
     for (const coverIndex of [-1, 1.5, 15, NaN]) expect(validateLetter({ ...sample, coverIndex })).toContain("照片");
+  });
+
+  it("accepts an optional single line of up to 24 characters per photo", () => {
+    const captions = [...Array(14).fill(""), "海".repeat(24)];
+    expect(validateLetter({ ...sample, photoCaptions: captions })).toBe("");
+    const invalid = ["海".repeat(25), "分\n行", "分\r行", "分\u2028行", "分\u2029行"];
+    for (const photoCaptions of [captions.slice(1), [...captions, ""], ...invalid.map(value => [...captions.slice(1), value])]) {
+      expect(validateLetter({ ...sample, photoCaptions })).toContain("照片");
+    }
+  });
+
+  it("binds nonempty captions to their photo positions without changing uncaptioned orders", async () => {
+    const previous = { ...sample, coverIndex: 14 };
+    const empty = Array(15).fill("");
+    const previousDigest = await fingerprint(previous);
+    expect(await fingerprint({ ...previous, photoCaptions: empty })).toBe(previousDigest);
+    const photoCaptions = [...empty.slice(1), " 最后一张 "];
+    const digest = await fingerprint({ ...previous, photoCaptions });
+    expect(digest).not.toBe(previousDigest);
+    expect(digest).toBe(await fingerprint({ ...previous, photoCaptions: [...empty.slice(1), "最后一张"] }));
+    expect(digest).not.toBe(await fingerprint({ ...previous, photoCaptions: ["最后一张", ...empty.slice(1)] }));
+    expect(photoCaptions[14]).toBe(" 最后一张 ");
+  });
+
+  it("provides one English example for each original line", () => {
+    expect(defaultLinesEn).toHaveLength(defaultLines.length);
+    expect(defaultLinesEn.every(line => line.trim())).toBe(true);
+    expect(validateLetter({ ...sample, linesEn: defaultLinesEn })).toBe("");
+  });
+
+  it.each([
+    { field: "linesEn", count: 10, limit: 72 }, { field: "photoCaptionsEn", count: 15, limit: 48 },
+  ])("validates and binds optional English text by position in $field", async ({ field, count, limit }) => {
+    const previous = { ...sample, photoCaptions: Array(15).fill("照片"), coverIndex: 3 };
+    const slots = Array(count - 1).fill("");
+    const withText = (values: string[]) => ({ ...previous, [field]: values });
+    expect(validateLetter(withText([...slots, "a".repeat(limit)]))).toBe("");
+    for (const invalid of [slots, [...slots, "", ""], [...slots, "a".repeat(limit + 1)], [...slots, "line\nbreak"]]) {
+      expect(validateLetter(withText(invalid))).toContain("英文");
+    }
+    const digest = await fingerprint(previous);
+    expect(await fingerprint(withText([...slots, " "]))).toBe(digest);
+    const translated = await fingerprint(withText([...slots, " sky "]));
+    expect(translated).not.toBe(digest);
+    expect(translated).toBe(await fingerprint(withText([...slots, "sky"])));
+    expect(translated).not.toBe(await fingerprint(withText(["sky", ...slots])));
   });
 
   it("binds the order to the exact content, including the song, photos and last line", async () => {
@@ -49,7 +97,7 @@ describe("2027 photo letter", () => {
     ]) expect(await fingerprint({ ...sample, ...change })).not.toBe(digest);
   });
   it("never parses a name or message as markup or as a replacement pattern", () => {
-    const letter = { ...sample, to: "</script><script>", from: "$&$'🌸" };
+    const letter = { ...sample, to: "</script><script>", from: "$&$'🌸", photoCaptions: Array(15).fill("</script>$&") };
     const json = encodeLetter(letter);
     expect(json).not.toContain("<");
     expect(JSON.parse(json)).toEqual(letter);

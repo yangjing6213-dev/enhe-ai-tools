@@ -2,7 +2,7 @@ import type { Locale } from "@/lib/dictionaries";
 import { buildSeoFriendlySlug } from "@/lib/admin-form";
 import { resolveAiNewsCanonicalSlug, restoredAiNewsSlugs } from "@/lib/ai-news";
 import { buildLocalePath } from "@/lib/seo";
-import { wordsPath, wordsSlug } from "@/lib/words-2027/product";
+import { wordsSlug } from "@/lib/words-2027/product";
 
 const explicitToolCanonicalSlugs: Record<string, string> = {
   "table-cleaner": "table-cleaner",
@@ -57,7 +57,6 @@ export function buildCanonicalToolPath(
   },
   locale: Locale
 ) {
-  if (tool.slug === wordsSlug) return wordsPath;
   return buildLocalePath(`${getCanonicalToolBasePath(tool)}/${getCanonicalToolSlug(tool)}`, locale);
 }
 

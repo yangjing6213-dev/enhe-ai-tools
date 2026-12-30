@@ -6,7 +6,7 @@ import type { Letter } from "@/lib/words-2027/letter";
 import { LetterScene } from "./scene";
 import styles from "./shared-letter.module.css";
 
-export function SharedLetter() {
+export function SharedLetter({ english = false }: { english?: boolean }) {
   const [letter, setLetter] = useState<Letter | null>(null);
   const [error, setError] = useState("");
 
@@ -20,7 +20,7 @@ export function SharedLetter() {
       setError("");
       const token = location.hash.slice(1);
       if (!/^[a-f0-9]{64}$/.test(token)) {
-        setError("分享链接不完整，请让对方重新发送。");
+        setError(english ? "This link is incomplete. Ask the sender to share it again." : "分享链接不完整，请让对方重新发送。");
         return;
       }
       try {
@@ -28,12 +28,12 @@ export function SharedLetter() {
           method: "POST", cache: "no-store", credentials: "omit", signal,
           headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }),
         });
-        if (result.status === 404) { setError("分享链接不完整或作品已不可用。"); return; }
+        if (result.status === 404) { setError(english ? "This link is incomplete or the letter is no longer available." : "分享链接不完整或作品已不可用。"); return; }
         if (!result.ok) throw new Error("Unavailable");
         const data = await result.json() as Letter;
         if (!signal.aborted) setLetter(data);
       } catch {
-        if (!signal.aborted) setError("作品暂时无法打开，请检查网络后刷新页面。");
+        if (!signal.aborted) setError(english ? "Check your connection and refresh the page." : "作品暂时无法打开，请检查网络后刷新页面。");
       }
     }
     void open();
@@ -42,15 +42,15 @@ export function SharedLetter() {
       current.abort();
       window.removeEventListener("hashchange", open);
     };
-  }, []);
+  }, [english]);
 
   return (
-    <div role="main" className={styles.viewer}>
-      {letter ? <LetterScene letter={letter} /> :
+    <div role="main" lang={english ? "en" : "zh-CN"} className={styles.viewer}>
+      {letter ? <LetterScene letter={letter} english={english} /> :
         <div role="status">
-          <strong>2027</strong>
-          <p>{error || "正在装入回忆…"}</p>
-          {error && <Link href="/online-tools/newyear-card">制作我的电影票</Link>}
+          <strong>{english ? "2027 · A note for you" : "2027"}</strong>
+          <p>{error || (english ? "Loading your memories…" : "正在装入回忆…")}</p>
+          {error && <Link href={english ? "/en/online-tools/newyear-card" : "/online-tools/newyear-card"}>{english ? "Make my own ticket" : "制作我的电影票"}</Link>}
         </div>}
     </div>
   );

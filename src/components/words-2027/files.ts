@@ -68,7 +68,8 @@ export async function readSong(file: Blob, name: string): Promise<Song> {
 
 // Persist the exact bytes across login and payment redirects. Keep orders separate
 // so a second tab or a second purchase never overwrites a previously paid letter.
-export async function draft(key: string, value?: Letter | null) {
+type LocalDraft = Letter & { editorView?: { page: number; method: string; preset?: string; url: string } };
+export async function draft(key: string, value?: LocalDraft | null) {
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
     const open = indexedDB.open("enhe-words-2027", 1);
     open.onupgradeneeded = () => open.result.createObjectStore("letters");
@@ -76,7 +77,7 @@ export async function draft(key: string, value?: Letter | null) {
     open.onerror = () => reject(open.error);
   });
   try {
-    return await new Promise<Letter | undefined>((resolve, reject) => {
+    return await new Promise<LocalDraft | undefined>((resolve, reject) => {
       const tx = db.transaction("letters", value === undefined ? "readonly" : "readwrite");
       const store = tx.objectStore("letters");
       if (value === null) store.delete(key);

@@ -7,9 +7,9 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "2027 年，想对你说的话 | 恩禾 ENHE AI", robots: { index: false, follow: false }, referrer: "no-referrer" as const };
 export const viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" as const };
 
-export default async function SharePage({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
-  const { d } = await searchParams;
-  if (!d) return <SharedLetter />;
+export default async function SharePage({ searchParams }: { searchParams: Promise<{ d?: string; lang?: string }> }) {
+  const { d, lang } = await searchParams;
+  if (!d) return <SharedLetter english={lang === "en"} />;
   // Previously sent cards carry their original content in the query string.
   const data = decodeShare(d);
   const expired = data?.exp && data.exp < Date.now();

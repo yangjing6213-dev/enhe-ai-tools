@@ -13,6 +13,7 @@ export type GalleryItem = {
 
 export interface CircularGalleryProps extends Omit<HTMLAttributes<HTMLDivElement>, 'style'> {
   items: GalleryItem[];
+  english?: boolean;
   onUnavailable?: () => void;
   bend?: number;
   textColor?: string;
@@ -119,7 +120,7 @@ type GalleryState = {
   spacing: number;
 };
 
-type LabelSlot = { el: HTMLSpanElement; slot: number | null; font: string; text: string };
+type LabelSlot = { el: HTMLSpanElement; font: string; text: string; widthEm: number; lineEm: number };
 
 type Engine = {
   wake: () => void;
@@ -280,6 +281,7 @@ const link = (gl: WebGL2RenderingContext): Program | null => {
 
 const CircularGallery = ({
   items,
+  english = false,
   onUnavailable,
   bend = 3,
   textColor = '#ffffff',
@@ -490,16 +492,18 @@ const CircularGallery = ({
 
     const measure = () => {
       const s = settingsRef.current;
-      const height = 0.6 * view.height * s.itemSize;
-      const width = height * s.itemAspect;
+      const naturalHeight = 0.6 * view.height * s.itemSize;
+      const height = s.showTitles ? Math.min(naturalHeight, view.height * 0.68) : naturalHeight;
+      // Widen thumbnails in short previews so two lines of text stay legible.
+      const width = Math.max(height * s.itemAspect, s.showTitles ? Math.min(174, view.height * 0.94) : 0);
       const scale = Math.min(1, (view.width * 0.82) / width);
       return { w: width * scale, h: height * scale, spacing: width * scale * (1 + s.gap) };
     };
 
-    const arcOf = (x: number) => {
+    const arcOf = (x: number, maxDepth: number) => {
       const s = settingsRef.current;
-      if (!s.bend) return { y: 0, angle: 0 };
-      const depth = (Math.abs(s.bend) * view.height) / WORLD_HEIGHT;
+      const depth = Math.min(maxDepth, (Math.abs(s.bend) * view.height) / WORLD_HEIGHT);
+      if (!depth) return { y: 0, angle: 0 };
       const half = Math.max(view.width, view.height * 1.9) / 2;
       const radius = (half * half + depth * depth) / (2 * depth);
       const reach = Math.min(Math.abs(x), half, radius * 0.999);
@@ -508,7 +512,7 @@ const CircularGallery = ({
       return s.bend > 0 ? { y: -arc, angle: -angle } : { y: arc, angle };
     };
 
-    const captionSize = () => clamp(view.height * 0.045, 15, 22);
+    const captionSize = () => Math.min(view.width / 15, clamp(view.height * 0.045, 12, 22));
 
     const ensurePool = (spacing: number) => {
       const size = Math.ceil(view.width / Math.max(spacing, 1)) + 8;
@@ -519,7 +523,7 @@ const CircularGallery = ({
         el.className = CLASSES.label;
         el.style.opacity = '0';
         labelLayer.appendChild(el);
-        return { el, slot: null, font: '', text: '' };
+        return { el, font: '', text: '', widthEm: 0, lineEm: 0 };
       });
     };
 
@@ -528,14 +532,25 @@ const CircularGallery = ({
       const list = s.items;
       const count = list.length;
       const { w, h, spacing } = measure();
+      // Preserve the current photo on resize and when only one language has captions.
+      if (state.spacing > 1 && spacing !== state.spacing) {
+        const ratio = spacing / state.spacing;
+        state.scroll *= ratio;
+        state.target *= ratio;
+        if (state.drag) state.drag.start *= ratio;
+      }
       state.spacing = spacing;
       const introEase = 1 - Math.pow(1 - state.intro, 3);
       const scroll = state.scroll + (1 - introEase) * spacing * 1.6;
       const margin = Math.max(20, Math.min(view.width, view.height) * 0.06);
-      const baseLabel = h * 0.072 * fontScale(fontRef.current);
+      const baseLabel = Math.min(w / 14.5, 20 * fontScale(fontRef.current));
+      // Leave space below the outer cards for two lines, including the hover lift.
+      const titleHeight = s.showTitles ? baseLabel * 3.5 : 0;
+      const titleLift = s.showTitles ? Math.min(view.height * 0.12, titleHeight / 2 + view.height * 0.04) : 0;
+      const maxDepth = s.showTitles ? Math.max(0, view.height * 0.47 + titleLift - h * 0.52 - titleHeight) : Infinity;
       const openFrame = (item: GalleryItem): Frame => {
         const aspect = textureFor(item.image).aspect || w / h;
-        const titleSpace = item.text && s.showTitles ? captionSize() * 2.4 : 0;
+        const titleSpace = item.text?.trim() && s.showTitles ? captionSize() * 3.5 : 0;
         const captionSpace = titleSpace + (item.description ? 52 : 0);
         const width = Math.min(view.width - margin * 2, (view.height - margin * 2 - captionSpace) * aspect);
         return { width, height: width / aspect, y: captionSpace / 2, titleSpace };
@@ -554,7 +569,7 @@ const CircularGallery = ({
         const focus = ease(state.focus.get(slot) || 0);
         let x = slot * spacing - scroll;
         x += Math.sign(x - activeX) * state.open * (1 - focus) * spread;
-        const arc = arcOf(x);
+        const arc = arcOf(x, maxDepth);
         const frame = focus > 0 ? openFrame(item) : activeFrame;
         const order = Math.abs(slot * spacing - state.scroll) / spacing;
         const shown = ease(clamp(state.intro * 2.2 - order * 0.22, 0, 1));
@@ -566,7 +581,7 @@ const CircularGallery = ({
           item,
           entry,
           x: mix(x, 0, focus),
-          y: mix(arc.y, frame.y, focus) - (1 - shown) * h * 0.18,
+          y: mix(arc.y + titleLift, frame.y, focus) - (1 - shown) * h * 0.18,
           angle: arc.angle * (1 - focus),
           w: mix(w, frame.width, focus) * lift,
           h: mix(h, frame.height, focus) * lift,
@@ -575,7 +590,7 @@ const CircularGallery = ({
           dim: state.open * (1 - focus) * 0.4,
           gray: s.grayscale ? 1 - Math.max(hover, focus, slot === state.active ? state.ring : 0) : 0,
           focus,
-          labelAlpha: mix(1 - state.open, 1, focus),
+          labelAlpha: mix(1 - state.open, 1, focus) * ease(clamp((shown - 0.8) * 5, 0, 1)),
           labelSize: mix(baseLabel, captionSize(), focus),
           frame
         };
@@ -658,33 +673,51 @@ const CircularGallery = ({
       };
       if (s.showTitles) {
         cards.forEach(card => {
-          if (!card.item.text) return;
+          const text = card.item.text?.trim();
+          if (!text) return;
           const entry = pool[wrap(card.slot, pool.length)];
           used.add(entry);
-          if (entry.slot !== card.slot || entry.text !== card.item.text) {
-            entry.slot = card.slot;
-            entry.text = card.item.text;
-            entry.el.textContent = card.item.text;
-          }
-          if (entry.font !== font) {
+          if (entry.text !== text || entry.font !== font) {
+            entry.text = text;
+            entry.el.textContent = text;
             entry.font = font;
             entry.el.style.font = font;
+            entry.el.style.lineHeight = '1.4';
+            if (probe) probe.font = font;
+            const em = 30 * fontScale(font);
+            const measureEm = (value: string) => probe ? probe.measureText(value).width / em : value.length;
+            entry.widthEm = measureEm(text);
+            // Prefer a break between words unless a long word would make the entire label tiny.
+            let words = Infinity;
+            for (const space of text.matchAll(/\s+/g)) {
+              const first = measureEm(text.slice(0, space.index));
+              const second = measureEm(text.slice(space.index + space[0].length));
+              words = Math.min(words, Math.max(first, second) + 0.35);
+            }
+            const keepWords = words <= entry.widthEm / 2 + 3;
+            entry.el.style.lineBreak = keepWords ? 'normal' : 'anywhere';
+            entry.lineEm = keepWords ? words : entry.widthEm / 2 + 1;
           }
-          const size = card.labelSize;
-          const offset = card.h / 2 + size * 1.1;
+          // Fit two lines even for unbroken English, without measuring DOM nodes during animation.
+          const width = Math.min(card.labelSize * 16, mix(metrics.w * 0.9, view.width * 0.87, card.focus));
+          const size = Math.min(card.labelSize, width / entry.lineEm);
+          const offset = card.h / 2 + card.labelSize * 0.7;
           const x = card.x + Math.sin(card.angle) * offset;
           const y = card.y - Math.cos(card.angle) * offset;
           const cssX = view.width / 2 + x;
           const cssY = view.height / 2 - y;
-          const edge = fade(cssX / view.width) * fade(1 - cssX / view.width);
+          const halfWidth = Math.min(entry.widthEm * size, width) / 2;
+          const edge = fade((Math.min(cssX, view.width - cssX) - halfWidth) / Math.min(view.width, card.w));
+          entry.el.style.width = `${width}px`;
           entry.el.style.fontSize = `${size}px`;
           entry.el.style.color = s.textColor;
-          entry.el.style.transform = `translate(${cssX}px, ${cssY}px) translate(-50%, -50%) rotate(${-card.angle}rad)`;
+          entry.el.style.transform = `translate(${cssX}px, ${cssY}px) translateX(-50%) rotate(${-card.angle}rad)`;
           entry.el.style.opacity = String(card.alpha * card.labelAlpha * mix(edge, 1, card.focus));
         });
       }
       pool.forEach(entry => {
         if (used.has(entry)) return;
+        if (entry.text) entry.el.textContent = entry.text = '';
         if (entry.el.style.opacity !== '0') entry.el.style.opacity = '0';
       });
       const top = view.height / 2 - (metrics.openY - metrics.openH / 2) + metrics.titleSpace + 4;
@@ -828,13 +861,6 @@ const CircularGallery = ({
       view.ratio = Math.min(s.dpr || window.devicePixelRatio || 1, 2);
       canvas.width = Math.max(1, Math.round(view.width * view.ratio));
       canvas.height = Math.max(1, Math.round(view.height * view.ratio));
-      const before = state.spacing;
-      const { spacing } = measure();
-      if (before > 1 && spacing !== before) {
-        state.scroll = (state.scroll / before) * spacing;
-        state.target = (state.target / before) * spacing;
-      }
-      state.spacing = spacing;
     };
 
     const resize = () => {
@@ -1115,7 +1141,7 @@ const CircularGallery = ({
       style={{ color: textColor, ...style }}
       role="region"
       aria-roledescription="carousel"
-      aria-label="我们的照片"
+      aria-label={english ? 'Our photos' : '我们的照片'}
       {...rest}
     >
       <canvas ref={canvasRef} className={CLASSES.canvas} aria-hidden="true" />
@@ -1129,7 +1155,7 @@ const CircularGallery = ({
         data-gallery-close=""
         data-visible={open ? '' : undefined}
         tabIndex={open ? 0 : -1}
-        aria-label="收起照片"
+        aria-label={english ? 'Close photo' : '收起照片'}
         onClick={() => engineRef.current?.close()}
       >
         <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">

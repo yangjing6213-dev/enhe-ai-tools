@@ -1,0 +1,18 @@
+/* React Bits Fold Text • paper, top hinge • see LICENSE.md */
+.wl-fold { color: #fff; white-space: pre-wrap; }
+.wl-fold-segment { display: inline-block; perspective: 700px; }
+.wl-fold-piece {
+  display: inline-block; position: relative; transform-origin: 50% 0; backface-visibility: hidden;
+  animation: wl-unfold .65s cubic-bezier(.165,.84,.44,1) backwards;
+}
+.wl-fold-piece::after {
+  content: attr(data-fold-text); position: absolute; inset: 0; pointer-events: none;
+  color: transparent; background: linear-gradient(#0009, #0003 42%, #fff4);
+  background-clip: text; -webkit-background-clip: text; opacity: 0;
+  animation: wl-crease .65s cubic-bezier(.165,.84,.44,1) backwards; animation-delay: inherit;
+}
+@keyframes wl-unfold { from { transform: rotateX(-92deg); opacity: 0; } }
+@keyframes wl-crease { from { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) {
+  .wl-fold-piece, .wl-fold-piece::after { animation: none; }
+}

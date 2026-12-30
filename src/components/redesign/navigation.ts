@@ -57,7 +57,7 @@ export const REDESIGN_NAV_ITEMS = {
         { label: "AI Workflow", href: "/en/comfyui-workflows" },
         { label: "AI Services", href: "/en/account-services" },
         { label: "AI Table Cleaner", href: "/en/online-tools/table-cleaner" },
-        { label: "AI Words for You (ZH)", href: wordsPath },
+        { label: "AI Words for You", href: `/en${wordsPath}` },
         { label: "AI Use Cases", href: "/en/ai-trends" },
         { label: "Smart SEO Audit", href: "/en/online-tools/seo-geo-audit" },
       ],

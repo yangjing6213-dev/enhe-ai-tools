@@ -130,10 +130,11 @@ describe("public navigation current-page state", () => {
     expect(zhResourcesMenu?.label).toBe("AI资源");
     expect(enResourcesMenu?.label).toBe("AI Resources");
     expect(zhResources.map((item) => item.label)).toEqual(["AI Skills", "AI 工作流", "AI服务", "AI表格清洗", "AI 想对你说", "AI应用场景", "SEO智能巡检"]);
-    expect(enResources.map((item) => item.label)).toEqual(["AI Skills", "AI Workflow", "AI Services", "AI Table Cleaner", "AI Words for You (ZH)", "AI Use Cases", "Smart SEO Audit"]);
+    expect(enResources.map((item) => item.label)).toEqual(["AI Skills", "AI Workflow", "AI Services", "AI Table Cleaner", "AI Words for You", "AI Use Cases", "Smart SEO Audit"]);
     expect(zhResources).toContainEqual({ label: "AI 想对你说", href: "/online-tools/newyear-card" });
-    expect(enResources).toContainEqual({ label: "AI Words for You (ZH)", href: "/online-tools/newyear-card" });
+    expect(enResources).toContainEqual({ label: "AI Words for You", href: "/en/online-tools/newyear-card" });
     expect(isCurrentNavigationItem("/online-tools/newyear-card", zhResourcesMenu!)).toBe(true);
+    expect(isCurrentNavigationItem("/en/online-tools/newyear-card", enResourcesMenu!)).toBe(true);
     expect(zhResources).toContainEqual({ label: "AI服务", href: "/account-services" });
     expect(enResources).toContainEqual({ label: "AI Services", href: "/en/account-services" });
     expect(isCurrentNavigationItem("/account-services", zhResourcesMenu!)).toBe(true);
