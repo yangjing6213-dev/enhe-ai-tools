@@ -111,7 +111,7 @@ export const publicDiscoveryRoutes: readonly PublicDiscoveryRoute[] = [
   { path: "/en/membership" },
   { path: "/tutorials", lastModified: "2026-12-26T00:00:00.000Z", llmsLabel: "Tool Guides", okfLabel: "Tutorials" },
   { path: "/online-tools/table-cleaner", lastModified: "2026-12-29T00:00:00.000Z", llmsLabel: "AI 表格清洗工具：Excel 去重、格式统一与异常标记，浏览器本地处理不上传" },
-  { path: "/online-tools/newyear-card", lastModified: "2026-12-30T00:00:00.000Z", llmsLabel: "AI 跨年贺卡生成：2027年度关键词海报，免费预览带水印，9.9元买断高清无水印下载" },
+  { path: "/online-tools/newyear-card", lastModified: "2026-12-30T00:00:00.000Z", llmsLabel: "AI 跨年贺卡盲盒：手机HTML分享链接6张卡背拆卡翻面，会员免费无限使用，非会员9.9元买断全部氛围/自定义背景/长效分享" },
   { path: "/en/tutorials", lastModified: "2026-12-26T00:00:00.000Z" },
   {
     path: "/ai-news",
