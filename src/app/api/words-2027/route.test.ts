@@ -42,7 +42,7 @@ beforeEach(() => {
   mocks.vip.mockResolvedValue(false);
   mocks.legacyPurchase.mockResolvedValue(null);
   tx.$queryRaw.mockResolvedValue([{ id: orderId }]);
-  tx.tool.findFirst.mockResolvedValue({ id: "words", priceSpecs: [{ id: "spec", price: 1, name: "单次生成分享链接" }] });
+  tx.tool.findFirst.mockResolvedValue({ id: "words", priceSpecs: [{ id: "spec", price: 2, name: "单次生成分享链接" }] });
   tx.order.create.mockResolvedValue({ id: orderId });
   tx.order.count.mockResolvedValue(0);
   tx.adminAuditLog.findMany.mockResolvedValue([{ metadata: { orderId } }]);
@@ -76,7 +76,7 @@ describe("Words sharing checkout and access", () => {
     expect(await response.json()).toEqual({ orderId, url: "/orders/order-one/pay" });
     expect(tx.order.create).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({
-        userId: "buyer", toolId: "words", toolPriceSpecName: "单次生成分享链接", amount: 1, paymentMethod, orderStatus: "pending_payment",
+        userId: "buyer", toolId: "words", toolPriceSpecName: "单次生成分享链接", amount: 2, paymentMethod, orderStatus: "pending_payment",
       }),
     }));
     const binding = tx.adminAuditLog.create.mock.calls[0][0].data;
@@ -87,10 +87,12 @@ describe("Words sharing checkout and access", () => {
     expect(mocks.email).toHaveBeenCalledWith(orderId);
   });
 
-  it("resumes a valid pending order and never bills an already paid work again", async () => {
+  it.each(["1.00", "2.00"])("resumes the original %s order without billing the same work again", async amount => {
     tx.order.findFirst.mockResolvedValueOnce({
-      ...paid, orderStatus: "pending_payment", createdAt: new Date(), paymentMethod: "wechat",
+      ...paid, amount, orderStatus: "pending_payment", createdAt: new Date(), paymentMethod: "wechat",
       paymentTransaction: null, activatedAt: null, paidAt: null,
+    }).mockResolvedValueOnce({
+      ...paid, amount, paymentTransaction: { ...paid.paymentTransaction, amount },
     });
     expect(await (await checkout(post(checkoutBody))).json()).toEqual({ orderId, url: "/orders/order-one/pay" });
     expect(await (await checkout(post(checkoutBody))).json()).toEqual({
@@ -112,6 +114,8 @@ describe("Words sharing checkout and access", () => {
   it("does not issue orders for an unconfigured price or excessive requests", async () => {
     tx.adminAuditLog.findMany.mockResolvedValue([]);
     tx.tool.findFirst.mockResolvedValueOnce({ id: "words", priceSpecs: [{ id: "spec", price: 9.9 }] });
+    expect((await checkout(post(checkoutBody))).status).toBe(503);
+    tx.tool.findFirst.mockResolvedValueOnce({ id: "words", priceSpecs: [{ id: "spec", price: 1, name: "单次生成分享链接" }] });
     expect((await checkout(post(checkoutBody))).status).toBe(503);
     tx.order.count.mockResolvedValue(10);
     expect((await checkout(post(checkoutBody))).status).toBe(429);
@@ -143,7 +147,7 @@ describe("Words sharing checkout and access", () => {
 
   it("requires the single-use specification as well as the amount", async () => {
     tx.adminAuditLog.findMany.mockResolvedValue([]);
-    tx.tool.findFirst.mockResolvedValue({ id: "words", priceSpecs: [{ id: "other", price: 1, name: "其他服务" }] });
+    tx.tool.findFirst.mockResolvedValue({ id: "words", priceSpecs: [{ id: "other", price: 2, name: "其他服务" }] });
     expect((await checkout(post(checkoutBody))).status).toBe(503);
     expect(tx.order.create).not.toHaveBeenCalled();
   });
@@ -152,6 +156,8 @@ describe("Words sharing checkout and access", () => {
     { orderStatus: "pending_payment" }, { orderStatus: "refunded" }, { userId: "other-user" },
     { tool: { slug: "other" } }, { toolPriceSpecName: "买断（跨年+春节通用）" }, { amount: "0.01" }, { paymentTransaction: null },
     { paymentTransaction: { ...paid.paymentTransaction, amount: "2" } },
+    { amount: "2.00", paymentTransaction: { ...paid.paymentTransaction, amount: "1.00" } },
+    { amount: "0.01", paymentTransaction: { ...paid.paymentTransaction, amount: "0.01" } },
     { paymentTransaction: { ...paid.paymentTransaction, refundState: "requested" } },
     { refundRecords: [{ status: "pending" }] }, { refundRecords: [{ status: "completed" }] },
     { isTestData: true },

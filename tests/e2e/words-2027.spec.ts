@@ -19,7 +19,7 @@ test("2027 photo letter previews fifteen local photos, ten lines and a replay wi
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(path, { timeout: 60_000 });
   await expect(page.getByRole("heading", { level: 1, name: "AI 想对你说" })).toBeVisible();
-  await expect(page.getByText(/网站会员免费.*非会员每份 1 元/)).toBeVisible();
+  await expect(page.getByText(/网站会员免费.*非会员每份 2 元/)).toBeVisible();
   await expect(page.getByText(/生成链接时才会上传/)).toBeVisible();
   await expect(page.locator(".wl-wall img").first()).toBeVisible({ timeout: 15_000 });
   const audio = page.locator(".wl-player audio");
@@ -207,7 +207,7 @@ test("photo letter keeps drafts through login, charges once and restores a gener
   await expect(page.getByLabel("送给谁", { exact: true })).toHaveValue("小夏");
   expect(requests).toEqual([]);
   await page.getByLabel("支付方式").selectOption("wechat");
-  await page.getByRole("button", { name: /支付 1 元/ }).click();
+  await page.getByRole("button", { name: /支付 2 元/ }).click();
   await page.waitForURL(/orderId=mock-order/);
   await expect(page.getByLabel("送给谁", { exact: true })).toHaveValue("小夏");
   await expect(page.getByLabel("送给谁", { exact: true })).toBeDisabled();
@@ -261,7 +261,7 @@ test("photo letter keeps drafts through login, charges once and restores a gener
   newlyEligible = true;
   await page.goto(path);
   await prepare();
-  await page.getByRole("button", { name: /支付 1 元/ }).click();
+  await page.getByRole("button", { name: /支付 2 元/ }).click();
   await expect(page.getByLabel("分享链接", { exact: true })).toHaveValue(link);
   expect(shares).toHaveLength(4);
   expect(shares[3].orderId).toBeUndefined();

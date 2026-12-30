@@ -8,7 +8,7 @@ import { lockSoftwareEntitlement } from "@/lib/membership";
 import { createOrderNo } from "@/lib/order";
 import { unpaidOrderTimeoutMs } from "@/lib/order-payment-deadline";
 import { wordsOrderPath, wordsPath, wordsPrice, wordsSlug, wordsSpecName } from "@/lib/words-2027/product";
-import { boundOrders, canExport, digestSchema, hasFreeAccess, orderSelect, privateHeaders, readWordsRequest, wordsError, workBinding } from "@/lib/words-2027/orders";
+import { boundOrders, canExport, digestSchema, hasFreeAccess, isWordsLinkOrder, orderSelect, privateHeaders, readWordsRequest, wordsError, workBinding } from "@/lib/words-2027/orders";
 
 const checkout = z.object({ digest: digestSchema, paymentMethod: z.enum(["alipay", "wechat"]) }).strict();
 
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
       });
       if (previous) {
         if (canExport(previous, userId)) return { orderId: previous.id, url: wordsOrderPath(previous.id) };
-        if (previous.orderStatus !== "pending_payment" || previous.toolPriceSpecName !== wordsSpecName || Number(previous.amount) !== wordsPrice ||
+        if (previous.orderStatus !== "pending_payment" || !isWordsLinkOrder(previous) ||
           previous.paymentTransaction?.status === "paid") return wordsError("原订单状态待核对，请查看我的订单，勿重复付款。", 409);
         const suffix = previous.paymentMethod === paymentMethod ? "" : "?existingChannel=1";
         return { orderId: previous.id, url: `/orders/${previous.id}/pay${suffix}` };

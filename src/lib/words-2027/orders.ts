@@ -76,8 +76,14 @@ function isPaidWorkOrder(order: WordsOrder, userId: string) {
     && (!payment.refundState || payment.refundState === "provider_rejected");
 }
 
+// Only existing orders may use the earlier 1 yuan price. New orders require the current price.
+export function isWordsLinkOrder(order: Pick<WordsOrder, "toolPriceSpecName" | "amount">) {
+  const amount = Number(order.amount);
+  return order.toolPriceSpecName === wordsSpecName && (amount === wordsPrice || amount === 1);
+}
+
 export function canExport(order: WordsOrder, userId: string) {
-  return order.toolPriceSpecName === wordsSpecName && Number(order.amount) === wordsPrice && isPaidWorkOrder(order, userId);
+  return isWordsLinkOrder(order) && isPaidWorkOrder(order, userId);
 }
 
 async function hasLegacyBuyout(userId: string, db: Pick<Prisma.TransactionClient, "toolPurchase">) {
