@@ -5,12 +5,12 @@ export type NewYearTemplateId = "fireworks" | "red-gold" | "minimal" | "guochao"
 export type RelationId = "friend" | "family" | "lover" | "colleague" | "client" | "self";
 
 export const NEWYEAR_TEMPLATES: Array<{ id: NewYearTemplateId; name: string; free: boolean; bg: [string, string]; fg: string; accent: string; sub: string }> = [
-  { id: "fireworks", name: "烟花夜空", free: true, bg: ["#0b1026", "#2b1055"], fg: "#fff7e6", accent: "#ffd166", sub: "#cfd8ff" },
-  { id: "red-gold", name: "红金喜庆", free: true, bg: ["#8f0f1d", "#c81e2b"], fg: "#fff3d6", accent: "#ffcf5c", sub: "#ffd9a8" },
-  { id: "minimal", name: "极简米白", free: true, bg: ["#faf6ee", "#f1e7d3"], fg: "#26221c", accent: "#b8862b", sub: "#6b6252" },
-  { id: "guochao", name: "国潮墨绿", free: false, bg: ["#0d3b2e", "#14532d"], fg: "#f5ecd7", accent: "#e8b44a", sub: "#cfe3d4" },
-  { id: "starry", name: "星空紫蓝", free: false, bg: ["#101736", "#3b2a6d"], fg: "#eef1ff", accent: "#9fd8ff", sub: "#c9c6ff" },
-  { id: "handwritten", name: "手写暖纸", free: false, bg: ["#fff8ec", "#ffe9c9"], fg: "#3a2e22", accent: "#c0562f", sub: "#7a6753" },
+  { id: "fireworks", name: "深夜星尘", free: true, bg: ["#0b1026", "#2b1055"], fg: "#fff7e6", accent: "#ffd166", sub: "#cfd8ff" },
+  { id: "red-gold", name: "奶油杏桃", free: true, bg: ["#f7e3d3", "#f2cdb8"], fg: "#6b4a35", accent: "#c98a5a", sub: "#9a7a63" },
+  { id: "minimal", name: "奶油治愈", free: true, bg: ["#faf6f0", "#f3e3d3"], fg: "#6e5546", accent: "#c49a6c", sub: "#a68b76" },
+  { id: "guochao", name: "抹茶奶盖", free: false, bg: ["#e6efe2", "#cfe0cb"], fg: "#44573f", accent: "#8aa87e", sub: "#71876b" },
+  { id: "starry", name: "雾紫星河", free: false, bg: ["#101736", "#3b2a6d"], fg: "#eef1ff", accent: "#9fd8ff", sub: "#c9c6ff" },
+  { id: "handwritten", name: "樱花奶冻", free: false, bg: ["#fdf0ee", "#f6d9d7"], fg: "#7a4a4d", accent: "#d29aa0", sub: "#a87b7e" },
 ];
 
 export const RELATIONS: Array<{ id: RelationId; name: string }> = [
@@ -43,4 +43,30 @@ export function wrapText(text: string, maxChars: number): string[] {
   }
   if (line) lines.push(line);
   return lines;
+}
+
+export const SURPRISES = [
+  "今年辛苦了，先抱抱自己。", "慢慢来，比较快。", "你已经做得很好了。",
+  "好运正在排队向你走来。", "累了就休息，不必逞强。", "2027，愿你被温柔以待。",
+  "把心放宽，好事自来。", "你值得所有美好的事。", "新的一年，先爱自己。",
+  "愿烦恼清零，快乐满格。", "一步一步，也能到远方。", "今晚的月亮，为你留着。",
+];
+
+export interface SharePayload { to: string; from: string; kw: string; msg: string; tpl: NewYearTemplateId; paid: boolean; exp?: number }
+
+export function encodeShare(p: SharePayload): string {
+  const bytes = new TextEncoder().encode(JSON.stringify(p));
+  let bin = ""; bytes.forEach((b) => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+export function decodeShare(s: string): SharePayload | null {
+  try {
+    const b64 = s.replace(/-/g, "+").replace(/_/g, "/");
+    const bin = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
+    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    const p = JSON.parse(new TextDecoder().decode(bytes)) as SharePayload;
+    if (!p.to || !p.kw || !NEWYEAR_TEMPLATES.some((t) => t.id === p.tpl)) return null;
+    return { to: String(p.to).slice(0, 12), from: String(p.from ?? "").slice(0, 12), kw: String(p.kw).slice(0, 6), msg: String(p.msg ?? "").slice(0, 80), tpl: p.tpl, paid: !!p.paid, exp: p.exp };
+  } catch { return null; }
 }

@@ -1,147 +1,61 @@
 "use client";
-
-import { useEffect, useRef, useState } from "react";
-import {
-  KEYWORD_PRESETS, NEWYEAR_TEMPLATES, RELATIONS, blessingFor, wrapText,
-  type NewYearTemplateId, type RelationId,
-} from "@/lib/newyear-card";
-
-const W = 1080, H = 1440;
-
-function draw(ctx: CanvasRenderingContext2D, opts: {
-  templateId: NewYearTemplateId; name: string; from: string; keyword: string; blessing: string; watermark: boolean;
-}) {
-  const t = NEWYEAR_TEMPLATES.find((x) => x.id === opts.templateId) ?? NEWYEAR_TEMPLATES[0];
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, t.bg[0]); g.addColorStop(1, t.bg[1]);
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  // deterministic decorations (seeded, no random layout drift)
-  let seed = 2027;
-  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
-  ctx.fillStyle = t.accent;
-  for (let i = 0; i < 90; i++) {
-    ctx.globalAlpha = 0.25 + rnd() * 0.6;
-    ctx.beginPath(); ctx.arc(rnd() * W, rnd() * H * 0.55, 2 + rnd() * 4, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-  ctx.strokeStyle = t.accent; ctx.lineWidth = 3; ctx.strokeRect(48, 48, W - 96, H - 96);
-  ctx.textAlign = "center";
-  ctx.fillStyle = t.accent; ctx.font = "700 44px 'Noto Sans SC', sans-serif";
-  ctx.fillText("2027 · 跨年快乐", W / 2, 210);
-  ctx.fillStyle = t.fg; ctx.font = "900 150px 'Noto Serif SC', serif";
-  ctx.fillText("新年好", W / 2, 390);
-  ctx.font = "600 52px 'Noto Sans SC', sans-serif"; ctx.fillStyle = t.sub;
-  ctx.fillText(opts.name ? `致 ${opts.name}` : "致亲爱的你", W / 2, 500);
-  ctx.fillStyle = t.accent; ctx.font = "700 40px 'Noto Sans SC', sans-serif";
-  ctx.fillText("我的 2027 年度关键词", W / 2, 640);
-  ctx.fillStyle = t.fg; ctx.font = "900 170px 'Noto Serif SC', serif";
-  ctx.fillText(opts.keyword || "突破", W / 2, 830);
-  ctx.font = "500 46px 'Noto Sans SC', sans-serif"; ctx.fillStyle = t.sub;
-  wrapText(opts.blessing, 16).slice(0, 3).forEach((line, i) => ctx.fillText(line, W / 2, 960 + i * 72));
-  ctx.font = "600 42px 'Noto Sans SC', sans-serif"; ctx.fillStyle = t.fg;
-  if (opts.from) ctx.fillText(`—— ${opts.from}`, W / 2, 1240);
-  ctx.font = "500 32px 'Noto Sans SC', sans-serif"; ctx.fillStyle = t.sub;
-  ctx.fillText("恩禾 ENHE AI · 跨年贺卡", W / 2, 1330);
-  if (opts.watermark) {
-    ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(-0.5);
-    ctx.font = "900 110px 'Noto Sans SC', sans-serif"; ctx.fillStyle = "rgba(255,255,255,0.28)";
-    ctx.fillText("预览 · ENHE", 0, 0); ctx.restore();
-  }
-}
+import { useMemo, useState } from "react";
+import { BlindBox } from "./blind-box";
+import { BLESSINGS, KEYWORD_PRESETS, NEWYEAR_TEMPLATES, RELATIONS, encodeShare, type NewYearTemplateId, type RelationId } from "@/lib/newyear-card";
 
 export function NewYearCardTool({ entitled }: { entitled: boolean }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [name, setName] = useState("");
+  const [to, setTo] = useState("小禾");
   const [from, setFrom] = useState("");
-  const [keyword, setKeyword] = useState("突破");
   const [relation, setRelation] = useState<RelationId>("friend");
-  const [templateId, setTemplateId] = useState<NewYearTemplateId>("fireworks");
-  const [blessingIndex, setBlessingIndex] = useState(0);
-  const [customBlessing, setCustomBlessing] = useState("");
-  const blessing = customBlessing.trim() || blessingFor(relation, blessingIndex);
-
-  useEffect(() => {
-    const canvas = canvasRef.current; if (!canvas) return;
-    const ctx = canvas.getContext("2d"); if (!ctx) return;
-    draw(ctx, { templateId, name: name.trim(), from: from.trim(), keyword: keyword.trim(), blessing, watermark: !entitled });
-  }, [templateId, name, from, keyword, blessing, entitled]);
-
-  function download() {
-    if (!entitled) return;
-    const canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
-    const ctx = canvas.getContext("2d"); if (!ctx) return;
-    draw(ctx, { templateId, name: name.trim(), from: from.trim(), keyword: keyword.trim(), blessing, watermark: false });
-    canvas.toBlob((blob) => {
-      if (!blob) return;
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a"); a.href = url; a.download = "enhe-2027-newyear-card.png"; a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
-    }, "image/png");
-  }
-
-  const inputCls = "min-h-11 w-full rounded-xl border border-border bg-background px-3";
+  const [kw, setKw] = useState("突破");
+  const [customKw, setCustomKw] = useState("");
+  const [tpl, setTpl] = useState<NewYearTemplateId>("minimal");
+  const [msgIdx, setMsgIdx] = useState(0);
+  const [customMsg, setCustomMsg] = useState("");
+  const [customBg, setCustomBg] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const keyword = (customKw.trim() || kw).slice(0, 6);
+  const msg = customMsg.trim() || BLESSINGS[relation][msgIdx % BLESSINGS[relation].length];
+  const data = useMemo(() => ({ to: to.trim() || "朋友", from: from.trim(), kw: keyword, msg, tpl, paid: entitled, exp: entitled ? undefined : Date.now() + 7 * 864e5 }), [to, from, keyword, msg, tpl, entitled]);
+  const copy = async () => { await navigator.clipboard.writeText(`${location.origin}/online-tools/newyear-card/share?d=${encodeShare(data)}`).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+  const input = "min-h-11 w-full rounded-2xl border border-border bg-background px-3 py-2";
+  const chip = (on: boolean) => `min-h-10 rounded-full px-3.5 py-1.5 text-sm font-bold ${on ? "bg-primary text-primary-foreground" : "bg-muted"}`;
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_420px]">
+    <div className="grid items-start gap-6 lg:grid-cols-[1fr_440px]">
       <div className="space-y-5 rounded-3xl border border-border bg-card p-5 sm:p-6">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="text-sm font-semibold">送给谁<input className={inputCls} value={name} maxLength={12} onChange={(e) => setName(e.target.value)} placeholder="如：小禾" /></label>
-          <label className="text-sm font-semibold">署名<input className={inputCls} value={from} maxLength={12} onChange={(e) => setFrom(e.target.value)} placeholder="你的名字" /></label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="text-sm font-bold">送给谁<input className={input} value={to} maxLength={12} onChange={(e) => setTo(e.target.value)} placeholder="收卡人名字" /></label>
+          <label className="text-sm font-bold">你的署名<input className={input} value={from} maxLength={12} onChange={(e) => setFrom(e.target.value)} placeholder="例如：一直陪你的人" /></label>
         </div>
-        <div>
-          <p className="text-sm font-semibold">关系</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {RELATIONS.map((r) => (
-              <button key={r.id} type="button" onClick={() => { setRelation(r.id); setBlessingIndex(0); }}
-                className={`min-h-11 rounded-full px-4 font-bold ${relation === r.id ? "bg-primary text-primary-foreground" : "bg-muted"}`}>{r.name}</button>
-            ))}
-          </div>
+        <div><p className="mb-2 text-sm font-bold">你们的关系</p>
+          <div className="flex flex-wrap gap-2">{RELATIONS.map((r) => <button key={r.id} type="button" className={chip(relation === r.id)} onClick={() => { setRelation(r.id); setMsgIdx(0); }}>{r.name}</button>)}</div></div>
+        <div><p className="mb-2 text-sm font-bold">年度关键词（主卡大字）</p>
+          <div className="flex flex-wrap gap-2">{KEYWORD_PRESETS.map((k) => <button key={k} type="button" className={chip(!customKw && kw === k)} onClick={() => { setKw(k); setCustomKw(""); }}>{k}</button>)}
+          <input className="min-h-10 w-32 rounded-full border border-border bg-background px-3 text-sm" value={customKw} maxLength={6} onChange={(e) => setCustomKw(e.target.value)} placeholder="自定义≤6字" /></div></div>
+        <div><p className="mb-2 text-sm font-bold">治愈祝福</p>
+          <p className="rounded-2xl bg-muted p-3 text-sm">{msg}</p>
+          <button type="button" className={`${chip(false)} mt-2`} onClick={() => { setCustomMsg(""); setMsgIdx((i) => i + 1); }}>换一句</button>
+          <textarea className={`${input} mt-2`} rows={2} maxLength={80} value={customMsg} onChange={(e) => setCustomMsg(e.target.value)} placeholder="或写你自己的话（≤80字），留空用上面的" /></div>
+        <div><p className="mb-2 text-sm font-bold">氛围模板{entitled ? "" : "（带🔒为买断解锁）"}</p>
+          <div className="flex flex-wrap gap-2">{NEWYEAR_TEMPLATES.map((t) => {
+            const locked = !t.free && !entitled;
+            return <button key={t.id} type="button" disabled={locked} className={`${chip(tpl === t.id)} ${locked ? "opacity-45" : ""}`} onClick={() => setTpl(t.id)}>{locked ? "🔒" : ""}{t.name}</button>;
+          })}</div></div>
+        <div><p className="mb-2 text-sm font-bold">自定义背景图{entitled ? "" : "（买断解锁）"}</p>
+          {entitled ? <>
+            <input type="file" accept="image/*" className="text-sm" onChange={(e) => { const f = e.target.files?.[0]; if (f) setCustomBg(URL.createObjectURL(f)); }} />
+            {customBg && <button type="button" className={`${chip(false)} ml-2`} onClick={() => setCustomBg(null)}>移除背景</button>}
+            <p className="mt-1 text-xs text-muted-foreground">图片只在本机浏览器预览、自适应裁切，不上传服务器；分享链接不包含你的图片（保护隐私），收卡人看到的是所选氛围模板。</p>
+          </> : <p className="text-sm text-muted-foreground">上传你们的合照做背景，9.9元买断后解锁。图片本地预览不上传。</p>}</div>
+        <div className="rounded-2xl bg-muted p-4">
+          <p className="font-black">生成分享链接，发给想送的人</p>
+          <p className="mt-1 text-sm text-muted-foreground">对方手机打开先看到 6 张卡背盲盒，点选拆开、翻面揭晓你的关键词与祝福，其余 5 张是治愈小惊喜。{entitled ? "买断版无水印、链接长期有效。" : "免费版带预览水印、链接 7 天有效；9.9元买断去水印并长期有效。"}</p>
+          <button type="button" onClick={copy} className="mt-3 min-h-11 rounded-full bg-primary px-6 py-2.5 font-bold text-primary-foreground">{copied ? "已复制，去粘贴发送吧" : "复制贺卡分享链接"}</button>
         </div>
-        <div>
-          <p className="text-sm font-semibold">2027 年度关键词</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {KEYWORD_PRESETS.map((k) => (
-              <button key={k} type="button" onClick={() => setKeyword(k)}
-                className={`min-h-11 rounded-full px-4 font-bold ${keyword === k ? "bg-primary text-primary-foreground" : "bg-muted"}`}>{k}</button>
-            ))}
-          </div>
-          <input className={`${inputCls} mt-3`} value={keyword} maxLength={6} onChange={(e) => setKeyword(e.target.value)} placeholder="或自己写一个词（≤6字）" />
-        </div>
-        <div>
-          <p className="text-sm font-semibold">模板风格{entitled ? "（6 套已解锁）" : "（免费预览 3 套，买断解锁另外 3 套）"}</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {NEWYEAR_TEMPLATES.map((t) => {
-              const locked = !t.free && !entitled;
-              return (
-                <button key={t.id} type="button" disabled={locked} onClick={() => setTemplateId(t.id)}
-                  className={`min-h-11 rounded-full px-4 font-bold disabled:opacity-50 ${templateId === t.id ? "bg-primary text-primary-foreground" : "bg-muted"}`}>
-                  {t.name}{locked ? " 🔒" : ""}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-        <div>
-          <p className="text-sm font-semibold">祝福文案</p>
-          <p className="mt-2 rounded-xl bg-muted p-3 text-sm">{blessing}</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" className="min-h-11 rounded-full bg-muted px-4 font-bold" onClick={() => { setCustomBlessing(""); setBlessingIndex((i) => i + 1); }}>换一句</button>
-          </div>
-          <input className={`${inputCls} mt-3`} value={customBlessing} maxLength={60} onChange={(e) => setCustomBlessing(e.target.value)} placeholder={entitled ? "或自己写祝福（≤60字）" : "买断后可用完整文案包，也可先自己写一句"} />
-        </div>
-        {entitled ? (
-          <button type="button" onClick={download} className="min-h-11 w-full rounded-full bg-primary px-6 py-3 font-black text-primary-foreground">
-            下载高清无水印贺卡（1080×1440 PNG）
-          </button>
-        ) : (
-          <a href="#buy" className="block min-h-11 rounded-full bg-primary px-6 py-3 text-center font-black text-primary-foreground">
-            9.9 元买断解锁高清无水印下载
-          </a>
-        )}
-        <p className="text-sm text-muted-foreground">免费预览带水印、不可下载；没有免费下载试用版。贺卡只在你的浏览器生成，不上传名字。</p>
       </div>
-      <div>
-        <canvas ref={canvasRef} width={W} height={H} className="w-full rounded-3xl border border-border shadow" aria-label="跨年贺卡预览" />
-        <p className="mt-2 text-center text-sm text-muted-foreground">竖版 1080×1440，适合朋友圈 / 小红书{entitled ? "" : "（预览带水印）"}</p>
+      <div className="lg:sticky lg:top-6">
+        <p className="mb-2 text-center text-sm font-bold text-muted-foreground">手机预览 · 点一张卡背试拆</p>
+        <BlindBox data={data} customBg={customBg} />
       </div>
     </div>
   );

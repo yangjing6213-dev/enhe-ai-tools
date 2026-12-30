@@ -15,3 +15,11 @@ describe("newyear card", () => {
     expect(wrapText(text, 8).join("")).toBe(text);
   });
 });
+import { decodeShare, encodeShare } from "./newyear-card";
+describe("share payload", () => {
+  it("round-trips Chinese payload", () => {
+    const p = { to: "小禾", from: "恩禾", kw: "突破", msg: "愿你被温柔以待", tpl: "minimal" as const, paid: true };
+    expect(decodeShare(encodeShare(p))).toEqual(p);
+  });
+  it("rejects garbage", () => { expect(decodeShare("!!!")).toBeNull(); });
+});
