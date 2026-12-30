@@ -48,6 +48,13 @@
 .panel .drop, .panel .tiles button:first-child { border-radius: 14px !important; }
 .drop b { font-size: 16px; }
 .drop:hover, .music button[aria-pressed=true] { background: #fff0ee; color: var(--berry); border-color: #e7b4b7; }
+.cover { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 12px; border-radius: 12px; background: var(--surface); }
+.cover span { font-size: 13px; color: var(--muted); }
+.cover button { margin-left: auto; min-height: 40px; padding: 0 6px; font-size: 13px; font-weight: 700; color: var(--berry); cursor: pointer; }
+.cover button:hover { text-decoration: underline; }
+.coverBadge { position: absolute; bottom: 0; left: 0; padding: 2px 7px; border-radius: 0 9px 0 12px; background: var(--berry); color: white; font-size: 11px; }
+.tiles button:has(.coverBadge) { box-shadow: 0 0 0 2px var(--berry); }
+.tiles button[aria-pressed=false]:hover { box-shadow: 0 0 0 2px #e7b4b7; }
 .tiles { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 8px; }
 .tiles div { position: relative; }
 .tiles button { border-radius: 9px; background: #f7f2ef center / cover; width: 100%; aspect-ratio: 1.15; }

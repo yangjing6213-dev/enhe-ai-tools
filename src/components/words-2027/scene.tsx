@@ -36,7 +36,7 @@ function Ticket({ letter, vertical, onOpen }: { letter: Letter; vertical: boolea
               <div className="wl-title">想对你说的话</div>
             </div>
             <figure>
-              <div style={{ backgroundImage: 'url("' + letter.photos[0] + '")' }} />
+              <div style={{ backgroundImage: 'url("' + letter.photos[letter.coverIndex ?? 0] + '")' }} />
               <svg viewBox="0 0 72 28" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
                 <path d="M2 21 Q20 12 47 15 Q60 19 69 18 M38 23 C6 -2 35 -1 37 13 C44 -5 62 4 38 23 Z"/>
               </svg>
@@ -240,6 +240,7 @@ export function LetterScene({ letter, sample = false, settings }: {
   const [vertical, setVertical] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const showGallery = useCallback(() => setStage("gallery"), []);
+  useEffect(() => { setStage("ticket"); }, [letter.coverIndex]);
   useEffect(() => {
     const resize = new ResizeObserver(([{ contentRect }]) => {
       // This flag controls the direction of the tear. Both ticket layouts are wide.

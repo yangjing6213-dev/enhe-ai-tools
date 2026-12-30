@@ -27,6 +27,17 @@ describe("2027 photo letter", () => {
     }
     expect(validateLetter({ ...sample, song: { name: "demo", src: "blob:abc" } })).toContain("音乐");
   });
+
+  it("allows a ticket cover from the fifteen photos and preserves the old first-photo fingerprint", async () => {
+    const old = { ...sample, to: "test", lines: Array(10).fill("abc") };
+    const digest = "2cef524845f5a370f09c958f7dd28c260ad1b469a96d9bac3774387816978738";
+    expect(await fingerprint(old)).toBe(digest);
+    expect(await fingerprint({ ...old, coverIndex: 0 })).toBe(digest);
+    expect(await fingerprint({ ...old, coverIndex: 14 })).not.toBe(digest);
+    for (const coverIndex of [0, 14]) expect(validateLetter({ ...sample, coverIndex })).toBe("");
+    for (const coverIndex of [-1, 1.5, 15, NaN]) expect(validateLetter({ ...sample, coverIndex })).toContain("照片");
+  });
+
   it("binds the order to the exact content, including the song, photos and last line", async () => {
     const digest = await fingerprint(sample);
     expect(digest).toMatch(/^[a-f0-9]{64}$/);

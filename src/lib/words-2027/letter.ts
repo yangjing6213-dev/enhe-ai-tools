@@ -4,6 +4,7 @@ export type Letter = {
   from: string;
   lines: string[];
   photos: string[];
+  coverIndex?: number;
   song: Song | null;
 };
 
@@ -57,6 +58,9 @@ export function validateLetter(letter: Letter) {
     return "请选满 15 张自己的照片，预览示例图不会写入作品。";
   }
   if (letter.photos.some(photo => photo.length > maxPhotoLength)) return "单张照片处理后超过 4 MB，请换张小图。";
+  if (letter.coverIndex !== undefined && (!Number.isInteger(letter.coverIndex) || letter.coverIndex < 0 || letter.coverIndex >= letter.photos.length)) {
+    return "请从 15 张照片中选择放映票封面。";
+  }
   if (letter.song && (!letter.song.name || letter.song.name.length > maxSongNameLength ||
     !/^data:audio\/(?:mpeg|mp4|wav|x-wav|ogg);base64,/.test(letter.song.src))) return "请重新选择背景音乐。";
   return "";
@@ -73,7 +77,9 @@ export function fillTemplate(template: string, letter: Letter) {
 }
 
 export async function fingerprint(letter: Letter) {
-  const bytes = new TextEncoder().encode(encodeLetter(letter));
+  // Existing orders used the first photo and had no coverIndex in their JSON.
+  const content = letter.coverIndex === 0 ? { ...letter, coverIndex: undefined } : letter;
+  const bytes = new TextEncoder().encode(encodeLetter(content));
   const hash = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(hash), value => value.toString(16).padStart(2, "0")).join("");
 }

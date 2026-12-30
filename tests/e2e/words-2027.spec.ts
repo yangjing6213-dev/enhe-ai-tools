@@ -40,6 +40,21 @@ test("2027 photo letter previews fifteen local photos, ten lines and a replay wi
   expect(picker.isMultiple()).toBe(true);
   await picker.setFiles(demoPhotos.map(name => "public" + name));
   await expect(page.getByText("15 / 15", { exact: true })).toBeVisible({ timeout: 20_000 });
+  const ticketPhoto = page.locator(".wl-headline figure > div");
+  const coverPicker = page.getByRole("button", { name: "选择票面照片" });
+  const seventh = await page.getByRole("button", { name: "替换照片 7", exact: true })
+    .evaluate(el => (el as HTMLElement).style.backgroundImage);
+  await coverPicker.click();
+  await page.getByRole("button", { name: "将第 7 张设为票面" }).click();
+  const matchesSelected = () => ticketPhoto.evaluate((el, expected) => (el as HTMLElement).style.backgroundImage === expected, seventh);
+  await expect.poll(matchesSelected).toBe(true);
+  await page.getByRole("button", { name: "移除照片 3", exact: true }).click();
+  await expect.poll(matchesSelected).toBe(true);
+  await expect(page.getByText("第 6 张", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "移除照片 6", exact: true }).click();
+  await expect(page.getByText("第 1 张", { exact: true })).toBeVisible();
+  await page.locator('input[accept^="image"]').setInputFiles(demoPhotos.slice(0, 2).map(file => "public" + file));
+  await expect(page.getByText("15 / 15", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "想说的话", exact: true }).click();
   await page.getByLabel("第 10 句想说的话").fill("一起去看海吧");
   await page.getByRole("button", { name: "配乐", exact: true }).click();
@@ -185,6 +200,8 @@ test("photo letter keeps drafts through login, charges once and restores a gener
   }
   await page.goto(path + "?guest=1");
   await prepare();
+  await page.getByRole("button", { name: "选择票面照片" }).click();
+  await page.getByRole("button", { name: "将第 15 张设为票面" }).click();
   await page.getByRole("button", { name: /登录后生成/ }).click();
   await page.waitForURL(/resume=1/);
   await expect(page.getByLabel("送给谁", { exact: true })).toHaveValue("小夏");
@@ -219,6 +236,7 @@ test("photo letter keeps drafts through login, charges once and restores a gener
   expect(requests.filter(r => r.includes("/checkout"))).toHaveLength(1);
   expect(shares).toHaveLength(2);
   expect(shares[1].orderId).toBe("mock-order");
+  expect(shares[1].letter.coverIndex).toBe(14);
   expect(shares[1].letter.song?.src).toMatch(/^data:audio\/mpeg;base64,/);
   expect(await fingerprint(shares[1].letter)).toBe(checkout!.digest);
   await page.getByRole("button", { name: "复制链接" }).click();
@@ -267,7 +285,7 @@ test("shared photo letter keeps the ENHE link through playback and uses a privat
       expect(req.postDataJSON()).toEqual({ token });
       opened = true;
       return route.fulfill({ json: {
-        to: "阿星", from: "夏天", photos: demoPhotos, song,
+        to: "阿星", from: "夏天", photos: demoPhotos, coverIndex: 6, song,
         lines: Array.from({ length: 10 }, (_, i) => "写给你的第" + (i + 1) + "句话"),
       } });
     }
@@ -279,6 +297,7 @@ test("shared photo letter keeps the ENHE link through playback and uses a privat
   const mark = page.getByRole("link", { name: "恩禾 ENHE AI 官网" });
   await expect(mark).toBeVisible({ timeout: 20000 });
   expect(opened).toBe(true);
+  await expect(page.locator(".wl-headline figure > div")).toHaveCSS("background-image", /07\.webp/);
   await expect(mark).toHaveAttribute("href", "https://www.enhe-tech.com.cn/");
   await expect(mark).toHaveCSS("background-image", /enhe-logo\.png/);
   expect(await mark.evaluate(async el => {

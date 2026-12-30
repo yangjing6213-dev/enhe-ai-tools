@@ -94,6 +94,8 @@ export function LetterEditor({ owner, songs, orderId, resume, freeAccess }: {
   const [version, setVersion] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const [url, setUrl] = useState("");
+  const [choosingCover, setChoosingCover] = useState(false);
+  const coverIndex = letter.coverIndex ?? 0;
   const dialog = useRef<HTMLDialogElement>(null);
   const photosInput = useRef<HTMLInputElement>(null);
   const songInput = useRef<HTMLInputElement>(null);
@@ -141,6 +143,18 @@ export function LetterEditor({ owner, songs, orderId, resume, freeAccess }: {
   function change(changes: Partial<Letter>) {
     setLetter(prev => ({ ...prev, ...changes }));
     setNotice("");
+  }
+
+  function removePhoto(index: number) {
+    const photos = letter.photos.filter((_, i) => i !== index);
+    const nextCover = index === coverIndex ? 0 : coverIndex - Number(index < coverIndex);
+    change({ photos, coverIndex: nextCover });
+  }
+
+  function selectPhoto(index: number) {
+    if (!choosingCover) return pick(index);
+    change({ coverIndex: index });
+    setChoosingCover(false);
   }
 
   async function processFiles(files: FileList | null) {
@@ -251,6 +265,7 @@ export function LetterEditor({ owner, songs, orderId, resume, freeAccess }: {
   }
 
   const preview: Letter = {
+    coverIndex,
     to: letter.to.trim() || "小禾", from: letter.from.trim(),
     lines: letter.lines.map((line, i) => line.trim() || defaultLines[i]),
     photos: [...letter.photos, ...demoPhotos.slice(letter.photos.length)], song: preset ?? letter.song,
@@ -292,7 +307,7 @@ export function LetterEditor({ owner, songs, orderId, resume, freeAccess }: {
         <div className={styles.panel}>
           <div className={styles.tabs}>
             {tabs.map(({ icon: Icon, label }, i) => (
-              <button type="button" key={label} aria-pressed={page === i} onClick={() => setPage(i)}>
+              <button type="button" key={label} aria-pressed={page === i} onClick={() => { setChoosingCover(false); setPage(i); }}>
                 <Icon size={17}/>{label}
               </button>
             ))}
@@ -314,15 +329,30 @@ export function LetterEditor({ owner, songs, orderId, resume, freeAccess }: {
                   <span>可分批添加或拖入，支持 JPG、PNG、WebP</span>
                 </button>
               ) : (
-                <div className={styles.tiles}>
-                  {letter.photos.map((src, index) => <div key={index}>
-                    <button style={{ backgroundImage: 'url("' + src + '")' }} aria-label={"替换照片 " + (index + 1)} onClick={() => pick(index)}/>
-                    {!locked && <button aria-label={"移除照片 " + (index + 1)} onClick={() => change({ photos: letter.photos.filter((_, i) => i !== index) })}><X size={12}/></button>}
-                  </div>)}
-                  {letter.photos.length < 15 && <button onClick={() => pick(null)} aria-label="继续添加照片"><Plus size={20}/></button>}
-                </div>
+                <>
+                  <div className={styles.cover}>
+                    <b>放映票照片</b>
+                    <span aria-live="polite">第 {coverIndex + 1} 张</span>
+                    {!locked && <button type="button" onClick={() => setChoosingCover(!choosingCover)}>
+                      {choosingCover ? "取消选择" : "选择票面照片"}
+                    </button>}
+                  </div>
+                  <div className={styles.tiles}>
+                    {letter.photos.map((src, index) => <div key={index}>
+                      <button style={{ backgroundImage: 'url("' + src + '")' }}
+                        aria-label={choosingCover ? "将第 " + (index + 1) + " 张设为票面" : "替换照片 " + (index + 1)}
+                        aria-pressed={choosingCover ? index === coverIndex : undefined}
+                        onClick={() => selectPhoto(index)}>
+                        {index === coverIndex && <span className={styles.coverBadge}>票面</span>}
+                      </button>
+                      {!locked && !choosingCover && <button aria-label={"移除照片 " + (index + 1)} onClick={() => removePhoto(index)}><X size={12}/></button>}
+                    </div>)}
+                    {!choosingCover && letter.photos.length < 15 && <button onClick={() => pick(null)} aria-label="继续添加照片"><Plus size={20}/></button>}
+                  </div>
+                </>
               )}
-              <p>第一张会印在票面上。{!locked && "点击照片即可替换。"}</p>
+              {!locked && <p>{!letter.photos.length ? "上传后可任选一张印在放映票上，默认使用第一张。" :
+                choosingCover ? "点选一张照片作为票面，相册顺序不变。" : "点击照片可替换，点击右上角的 × 可移除。"}</p>}
             </>}
             {page === 1 && <>
               <div className={styles.subheading}><b>想说的话</b><span>按顺序播放，每句最多 36 字</span></div>
