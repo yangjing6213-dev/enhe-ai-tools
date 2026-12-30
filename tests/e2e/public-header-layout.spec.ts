@@ -2,6 +2,35 @@ import { expect, test } from "@playwright/test";
 import { getAuthSecret, signHeaderUserCookieValue } from "@/lib/auth-security";
 import { headerUserCookieName } from "@/lib/header-user-cookie";
 
+for (const route of ["/", "/en", "/software", "/en/software"]) {
+  test(`phone header aligns the logo, controls and search on ${route}`, async ({ page }) => {
+    await page.goto(route, { waitUntil: "domcontentloaded" });
+    const header = page.locator(".redesign-header-inner");
+    for (const width of [390, 320, 375, 380, 381, 414, 419, 420, 430, 767]) {
+      await page.setViewportSize({ width, height: 844 });
+      const layout = await header.evaluate(el => {
+        const box = (selector: string) => el.querySelector(selector)!.getBoundingClientRect();
+        const logo = box(".redesign-brand-mark");
+        const menu = box(".redesign-menu-trigger");
+        const language = box(".redesign-mobile-actions .redesign-language-switch");
+        const theme = box(".redesign-mobile-actions .redesign-theme-switch");
+        const search = box(".redesign-header-search");
+        return {
+          edges: [logo.left, innerWidth - theme.right],
+          gaps: [language.left - menu.right, theme.left - language.right],
+          logoGap: menu.left - logo.right,
+          search: search.width ? [search.left, innerWidth - search.right] : [],
+        };
+      });
+      const margin = width <= 380 ? 12 : 16;
+      expect(layout.edges, `${width}px navigation`).toEqual([margin, margin]);
+      expect(layout.gaps, `${width}px controls`).toEqual([5, 5]);
+      expect(layout.logoGap).toBeGreaterThan(0);
+      expect(layout.search).toEqual(route.endsWith("/software") ? [margin, margin] : []);
+    }
+  });
+}
+
 for (const [locale, signedIn] of [["zh", false], ["zh", true], ["en", false], ["en", true]] as const) {
   const language = locale === "zh" ? "Chinese" : "English";
   test(`${language} tablet navigation stays inside the header for ${signedIn ? "a long account name" : "guests"}`, async ({ page, baseURL }) => {

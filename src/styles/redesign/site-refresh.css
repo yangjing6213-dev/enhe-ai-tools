@@ -1031,8 +1031,13 @@
 
 @media (max-width: 767.98px) {
   .redesign-header-inner {
-    width: min(100% - 32px, 1320px);
+    width: calc(100% - 32px);
   }
+
+  .redesign-mobile-actions {
+    gap: 5px;
+  }
+
   .redesign-home-features-inner > .redesign-home-feature-folder:first-child {
     grid-column: 1 / -1;
   }
@@ -1091,12 +1096,7 @@
 
 @media (max-width: 419.98px) {
   .redesign-header-inner {
-    width: min(100% - 24px, 1320px);
     gap: 6px;
-  }
-
-  .redesign-mobile-actions {
-    gap: 4px;
   }
 
   .redesign-mobile-actions .redesign-language-switch {
@@ -2128,7 +2128,6 @@ html[data-enhe-early-menu="nav"] .tool-detail-mobile-purchase-bar,
 
   .redesign-header[data-home="true"] .redesign-header-inner {
     display: flex;
-    width: calc(100% - 32px);
     min-height: 68px;
     align-items: center;
     justify-content: space-between;
@@ -2158,13 +2157,6 @@ html[data-enhe-early-menu="nav"] .tool-detail-mobile-purchase-bar,
 
   .redesign-header[data-home="true"] .redesign-header-search,
   .redesign-header[data-home="true"] .redesign-desktop-nav { display: none !important; }
-
-  .redesign-header[data-home="true"] .redesign-mobile-actions {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    margin-left: auto;
-  }
 
   .redesign-header[data-home="true"] .redesign-mobile-actions .redesign-language-switch,
   .redesign-header[data-home="true"] .redesign-mobile-actions .redesign-theme-switch,
@@ -2350,7 +2342,8 @@ html[data-enhe-early-menu="nav"] .tool-detail-mobile-purchase-bar,
 }
 
 @media (max-width: 380px) {
-  .redesign-header[data-home="true"] .redesign-header-inner { width: calc(100% - 24px); gap: 8px; }
+  .redesign-header-inner { width: calc(100% - 24px); }
+  .redesign-header[data-home="true"] .redesign-header-inner { gap: 8px; }
   .redesign-header[data-home="true"] .redesign-brand-region { width: min(138px, 40vw); }
   .redesign-home-mobile-card { grid-template-columns: 50px minmax(0, 1fr) 20px; gap: 11px; padding-inline: 12px; }
   .redesign-home-mobile-card-icon { width: 50px; height: 50px; }
