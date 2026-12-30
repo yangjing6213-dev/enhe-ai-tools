@@ -1,6 +1,6 @@
 import type { RedesignLocale } from "@/components/redesign/types";
 import { buildCanonicalToolPath } from "@/lib/public-slugs";
-import { resolvePublicToolImageSrc } from "@/lib/tool-image";
+import { resolveBuiltinToolCover, resolvePublicToolImageSrc } from "@/lib/tool-image";
 import {
   buildLocalizedToolPreviewText,
   resolveLocalizedToolIdentity,
@@ -446,7 +446,7 @@ function buildCatalogItem(
     (row.type === "software" || row.type === "ai_skill" || row.type === "ai_workflow" || row.type === "ai_model" || row.type === "comfyui_workflow"
       ? row.isDownloadPaid
       : true);
-  const mediaSrc = resolvePublicToolImageSrc(row.id, row.coverImage, row.updatedAt);
+  const mediaSrc = resolvePublicToolImageSrc(row.id, row.coverImage, row.updatedAt) ?? resolveBuiltinToolCover(row.slug);
 
   return {
     id: row.id,

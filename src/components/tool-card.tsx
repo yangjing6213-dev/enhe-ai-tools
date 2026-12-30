@@ -5,7 +5,7 @@ import { PrefetchLink } from "@/components/prefetch-link";
 import { Badge } from "@/components/ui";
 import { Card } from "@/components/ui/card";
 import { getDictionary, type Locale } from "@/lib/i18n";
-import { resolveToolImageSrc } from "@/lib/tool-image";
+import { resolveBuiltinToolCover, resolveToolImageSrc } from "@/lib/tool-image";
 import { buildCanonicalToolPath } from "@/lib/public-slugs";
 import { isAccountServiceCheckoutPaused } from "@/lib/account-service-sales";
 import { buildToolCardHighlights, buildValueSentence, type CourseFormat } from "@/lib/tool-card-highlights";
@@ -55,7 +55,7 @@ export function ToolCard({
   const t = getDictionary(locale);
   const Heading = headingLevel === 2 ? "h2" : "h3";
   const serviceUnderReview = isAccountServiceCheckoutPaused(tool);
-  const coverImage = serviceUnderReview ? null : resolveToolImageSrc(tool.coverImage);
+  const coverImage = serviceUnderReview ? null : resolveToolImageSrc(tool.coverImage) ?? resolveBuiltinToolCover(tool.slug);
   const localizedTool = resolveLocalizedToolIdentity(tool, locale);
   const localizedCategory = resolveLocalizedToolCategoryName(tool.category?.name, tool.type, locale);
   const isCompact = variant === "compact";

@@ -12,6 +12,7 @@ async function main() {
     content:
       "上传一张乱表格，自动清洗成可用的干净表，并给出一页经营摘要和图表，导出带走。清洗改了什么逐条可见，不静默删数据；摘要数字可追溯到原表；表格只在浏览器处理，默认不留存。免费额度可在线预览，全量清洗与导出需 9.9 元终身买断解锁，后续更新免费。没有免费下载试用版。",
     valueProposition: "乱表一键变干净，经营情况一页看清。9.9 元终身买断，免费更新。",
+    coverImage: "/api/product-covers/table-cleaner",
     deliveryMode: "online",
     onlineUrl: "/online-tools/table-cleaner",
     isVipRequired: false,

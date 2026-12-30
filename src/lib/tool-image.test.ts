@@ -1,11 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
   isToolImageSource,
+  resolveBuiltinToolCover,
   resolvePublicToolImageSrc,
   resolveToolImageSrc,
 } from "@/lib/tool-image";
 
 describe("tool image sources", () => {
+  it("provides builtin covers for first-party online tools", () => {
+    expect(resolveBuiltinToolCover("newyear-card")).toBe("/api/product-covers/newyear-card");
+    expect(resolveBuiltinToolCover("table-cleaner")).toBe("/api/product-covers/table-cleaner");
+    expect(resolveBuiltinToolCover("other-tool")).toBeNull();
+    expect(resolveBuiltinToolCover(null)).toBeNull();
+  });
+
   it("routes private COS product images through the signed image proxy", () => {
     const source =
       "https://enhe-ai-tools-1303691623.cos.ap-shanghai.myqcloud.com/tool-cover-a-skill/cover.png";
