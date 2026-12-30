@@ -2,8 +2,9 @@ import { expect, test } from "@playwright/test";
 import { getAuthSecret, signHeaderUserCookieValue } from "@/lib/auth-security";
 import { headerUserCookieName } from "@/lib/header-user-cookie";
 
-for (const signedIn of [false, true]) {
-  test(`English tablet navigation stays inside the header for ${signedIn ? "a long account name" : "guests"}`, async ({ page, baseURL }) => {
+for (const [locale, signedIn] of [["zh", false], ["zh", true], ["en", false], ["en", true]] as const) {
+  const language = locale === "zh" ? "Chinese" : "English";
+  test(`${language} tablet navigation stays inside the header for ${signedIn ? "a long account name" : "guests"}`, async ({ page, baseURL }) => {
     if (signedIn) {
       const payload = Buffer.from(JSON.stringify({
         email: "visitor@example.com",
@@ -17,13 +18,13 @@ for (const signedIn of [false, true]) {
       }]);
     }
 
-    await page.goto("/en");
-    const header = page.locator('.redesign-header[data-locale="en"]');
+    await page.goto(locale === "zh" ? "/" : "/en");
+    const header = page.locator(`.redesign-header[data-locale="${locale}"]`);
     const nav = header.locator(".redesign-desktop-nav-list");
     await expect(nav.locator(signedIn ? ".redesign-avatar-trigger" : ".redesign-login-link")).toBeVisible();
     await page.evaluate(async () => { await document.fonts.ready; });
 
-    for (const width of [900, 912, 1023, 1024, 1100, 1279, 1280, 1366, 1439, 1440]) {
+    for (const width of [900, 901, 912, 1023, 1024, 1100, 1279, 1280, 1366, 1439, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       const layout = await header.evaluate(el => {
         const box = (selector: string) => el.querySelector(selector)!.getBoundingClientRect();
@@ -40,6 +41,7 @@ for (const signedIn of [false, true]) {
         };
       });
       expect(layout.fits, `${width}px, last item ${layout.lastRight}, header ${layout.headerRight}`).toBe(true);
+      expect(width - layout.lastRight, `${width}px right margin`).toBeCloseTo(24, 0);
     }
   });
 }
