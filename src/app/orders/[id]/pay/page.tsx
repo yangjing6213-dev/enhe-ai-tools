@@ -13,6 +13,7 @@ import { expireUnpaidOrder } from "@/lib/order-expiry";
 import { isOrderPaymentExpired } from "@/lib/order-payment-deadline";
 import { getMembershipPlan } from "@/lib/membership-plans";
 import { getOrderPaymentPresentation } from "@/lib/order-payment-presentation";
+import { wordsOrderPath, wordsPath, wordsSlug, wordsSpecName } from "@/lib/words-2027/product";
 import { buildCanonicalToolPath } from "@/lib/public-slugs";
 import { formatCurrency } from "@/lib/utils";
 import { getLocalizedStatusLabel } from "@/lib/status-labels";
@@ -57,7 +58,14 @@ export default async function PayPage({ params, searchParams }: PayPageProps) {
   let zpayError: string | null = null;
   let isPaymentPreparing = false;
   const isCurrentMembershipPlan = order.orderType === "vip" && Boolean(getMembershipPlan(order.planId));
+  const isWords = order.tool?.slug === wordsSlug;
+  const singleLink = isWords && order.toolPriceSpecName === wordsSpecName;
+  const toolHref = isWords
+    ? (singleLink ? wordsOrderPath(order.id) : wordsPath)
+    : order.tool ? `${buildCanonicalToolPath(order.tool, "zh")}#download-links` : null;
   const presentation = getOrderPaymentPresentation({
+    isWords,
+    singleLink,
     isCurrentMembershipPlan,
     orderType: order.orderType,
     orderStatus: order.orderStatus,
@@ -164,9 +172,9 @@ export default async function PayPage({ params, searchParams }: PayPageProps) {
                 {presentation.unlockedDescription}
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
-                {order.tool ? (
+                {toolHref ? (
                   <Button asChild>
-                    <Link href={`${buildCanonicalToolPath(order.tool, "zh")}#download-links`}>查看下载链接</Link>
+                    <Link href={toolHref}>{isWords ? (singleLink ? "返回制作页生成分享链接" : "返回制作页") : "查看下载链接"}</Link>
                   </Button>
                 ) : isCurrentMembershipPlan ? (
                   <Button asChild><Link href="/user">查看我的会员</Link></Button>
@@ -183,7 +191,7 @@ export default async function PayPage({ params, searchParams }: PayPageProps) {
               <ZpayPaymentStatusPoller
                 key="preparing"
                 orderId={order.id}
-                toolHref={order.tool ? `${buildCanonicalToolPath(order.tool, "zh")}#download-links` : null}
+                toolHref={toolHref}
                 awaitingQr
               />
             </div>
@@ -274,7 +282,7 @@ export default async function PayPage({ params, searchParams }: PayPageProps) {
 
               <ZpayPaymentStatusPoller
                 orderId={order.id}
-                toolHref={order.tool ? `${buildCanonicalToolPath(order.tool, "zh")}#download-links` : null}
+                toolHref={toolHref}
               />
             </div>
           ) : (

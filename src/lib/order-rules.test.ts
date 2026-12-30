@@ -98,6 +98,16 @@ describe("order business rules", () => {
     });
   });
 
+  it("counts only the link generation for the specific Words order when checking refunds", () => {
+    expect(getRefundBenefitUsageScopes({
+      orderType: "software_download", orderId: "order-1", userId: "user-1",
+      toolId: "w27", toolSlug: "newyear-card", toolPriceSpecName: "单次生成分享链接", benefitStart: new Date(),
+    })).toEqual({
+      isVerifiable: true, downloadLog: null, seoAuditRun: null,
+      toolUsageLog: { userId: "user-1", toolId: "w27", id: "newyear-card:order-1" },
+    });
+  });
+
   it.each(["seo_audit_credit", "seo_audit_monitoring"] as const)(
     "scopes %s benefit usage only to funded runs from the order",
     (orderType) => {

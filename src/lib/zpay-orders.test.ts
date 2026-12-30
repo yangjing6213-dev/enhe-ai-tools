@@ -346,6 +346,23 @@ describe("activateOrderFromZpayNotify", () => {
     expect(tx.tool.update).not.toHaveBeenCalled();
   });
 
+  it("activates a Words order without granting permanent access to the tool", async () => {
+    const { db, tx } = seoAuditFixture({
+      orderType: "software_download", tool: { type: "online", slug: "newyear-card" }, toolPriceSpecName: "单次生成分享链接",
+      toolId: "w27", seoAuditOfferId: null, amount: { toString: () => "1", equals: () => true },
+    });
+    const payload = buildZpaySignedParams({
+      pid: config.pid, money: "1.00", out_trade_no: order.orderNo,
+      trade_no: "order-2", trade_status: "TRADE_SUCCESS", type: "wxpay",
+    }, config.key);
+    const result = await activateOrderFromZpayNotify(payload, { db: db as never, config, trackEvent: vi.fn() });
+    expect(result.ok).toBe(true);
+    expect(tx.toolPurchase.upsert).not.toHaveBeenCalled();
+    expect(tx.order.update).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ orderStatus: "activated" }),
+    }));
+  });
+
   it("activates an AI Workflow ZPAY order for the exact purchased package version", async () => {
     const workflowOrder = {
       id: order.id,

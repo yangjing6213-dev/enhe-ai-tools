@@ -15,6 +15,7 @@ import { trackAnalyticsEvent } from "@/lib/analytics";
 import { prisma } from "@/lib/db";
 import { createOrderNo } from "@/lib/order";
 import { isAccountServiceCheckoutPaused } from "@/lib/account-service-sales";
+import { wordsPath, wordsSlug } from "@/lib/words-2027/product";
 import {
   assertLoginNotLimited,
   assertRegistrationNotLimited,
@@ -259,6 +260,7 @@ export async function createSoftwareDownloadOrderAction(formData: FormData) {
     }
   });
   if (!tool) throw new Error("工具或服务不存在，或尚未发布");
+  if (tool.slug === wordsSlug) redirect(wordsPath);
   if (tool.isMemberOnly) redirect(`${buildCanonicalToolPath(tool, locale)}?download=membership-required`);
   const selectedPriceSpec = resolveToolOrderPriceSpec(tool.priceSpecs, requestedPriceSpecId);
   if (tool.type === "ai_workflow" && (tool.priceSpecs.length > 0 || selectedPriceSpec)) {
@@ -401,6 +403,7 @@ export async function createRefundRequestAction(formData: FormData) {
       where: { id: orderId, userId: user.id },
       include: {
         refundRecords: { select: { id: true }, take: 1 },
+        tool: { select: { slug: true } },
         membershipGrant: { select: { firstUsedAt: true } },
         paymentTransaction: { select: { refundRecordId: true, refundState: true } },
       }
@@ -413,6 +416,8 @@ export async function createRefundRequestAction(formData: FormData) {
       orderId: currentOrder.id,
       userId: user.id,
       toolId: currentOrder.toolId,
+      toolSlug: currentOrder.tool?.slug,
+      toolPriceSpecName: currentOrder.toolPriceSpecName,
       planId: currentOrder.planId,
       benefitStart
     });

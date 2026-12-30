@@ -1,0 +1,15 @@
+.viewer {
+  display: grid;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  place-items: center;
+  overflow: hidden;
+  background: #171319;
+  color: #fff5df;
+  text-align: center;
+  font: 500 16px/1.6 "Microsoft YaHei", "微软雅黑", sans-serif;
+}
+.viewer > [role=status] { padding: 24px; }
+.viewer > [role=status] strong { font-size: 48px; color: #ff627b; }
+.viewer > [role=status] a { display: inline-block; margin-top: 16px; text-decoration: underline; }

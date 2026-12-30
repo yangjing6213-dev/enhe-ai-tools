@@ -1,4 +1,5 @@
 import type { RedesignLocale, RedesignNavItem } from "./types";
+import { wordsPath } from "@/lib/words-2027/product";
 
 export function isExactCurrentPage(pathname: string | undefined, href: string) {
   return pathname === href;
@@ -27,7 +28,7 @@ export const REDESIGN_NAV_ITEMS = {
         { label: "AI Skills", href: "/ai-skills" },
         { label: "AI 工作流", href: "/comfyui-workflows" },
         { label: "AI表格清洗", href: "/online-tools/table-cleaner" },
-        { label: "AI跨年贺卡", href: "/online-tools/newyear-card" },
+        { label: "AI 想对你说", href: wordsPath },
         { label: "AI应用场景", href: "/ai-trends" },
         { label: "SEO智能巡检", href: "/online-tools/seo-geo-audit" },
       ],
@@ -54,7 +55,7 @@ export const REDESIGN_NAV_ITEMS = {
         { label: "AI Skills", href: "/en/ai-skills" },
         { label: "AI Workflow", href: "/en/comfyui-workflows" },
         { label: "AI Table Cleaner", href: "/en/online-tools/table-cleaner" },
-        { label: "AI New Year Card", href: "/en/online-tools/newyear-card" },
+        { label: "AI Words for You (ZH)", href: wordsPath },
         { label: "AI Use Cases", href: "/en/ai-trends" },
         { label: "Smart SEO Audit", href: "/en/online-tools/seo-geo-audit" },
       ],

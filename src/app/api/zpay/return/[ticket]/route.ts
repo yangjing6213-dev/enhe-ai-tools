@@ -4,6 +4,7 @@ import { headerUserCookieName } from "@/lib/header-user-cookie";
 import { prisma } from "@/lib/db";
 import { standalonePageTypographyMarkup } from "@/lib/standalone-page-typography";
 import { loadZpayConfig } from "@/lib/zpay-config";
+import { wordsOrderPath, wordsPath, wordsSlug, wordsSpecName } from "@/lib/words-2027/product";
 import {
   getZpayPaymentReturnOrderId,
   isZpayPaymentReturnToken,
@@ -35,7 +36,7 @@ function invalidTicketResponse() {
 
 function paymentPendingResponse() {
   return new NextResponse(
-    `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="3">${standalonePageTypographyMarkup("zh")}<title>正在确认付款</title></head><body><main><h1>正在确认付款</h1><p>支付结果确认后，将自动进入用户中心。</p><p>页面会自动重试，请勿重复付款。</p></main></body></html>`,
+    `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="3">${standalonePageTypographyMarkup("zh")}<title>正在确认付款</title></head><body><main><h1>正在确认付款</h1><p>支付结果确认后，将自动返回网站。</p><p>页面会自动重试，请勿重复付款。</p></main></body></html>`,
     { status: 202, headers: { ...noStoreHeaders(), "Content-Type": "text/html; charset=utf-8" } },
   );
 }
@@ -67,6 +68,8 @@ export async function GET(request: Request, { params }: PaymentReturnPageProps) 
         select: {
           userId: true,
           orderStatus: true,
+          toolPriceSpecName: true,
+          tool: { select: { slug: true } },
           paymentTransaction: { select: { status: true } },
           user: { select: { status: true, email: true, nickname: true, role: true } },
         },
@@ -80,7 +83,9 @@ export async function GET(request: Request, { params }: PaymentReturnPageProps) 
 
       // The standalone server receives an internal URL behind the proxy. Use
       // the same public origin as the checkout, before consuming the ticket.
-      const destination = new URL("/user", loadZpayConfig().siteUrl);
+      const destination = new URL(order.tool?.slug === wordsSlug
+        ? (order.toolPriceSpecName === wordsSpecName ? wordsOrderPath(orderId) : wordsPath)
+        : "/user", loadZpayConfig().siteUrl);
       const consumed = await tx.session.updateMany({
         where: {
           id: handoff.id,

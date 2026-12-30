@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { isOrderPaymentExpired, unpaidOrderTimeoutMs } from "@/lib/order-payment-deadline";
 import { grantPurchasedMembership, lockSoftwareEntitlement, lockVipEntitlementUser } from "@/lib/membership";
 import { getMembershipPlan, membershipPlans } from "@/lib/membership-plans";
+import { isLegacyWordsBuyout, wordsSlug } from "@/lib/words-2027/product";
 import { matchesMembershipOrderQuote } from "@/lib/membership-order-quote";
 import { LATE_PAYMENT_AFTER_LOCAL_REFUND_ERROR_CODE } from "@/lib/refund-reconciliation";
 import { grantSeoAuditEntitlementsForPaidOrderInTransaction } from "@/lib/seo-audit/entitlements";
@@ -736,7 +737,7 @@ export async function activateOrderFromZpayNotify(
       where: { id: order.id },
       include: {
         paymentTransaction: true,
-        tool: { select: { type: true } },
+        tool: { select: { type: true, slug: true } },
         refundRecords: {
           orderBy: { createdAt: "desc" },
           select: { id: true, status: true },
@@ -904,7 +905,8 @@ export async function activateOrderFromZpayNotify(
     }
 
     if (current.orderType === "software_download") {
-      await tx.toolPurchase.upsert({
+      // Allow callbacks for pre-upgrade buyouts, but never grant a lifetime purchase for a link.
+      if (current.tool?.slug !== wordsSlug || isLegacyWordsBuyout(current)) await tx.toolPurchase.upsert({
         where: { userId_toolId: { userId: current.userId, toolId: current.toolId! } },
         update: {
           orderId: current.id,

@@ -190,6 +190,19 @@ describe("public slug helpers", () => {
     expect(buildCanonicalAiNewsPath(article, "en")).toBe("/en/ai-news/openai-agent-workflow-update");
   });
 
+  it("links both catalogs to the available Chinese 2027 photo letter editor", () => {
+    const tool = {
+      slug: "newyear-card",
+      name: "AI 想对你说",
+      englishName: "AI Words for You",
+      type: "online" as const
+    };
+
+    expect(getCanonicalToolSlug(tool)).toBe("newyear-card");
+    expect(buildCanonicalToolPath(tool, "zh")).toBe("/online-tools/newyear-card");
+    expect(buildCanonicalToolPath(tool, "en")).toBe("/online-tools/newyear-card");
+  });
+
   it("uses account-services for online tool canonical paths", () => {
     const tool = {
       slug: "premium-agent-pass",

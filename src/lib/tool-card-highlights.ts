@@ -1,6 +1,7 @@
 import { getDictionary, type Locale } from "@/lib/dictionaries";
 import { getPrimaryToolPrice, type ToolPriceSpecStatus } from "@/lib/tool-price-specs";
 import { resolveAiWorkflowDeliveryMode } from "@/lib/ai-workflows/rules";
+import { wordsSlug } from "@/lib/words-2027/product";
 
 export function buildValueSentence(description: string, locale: Locale) {
   const sentence = description.split(/[。！？!?；;]/).find(Boolean)?.trim() ?? description.trim();
@@ -25,6 +26,7 @@ export function classifyCourseFormat(lessons: { content: string; imageUrl: strin
 }
 
 type ToolHighlightInput = {
+  slug?: string;
   courseFormat?: CourseFormat;
   type: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model" | "comfyui_workflow";
   isDownloadPaid?: boolean;
@@ -37,6 +39,9 @@ type ToolHighlightInput = {
 
 export function buildToolCardHighlights(tool: ToolHighlightInput, locale: Locale) {
   const t = getDictionary(locale);
+  if (tool.slug === wordsSlug) {
+    return locale === "en" ? ["Free preview", "Free for members"] : ["免费预览", "会员免费"];
+  }
   if (tool.type === "ai_workflow") {
     const typeLabel = locale === "en" ? "AI workflow" : "AI 工作流";
     if (tool.isMemberOnly) return [typeLabel];

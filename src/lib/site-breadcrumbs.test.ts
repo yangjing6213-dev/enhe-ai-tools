@@ -2,6 +2,15 @@ import { getPageBreadcrumbs, getStructuredBreadcrumbs, normalizeBreadcrumbTitle 
 import { describe, expect, it } from "vitest";
 
 describe("site breadcrumbs", () => {
+  it("keeps the new name of the existing photo letter URL before and after hydration", () => {
+    for (const title of [undefined, "AI 想对你说 · 2027 年想对 TA 说的话 | ENHE AI"]) {
+      expect(getPageBreadcrumbs("/online-tools/newyear-card", "zh", title)).toEqual([
+        { href: "/", label: "首页", current: false },
+        { href: "/online-tools/newyear-card", label: "AI 想对你说", current: true },
+      ]);
+    }
+  });
+
   it.each(["legal/privacy-policy", "product-paths/media-generation", "online-tools/seo-geo-audit"])(
     "skips redirect-only parents in the initial HTML for %s",
     (path) => {

@@ -2,9 +2,11 @@ import type { Locale } from "@/lib/dictionaries";
 import { buildSeoFriendlySlug } from "@/lib/admin-form";
 import { resolveAiNewsCanonicalSlug, restoredAiNewsSlugs } from "@/lib/ai-news";
 import { buildLocalePath } from "@/lib/seo";
+import { wordsPath, wordsSlug } from "@/lib/words-2027/product";
 
 const explicitToolCanonicalSlugs: Record<string, string> = {
   "table-cleaner": "table-cleaner",
+  [wordsSlug]: wordsSlug,
   zfb: "zfb-transfer-link-qr-code-generator",
   "ai-ai-ilo5a5": "ai-monetization-side-hustle-course",
   "tool-mq12l5w6": "no-code-chat-screenshot-maker",
@@ -55,11 +57,12 @@ export function buildCanonicalToolPath(
   },
   locale: Locale
 ) {
+  if (tool.slug === wordsSlug) return wordsPath;
   return buildLocalePath(`${getCanonicalToolBasePath(tool)}/${getCanonicalToolSlug(tool)}`, locale);
 }
 
 export function getCanonicalToolBasePath(tool: { slug?: string; type?: "software" | "online" | "skill_learning" | "ai_skill" | "ai_workflow" | "ai_model" | "comfyui_workflow" }) {
-  if (tool.slug === "table-cleaner") return "/online-tools";
+  if (tool.slug === "table-cleaner" || tool.slug === wordsSlug) return "/online-tools";
   if (tool.type === "online") return "/account-services";
   if (tool.type === "skill_learning") return "/skill-learning";
   if (tool.type === "ai_skill") return "/ai-skills";

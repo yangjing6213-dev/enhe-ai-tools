@@ -7,6 +7,7 @@ import { Container, SectionTitle } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getOrderBenefitExpiry } from "@/lib/order-view";
+import { wordsOrderPath, wordsPath, wordsSlug, wordsSpecName } from "@/lib/words-2027/product";
 import {
   canUserRequestRefundForOrder,
   getRefundBenefitUsageScopes,
@@ -38,8 +39,11 @@ export default async function OrderDetailPage({ params, searchParams }: OrderDet
   });
   if (!order) notFound();
 
+  const isWords = order.tool?.slug === wordsSlug;
+  const singleLink = isWords && order.toolPriceSpecName === wordsSpecName;
   const proofImage = getPaymentProofImageSrc(order.paymentProof);
   const expiry = order.membershipGrant?.status === "cancelled" ? "权益已撤销" :
+    singleLink && order.activatedAt ? "仅限本次作品" :
     order.membershipGrant?.endTime ? order.membershipGrant.endTime.toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" }) : getOrderBenefitExpiry({
     orderType: order.orderType,
     activatedAt: order.activatedAt,
@@ -51,6 +55,8 @@ export default async function OrderDetailPage({ params, searchParams }: OrderDet
     orderId: order.id,
     userId: user.id,
     toolId: order.toolId,
+    toolSlug: order.tool?.slug,
+    toolPriceSpecName: order.toolPriceSpecName,
     planId: order.planId,
     benefitStart
   });
@@ -102,7 +108,7 @@ export default async function OrderDetailPage({ params, searchParams }: OrderDet
       <div className="surface-panel p-7">
         <div className="grid gap-4 md:grid-cols-2">
           <Info label="订单号" value={order.orderNo} />
-          <Info label={order.orderType === "software_download" ? "软件" : "套餐"} value={order.plan?.name ?? order.tool?.name ?? "订单项目"} />
+          <Info label={isWords ? (singleLink ? "单次生成分享链接" : "原买断权益") : order.orderType === "software_download" ? "软件" : "套餐"} value={order.plan?.name ?? order.tool?.name ?? "订单项目"} />
           <Info label="金额" value={formatCurrency(order.amount.toString())} />
           <Info label="订单状态" value={getStatusLabel(orderStatusLabels, order.orderStatus)} />
           <Info label="付款方式" value={order.paymentMethod ?? "未选择"} />
@@ -112,6 +118,12 @@ export default async function OrderDetailPage({ params, searchParams }: OrderDet
           {order.membershipGrant ? <Info label="会员生效时间" value={order.membershipGrant.startTime.toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" })} /> : null}
           <Info label="到期日期" value={expiry} />
         </div>
+
+        {isWords && order.orderStatus === "activated" && !order.refundRecords.some(record => record.status !== "rejected") ? (
+          <Link className="mt-6 inline-block font-bold underline" href={singleLink ? wordsOrderPath(order.id) : wordsPath}>
+            {singleLink ? "返回制作页生成分享链接（请用原浏览器打开）" : "返回制作页"}
+          </Link>
+        ) : null}
 
         {proofImage ? (
           <div className="mt-6 rounded-2xl border border-white/10 bg-white/8 p-5">

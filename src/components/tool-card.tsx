@@ -17,6 +17,7 @@ import {
 import { getVisibleToolMetrics } from "@/lib/tool-metrics";
 import { getPrimaryToolPrice, type ToolPriceSpecStatus } from "@/lib/tool-price-specs";
 import { resolveAiWorkflowDeliveryMode } from "@/lib/ai-workflows/rules";
+import { wordsSlug } from "@/lib/words-2027/product";
 
 type ToolCardProps = {
   headingLevel?: 2 | 3;
@@ -57,7 +58,12 @@ export function ToolCard({
   const serviceUnderReview = isAccountServiceCheckoutPaused(tool);
   const coverImage = serviceUnderReview ? null : resolveToolImageSrc(tool.coverImage) ?? resolveBuiltinToolCover(tool.slug);
   const localizedTool = resolveLocalizedToolIdentity(tool, locale);
-  const localizedCategory = resolveLocalizedToolCategoryName(tool.category?.name, tool.type, locale);
+  const photoLetter = tool.slug === wordsSlug
+    ? locale === "en"
+      ? { category: "Photo letter", audience: "Friends and family", price: "Per link", delivery: "Share link", action: "Create a letter" }
+      : { category: "电子相册", audience: "想给亲友写信的人", price: "每条分享链接", delivery: "分享链接", action: "开始制作" }
+    : null;
+  const localizedCategory = photoLetter?.category ?? resolveLocalizedToolCategoryName(tool.category?.name, tool.type, locale);
   const isCompact = variant === "compact";
   const showMarketingMeta = variant !== "homeFeatured";
   const shouldShowSecondaryName = locale === "zh" && Boolean(localizedTool.secondaryName);
@@ -82,7 +88,7 @@ export function ToolCard({
     locale
   );
   const highlights = showMarketingMeta && !serviceUnderReview ? buildCardHighlights(tool, locale) : [];
-  const audience = showMarketingMeta ? localizedCategory || t.toolCard.defaultAudience : "";
+  const audience = showMarketingMeta ? photoLetter?.audience || localizedCategory || t.toolCard.defaultAudience : "";
   const isDownloadProduct = tool.type === "software" || tool.type === "ai_skill" || tool.type === "ai_workflow";
   const workflowDeliveryMode = tool.type === "ai_workflow" && tool.aiWorkflowCandidate
     ? resolveAiWorkflowDeliveryMode({
@@ -107,7 +113,7 @@ export function ToolCard({
   const commerceLabel = tool.isMemberOnly ? (locale === "en" ? "Members only" : "会员专享") : workflowAccessUnconfirmed
     ? locale === "en" ? "See details" : "查看详情"
     : showPrice ? `¥${servicePrice.toFixed(2)}` : t.toolCard.free;
-  const deliveryLabel =
+  const deliveryLabel = photoLetter?.delivery ?? (
     tool.type === "ai_workflow"
       ? workflowDeliveryMode === "repository_link"
         ? locale === "en" ? "GitHub repository only" : "仅 GitHub 原仓库"
@@ -122,8 +128,8 @@ export function ToolCard({
         ? t.toolCard.deliverySkill
       : tool.type === "online"
         ? t.toolCard.deliveryService
-        : highlights[0];
-  const primaryActionLabel = tool.isMemberOnly || workflowAccessUnconfirmed ? t.toolCard.viewDetails : showPrice ? t.toolCard.compareBeforeBuy : t.toolCard.getFreeTool;
+        : highlights[0]);
+  const primaryActionLabel = photoLetter?.action ?? (tool.isMemberOnly || workflowAccessUnconfirmed ? t.toolCard.viewDetails : showPrice ? t.toolCard.compareBeforeBuy : t.toolCard.getFreeTool);
   const visibleMetrics = getVisibleToolMetrics({
     downloadCount: 0,
     usageCount: tool.usageCount,
@@ -159,7 +165,7 @@ export function ToolCard({
                   <Badge>{commerceLabel}</Badge>
                 ) : showPrice ? (
                   <Badge className="border-[var(--marketing-accent)]/35 text-[var(--marketing-accent)]">
-                    {tool.type === "online" ? t.toolCard.servicePrice : tool.type === "skill_learning" ? t.toolCard.capabilityPaidCourse : t.toolCard.paidDownload} ¥{servicePrice.toFixed(2)}
+                    {tool.type === "online" ? photoLetter?.price ?? t.toolCard.servicePrice : tool.type === "skill_learning" ? t.toolCard.capabilityPaidCourse : t.toolCard.paidDownload} ¥{servicePrice.toFixed(2)}
                   </Badge>
                 ) : !workflowAccessUnconfirmed ? (
                   <Badge>{t.toolCard.free}</Badge>

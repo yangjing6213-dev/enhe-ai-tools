@@ -8,10 +8,20 @@ import {
 
 describe("tool image sources", () => {
   it("provides builtin covers for first-party online tools", () => {
-    expect(resolveBuiltinToolCover("newyear-card")).toBe("/api/product-covers/newyear-card");
+    expect(resolveBuiltinToolCover("newyear-card")).toBe("/api/product-covers/newyear-card?v=2027");
     expect(resolveBuiltinToolCover("table-cleaner")).toBe("/api/product-covers/table-cleaner");
     expect(resolveBuiltinToolCover("other-tool")).toBeNull();
     expect(resolveBuiltinToolCover(null)).toBeNull();
+  });
+
+  it("serves the 2027 photo letter cover as a WebP image", async () => {
+    const { GET } = await import("@/app/api/product-covers/[slug]/route");
+    const response = await GET(new Request("https://example.invalid/api/product-covers/newyear-card?v=2027"), {
+      params: Promise.resolve({ slug: "newyear-card" }),
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toBe("image/webp");
+    expect(Buffer.from(await response.arrayBuffer()).toString("ascii", 8, 12)).toBe("WEBP");
   });
 
   it("routes private COS product images through the signed image proxy", () => {

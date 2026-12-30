@@ -73,6 +73,16 @@ describe("ZPAY payment return handoff", () => {
     expect(mocks.createSession.mock.calls[0][0].data.userId).toBe("user-1");
   });
 
+  it("returns a confirmed Words order to its local editor, ignoring supplied destinations", async () => {
+    mocks.findOrder.mockResolvedValue({
+      userId: "user-1", orderStatus: "activated", paymentTransaction: { status: "paid" },
+      user: { status: "active", role: "user" }, tool: { slug: "newyear-card" }, toolPriceSpecName: "单次生成分享链接",
+    });
+    const response = await GET(new Request(`https://www.enhe-tech.com.cn/api/zpay/return/${ticket}?orderId=other`), params);
+    expect(response.headers.get("location")).toBe("https://www.enhe-tech.com.cn/online-tools/newyear-card?orderId=order-1");
+    expect(mocks.consumeTicket).toHaveBeenCalledOnce();
+  });
+
   it("does not consume a ticket or start a session while payment is still pending", async () => {
     mocks.findOrder.mockResolvedValue({
       id: "order-1",

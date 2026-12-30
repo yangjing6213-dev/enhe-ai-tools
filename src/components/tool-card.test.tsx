@@ -17,6 +17,26 @@ const software = {
 };
 
 describe("ToolCard pricing", () => {
+  it("shows free previews and the member and non-member rates for a photo letter link", () => {
+    const html = renderToStaticMarkup(
+      <ToolCard tool={{
+        ...software,
+        type: "online",
+        slug: "newyear-card",
+        name: "AI 想对你说",
+        priceSpecs: [{ price: 1, status: "active" }],
+      }} />,
+    );
+
+    expect(html).toContain('href="/online-tools/newyear-card"');
+    expect(html).toContain('src="/api/product-covers/newyear-card?v=2027"');
+    expect(html).toContain("¥1.00");
+    expect(html).toContain("免费预览");
+    expect(html).toContain("会员免费");
+    expect(html).toContain("分享链接");
+    expect(html).not.toMatch(/账号服务|会员专享|买断|盲盒|HTML 文件/);
+  });
+
   it.each([
     ["default", 30],
     ["default", 0],

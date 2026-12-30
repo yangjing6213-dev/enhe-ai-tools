@@ -1,0 +1,21 @@
+import { prisma } from "@/lib/db";
+import { canExport, orderSelect, privateHeaders, wordsError } from "@/lib/words-2027/orders";
+import { readBody, readShared } from "@/lib/words-2027/share";
+
+export const runtime = "nodejs";
+
+// Pass the fragment in a POST body so web server logs and referrers never include the access code.
+export async function POST(request: Request) {
+  const data = await readBody(request, 200);
+  const missing = () => wordsError("链接不完整或作品已不可用。", 404);
+  if (!data || typeof data !== "object" || !("token" in data) || typeof data.token !== "string") return missing();
+  const record = await readShared(data.token);
+  if (!record) return missing();
+  const usage = await prisma.toolUsageLog.findUnique({ where: { id: record.usageId }, select: { userId: true } });
+  if (!usage) return missing();
+  if (record.orderId) {
+    const order = await prisma.order.findFirst({ where: { id: record.orderId, userId: usage.userId }, select: orderSelect });
+    if (!order || !canExport(order, usage.userId)) return missing();
+  }
+  return Response.json(record.letter, { headers: privateHeaders });
+}

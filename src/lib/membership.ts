@@ -5,6 +5,7 @@ import { trackAnalyticsEvent } from "@/lib/analytics";
 import { applyVipCancellation, applyVipGrant, type MembershipSnapshot } from "@/lib/membership-rules";
 import { buildMembershipPeriod, getMembershipPlan, selectActiveMembership } from "@/lib/membership-plans";
 import { cache } from "react";
+import { isLegacyWordsBuyout, legacyBuyoutPrice, wordsSlug } from "@/lib/words-2027/product";
 
 type MembershipDelegate = {
   membership: Pick<typeof prisma.membership, "create" | "findFirst" | "update">;
@@ -179,14 +180,19 @@ export const getActiveMembership = cache((userId: string) => findActiveMembershi
 export async function authorizeMemberDelivery(userId: string, db: Pick<typeof prisma, "$transaction"> = prisma) {
   return db.$transaction(async tx => {
     await lockVipEntitlementUser(tx, userId);
-    const now = new Date();
-    const membership = await findActiveMembership(tx, userId, now);
-    if (!membership) return false;
-    if (membership.sourceOrderId && !membership.firstUsedAt) {
-      await tx.membership.update({ where: { id: membership.id }, data: { firstUsedAt: now } });
-    }
-    return true;
+    return authorizeLockedMemberDelivery(userId, tx);
   });
+}
+
+// The caller holds lockVipEntitlementUser until delivery commits.
+export async function authorizeLockedMemberDelivery(userId: string, tx: Prisma.TransactionClient) {
+  const now = new Date();
+  const membership = await findActiveMembership(tx, userId, now);
+  if (!membership) return false;
+  if (membership.sourceOrderId && !membership.firstUsedAt) {
+    await tx.membership.update({ where: { id: membership.id }, data: { firstUsedAt: now } });
+  }
+  return true;
 }
 
 export async function grantPurchasedMembership(
@@ -357,7 +363,7 @@ export async function revokeEntitlementsForRefundedOrder(
       await lockSoftwareEntitlement(tx, order.userId, order.toolId);
       const currentPurchase = await tx.toolPurchase.findUnique({
         where: { userId_toolId: { userId: order.userId, toolId: order.toolId } },
-        select: { id: true, orderId: true },
+        select: { id: true, orderId: true, tool: { select: { slug: true } } },
       });
       if (!currentPurchase || currentPurchase.orderId !== order.id) return;
 
@@ -366,6 +372,10 @@ export async function revokeEntitlementsForRefundedOrder(
           id: { not: order.id },
           userId: order.userId,
           toolId: order.toolId,
+          ...(currentPurchase.tool?.slug === wordsSlug ? {
+            amount: legacyBuyoutPrice,
+            OR: [{ toolPriceSpecName: null }, { toolPriceSpecName: { contains: "买断" } }],
+          } : {}),
           orderType: "software_download",
           orderStatus: "activated",
           paidAt: { not: null },
@@ -627,7 +637,7 @@ export async function activateVipForOrder(orderId: string, reviewerId?: string, 
 
     const order = await tx.order.findUnique({
       where: { id: orderId },
-      include: { plan: true, paymentProof: true, tool: { select: { type: true } } }
+      include: { plan: true, paymentProof: true, tool: { select: { type: true, slug: true } } }
     });
     if (!order) throw new Error("Order not found.");
     if (
@@ -657,7 +667,7 @@ export async function activateVipForOrder(orderId: string, reviewerId?: string, 
       if (order.orderType === "software_download") {
         if (!order.toolId) throw new Error("Software order is missing tool binding.");
 
-        await tx.toolPurchase.upsert({
+        if (order.tool?.slug !== wordsSlug || isLegacyWordsBuyout(order)) await tx.toolPurchase.upsert({
           where: { userId_toolId: { userId: order.userId, toolId: order.toolId } },
           update: {
             amount: order.amount,
@@ -739,7 +749,7 @@ export async function activateVipForOrder(orderId: string, reviewerId?: string, 
     if (order.orderType === "software_download") {
       if (!order.toolId) throw new Error("Software order is missing tool binding.");
 
-      await tx.toolPurchase.upsert({
+      if (order.tool?.slug !== wordsSlug || isLegacyWordsBuyout(order)) await tx.toolPurchase.upsert({
         where: { userId_toolId: { userId: order.userId, toolId: order.toolId } },
         update: {
           amount: order.amount,

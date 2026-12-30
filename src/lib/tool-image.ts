@@ -22,7 +22,7 @@ export function isToolImageSource(value?: string | null) {
 
 // Built-in covers for first-party online tools whose DB coverImage may be empty.
 const builtinToolCovers: Record<string, string> = {
-  "newyear-card": "/api/product-covers/newyear-card",
+  "newyear-card": "/api/product-covers/newyear-card?v=2027",
   "table-cleaner": "/api/product-covers/table-cleaner",
 };
 

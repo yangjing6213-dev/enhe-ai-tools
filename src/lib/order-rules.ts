@@ -1,5 +1,6 @@
 import type { OrderStatus, OrderType, PaymentRefundState, Prisma, RefundStatus } from "@prisma/client";
 import { getMembershipPlan } from "@/lib/membership-plans";
+import { wordsSlug, wordsSpecName, wordsUsageId } from "@/lib/words-2027/product";
 
 export const userCancellableOrderStatuses = ["pending_payment", "pending_review", "rejected"] as const;
 export const refundableOrderStatuses = ["paid", "activated"] as const;
@@ -41,6 +42,8 @@ export function getRefundBenefitUsageScopes(input: {
   orderId: string;
   userId: string;
   toolId?: string | null;
+  toolSlug?: string | null;
+  toolPriceSpecName?: string | null;
   planId?: string | null;
   benefitStart: Date;
 }): RefundBenefitUsageScopes {
@@ -57,6 +60,14 @@ export function getRefundBenefitUsageScopes(input: {
   }
 
   if (input.orderType === "software_download" && input.toolId) {
+    if (input.toolSlug === wordsSlug && input.toolPriceSpecName === wordsSpecName) {
+      return {
+        isVerifiable: true,
+        downloadLog: null,
+        toolUsageLog: { id: wordsUsageId(input.orderId), userId: input.userId, toolId: input.toolId },
+        seoAuditRun: null,
+      };
+    }
     return {
       isVerifiable: true,
       downloadLog: { userId: input.userId, toolId: input.toolId, createdAt: { gte: input.benefitStart } },

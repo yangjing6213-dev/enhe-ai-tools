@@ -11,6 +11,8 @@ type OrderPaymentPresentationInput = {
   orderStatus: OrderStatus;
   hasToolPurchase?: boolean;
   isCurrentMembershipPlan?: boolean;
+  isWords?: boolean;
+  singleLink?: boolean;
   hasSeoAuditCredit?: boolean;
   hasSeoAuditSubscriptionOrder?: boolean;
 };
@@ -27,6 +29,17 @@ export function getOrderPaymentPresentation(input: OrderPaymentPresentationInput
           : false;
   const isUnlocked = !isTerminalUnpayable && (input.orderStatus === "activated" || hasExpectedEntitlement);
 
+  if (input.orderType === "software_download" && input.isWords) {
+    return {
+      isZpayPayable: true,
+      isTerminalUnpayable,
+      isUnlocked: input.orderStatus === "activated",
+      typeLabel: input.singleLink ? "单次生成分享链接" : "原跨年贺卡买断权益",
+      paymentCompletionText: input.singleLink ? "支付成功后，请在原浏览器返回制作页生成分享链接。" : "支付成功后将保留原买断权益。",
+      unlockedTitle: input.singleLink ? "本次作品已付款" : "原买断权益已开通",
+      unlockedDescription: input.singleLink ? "用制作时的设备和浏览器打开草稿，即可生成这份作品的分享链接。" : "你可以免费生成分享链接。",
+    };
+  }
   if (input.orderType === "vip" && input.isCurrentMembershipPlan) {
     return {
       isZpayPayable: true,

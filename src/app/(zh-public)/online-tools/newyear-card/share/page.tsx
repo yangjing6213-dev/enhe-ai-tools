@@ -1,14 +1,17 @@
 import Link from "next/link";
+import { SharedLetter } from "@/components/words-2027/shared-letter";
 import { CardExperience } from "@/components/newyear-card/card-experience";
 import { decodeShare } from "@/lib/newyear-card";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "你收到一张跨年贺卡 | 恩禾 ENHE AI", robots: { index: false } };
+export const metadata = { title: "2027 年，想对你说的话 | 恩禾 ENHE AI", robots: { index: false, follow: false }, referrer: "no-referrer" as const };
 export const viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" as const };
 
 export default async function SharePage({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
   const { d } = await searchParams;
-  const data = d ? decodeShare(d) : null;
+  if (!d) return <SharedLetter />;
+  // Previously sent cards carry their original content in the query string.
+  const data = decodeShare(d);
   const expired = data?.exp && data.exp < Date.now();
   return (
     <main className={data && !expired ? "" : "flex min-h-[100dvh] items-center bg-[#faf6f0] px-4 py-8"}>
@@ -16,8 +19,8 @@ export default async function SharePage({ searchParams }: { searchParams: Promis
         <div className="mx-auto max-w-[420px] rounded-[28px] bg-white p-8 text-center shadow-xl">
           <p className="text-4xl">✿</p>
           <h1 className="mt-3 text-xl font-black text-[#6e5546]">{expired ? "这张贺卡链接已过期" : "贺卡链接不完整"}</h1>
-          <p className="mt-2 text-sm text-[#a68b76]">免费版链接 7 天有效，买断版长期有效。你也可以亲手为重要的人做一张。</p>
-          <Link href="/online-tools/newyear-card" className="mt-5 inline-block rounded-full bg-[#c49a6c] px-6 py-3 font-bold text-white">恩禾 ENHE AI 跨年贺卡</Link>
+          <p className="mt-2 text-sm text-[#a68b76]">你也可以给重要的人做一张 2027 年的电影票。</p>
+          <Link href="/online-tools/newyear-card" className="mt-5 inline-block rounded-full bg-[#c49a6c] px-6 py-3 font-bold text-white">AI 想对你说</Link>
         </div>
       )}
     </main>

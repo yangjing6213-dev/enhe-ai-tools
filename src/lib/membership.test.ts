@@ -257,7 +257,7 @@ describe("membership service", () => {
       });
       expect(db.tx.order.findUnique).toHaveBeenNthCalledWith(2, {
         where: { id: "order-vip-race" },
-        include: { plan: true, paymentProof: true, tool: { select: { type: true } } }
+        include: { plan: true, paymentProof: true, tool: { select: { type: true, slug: true } } }
       });
       expect(db.tx.$queryRaw).toHaveBeenCalledTimes(2);
       expect(String(db.tx.$queryRaw.mock.calls[0]?.[0]?.sql)).toContain("FROM users");
@@ -315,6 +315,17 @@ describe("membership service", () => {
     expect(db.trackEvent).not.toHaveBeenCalled();
   });
 
+  it.each(["pending_review", "activated"])("does not grant a lifetime purchase for a manually reviewed Words order (%s)", async orderStatus => {
+    const { activateVipForOrder } = await import("@/lib/membership");
+    db.tx.order.findUnique.mockResolvedValue({
+      id: "words-order", userId: "user-1", toolId: "words", tool: { type: "online", slug: "newyear-card" },
+      orderType: "software_download", toolPriceSpecName: "单次生成分享链接", orderStatus, amount: 1, paidAt: null, activatedAt: null,
+    });
+    await expect(activateVipForOrder("words-order", "admin-1")).resolves.toMatchObject({ orderStatus: "activated" });
+    expect(db.tx.toolPurchase.upsert).not.toHaveBeenCalled();
+    expect(db.tx.paymentProof.updateMany).toHaveBeenCalledOnce();
+  });
+
   it("activates a manual test order without counting an ordinary purchase completion", async () => {
     const { activateVipForOrder } = await import("@/lib/membership");
     db.tx.order.findUnique.mockResolvedValue({
@@ -364,7 +375,7 @@ describe("membership service", () => {
       });
       expect(db.tx.order.findUnique).toHaveBeenNthCalledWith(2, {
         where: { id: "order-software-race" },
-        include: { plan: true, paymentProof: true, tool: { select: { type: true } } }
+        include: { plan: true, paymentProof: true, tool: { select: { type: true, slug: true } } }
       });
       expect(db.tx.$queryRaw).toHaveBeenCalledTimes(2);
       expect(String(db.tx.$queryRaw.mock.calls[0]?.[0]?.sql)).toContain("FROM orders");
@@ -643,12 +654,21 @@ describe("membership service", () => {
 
     expect(db.tx.toolPurchase.findUnique).toHaveBeenCalledWith({
       where: { userId_toolId: { userId: "user-1", toolId: "tool-1" } },
-      select: { id: true, orderId: true }
+      select: { id: true, orderId: true, tool: { select: { slug: true } } }
     });
     expect(db.tx.order.findFirst).not.toHaveBeenCalled();
     expect(db.tx.toolPurchase.update).not.toHaveBeenCalled();
     expect(db.tx.toolPurchase.delete).not.toHaveBeenCalled();
     expect(db.tx.toolPurchase.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("keeps single-use orders out of a refunded legacy buyout's replacement search", async () => {
+    const { revokeEntitlementsForRefundedOrder } = await import("@/lib/membership");
+    db.tx.toolPurchase.findUnique.mockResolvedValue({ id: "purchase", orderId: "old", tool: { slug: "newyear-card" } });
+    await revokeEntitlementsForRefundedOrder(db.tx, {
+      id: "old", userId: "user", orderType: "software_download", toolId: "words",
+    });
+    expect(db.tx.order.findFirst.mock.calls[0][0].where).toMatchObject({ amount: 9.9 });
   });
 
   it("rebinds a refunded current software authorization to the latest surviving order", async () => {

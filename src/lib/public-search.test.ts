@@ -36,6 +36,16 @@ describe("public search", () => {
     });
   });
 
+  it("opens the photo letter editor from a published 2027 search result", async () => {
+    vi.stubEnv("DATABASE_URL", "postgresql://fixture.invalid/test");
+    findTools.mockResolvedValueOnce([{
+      id: "photo-letter", slug: "newyear-card", name: "AI 想对你说", englishName: "AI Words for You",
+      shortDescription: "2027 年想对 TA 说的话。免费预览，生成分享链接每次 1 元，会员免费。", content: "", category: null, type: "online",
+    }]);
+    const results = await searchPublicContent("2027", "zh");
+    expect(results[0]).toMatchObject({ id: "tool-photo-letter", title: "AI 想对你说", type: "online", href: "/online-tools/newyear-card" });
+  });
+
   it("ranks named English-visible models ahead of body matches even when they are not indexed", async () => {
     vi.stubEnv("DATABASE_URL", "postgresql://fixture.invalid/test");
     const model = { id: "model", slug: "local-minimax-example", name: "MiniMax 本地模型", englishName: null, shortDescription: "本地部署与测试", content: "", category: null, type: "ai_model" };

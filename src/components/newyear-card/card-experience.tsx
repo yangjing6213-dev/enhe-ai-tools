@@ -162,7 +162,7 @@ export function CardExperience({ data, photos: localPhotos, customAudio, fullscr
 
         {!data.paid && <p className="pointer-events-none absolute inset-x-0 top-[54%] z-10 -rotate-12 text-center text-2xl font-black tracking-widest opacity-25">预览 ENHE</p>}
         <p className="mt-6 text-xs" style={{ color: theme.sub }}>
-          <Link href="/online-tools/newyear-card" className="font-bold underline decoration-dotted underline-offset-4">恩禾 ENHE AI 跨年贺卡</Link> · 也为重要的人做一张
+          <Link href="/online-tools/newyear-card" className="font-bold underline decoration-dotted underline-offset-4">AI 想对你说</Link> · 也为重要的人做一张
         </p>
       </div>
 
