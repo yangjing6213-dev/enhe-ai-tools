@@ -74,10 +74,9 @@ test("public header replaces the search link, opens recommendations, and submits
         };
       });
       if (width < 768) {
-        expect(layout.logo.width).toBeGreaterThan(width * 0.35);
-        expect(layout.logo.width).toBeLessThanOrEqual(width * 0.42 + 1);
+        expect(layout.logo.width).toBeCloseTo((width === 320 ? 118 : 152) * 0.85, 1);
       } else {
-        expect(layout.logo.width).toBe(200);
+        expect(layout.logo.width).toBe(170);
       }
       const menuTrigger = header.getByRole("button", { name: english ? "Menu" : "菜单" });
       if (width < 900) {

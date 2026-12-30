@@ -203,9 +203,10 @@
   letter-spacing: -.065em;
   color: #e73721;
 }
-.benefit small { font-size: .53em; margin-right: 3px; }
+.benefit strong small { font-size: .53em; margin-right: 3px; }
 .benefit span { font-size: .82rem; color: #875c46; }
 .benefit b { display: block; margin-top: 4px; font-size: clamp(.93rem, 4vw, 1.2rem); color: #462317; }
+.benefit span small { display: block; margin-top: 4px; font-size: clamp(.66rem, 2.75vw, .8rem); line-height: 1.3; text-wrap: balance; }
 .dates { font-size: clamp(.72rem, 3vw, .84rem); font-variant-numeric: tabular-nums; color: #78574b; }
 .stub {
   display: grid;

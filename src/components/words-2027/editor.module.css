@@ -44,8 +44,8 @@
 .editor input:focus-visible, .editor button:focus-visible, .editor select:focus-visible { outline: 2px solid #e74a67; outline-offset: 2px; }
 .subheading, .checkout label { justify-content: space-between; font-size: 14px; font-weight: 700; }
 .subheading { margin-top: 6px; }
-.drop { border: 1px dashed #e7b4b7; border-radius: 16px; height: 174px; flex-direction: column; background: var(--surface); color: var(--berry); padding: 8px; }
-.panel .drop, .panel .thumbnail { border-radius: 14px !important; }
+.drop { border: 1px dashed #e7b4b7; height: 174px; flex-direction: column; background: var(--surface); color: var(--berry); padding: 8px; }
+.editor .panel .fields .drop, .panel .thumbnail { border-radius: 14px !important; }
 .drop b { font-size: 16px; }
 .drop:hover, .add:hover, .music button[aria-pressed=true] { background: #fff0ee; color: var(--berry); border-color: #e7b4b7; }
 .cover { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 12px; border-radius: 12px; background: var(--surface); }

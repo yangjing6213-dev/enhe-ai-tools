@@ -101,7 +101,11 @@ export function HomeMembershipOffer({ locale }: { locale: Locale }) {
                   <h2 id="membership-offer-title" tabIndex={-1}>{en ? "Limited offer!" : "限时特惠！"}</h2>
                   <p className={styles.benefit}>
                     <strong><small>¥</small>{membershipOffer.amount}</strong>
-                    <span>{en ? "for" : "即可获得"}<b>{en ? "Lifetime Ultimate" : "永久至尊会员"}</b></span>
+                    <span>
+                      {en ? "for" : "即可获得"}
+                      <b>{en ? "Lifetime Ultimate" : "永久至尊会员"}</b>
+                      <small>{en ? "Unlimited downloads of member‑only resources" : "会员专享资源无限下载"}</small>
+                    </span>
                   </p>
                   <p className={styles.dates}>{membershipOffer.dates}</p>
                 </div>

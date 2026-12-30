@@ -151,7 +151,10 @@ describe("ENHE Phase 2C.1.2 production copy compliance", () => {
     expect(html).not.toContain("回到顶部");
     expect(html).not.toContain("footer-back-to-top");
     expect(readSource("components/redesign/enhe-redesign-header.tsx")).toContain('id="top"');
-    expect(readSource("styles/redesign/site-refresh.css")).toMatch(/\.redesign-brand-mark\s*\{[^}]*width:\s*200px/);
+    const styles = readSource("styles/redesign/site-refresh.css");
+    expect(styles).toMatch(/\.redesign-header-inner\s*\{[^}]*--header-brand-width:\s*170px;/);
+    expect(styles).toMatch(/\.redesign-brand-region\s*\{[^}]*width:\s*var\(--header-brand-width\);/);
+    expect(styles).toMatch(/\.redesign-brand-mark\s*\{[^}]*width:\s*100%;/);
   });
 
   it("removes the shared tagline beneath the logo", () => {

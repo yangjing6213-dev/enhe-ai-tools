@@ -102,12 +102,9 @@ test("homepage polish stays readable, responsive, and interactive without extern
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
     const brandWidth = (await brand.boundingBox())?.width ?? 0;
-    if (width < 360) {
-      expect(brandWidth).toBeGreaterThan(width * 0.35);
-      expect(brandWidth).toBeLessThanOrEqual(width * 0.4);
-    } else {
-      expect(brandWidth).toBe(width < 420 ? 152 : 200);
-    }
+    expect(brandWidth).toBe(width === 320 ? 118 : width < 768 ? 152 : 170);
+    const markWidth = (await brand.locator(".redesign-brand-mark").boundingBox())!.width;
+    expect(markWidth).toBeCloseTo(width < 768 ? brandWidth * 0.85 : 170, 1);
 
     if (width < 768) {
       const layout = await page.locator(".redesign-header-inner").evaluate((inner) => {

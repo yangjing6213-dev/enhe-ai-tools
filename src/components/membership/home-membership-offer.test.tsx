@@ -41,7 +41,9 @@ describe("home membership campaign", () => {
     expect(html).toContain(locale === "en" ? 'href="/en/membership"' : 'href="/membership"');
     expect(html).toContain("99");
     expect(html).toContain(membershipOffer.dates);
-    expect(html).toContain(locale === "en" ? "Lifetime Ultimate" : "永久至尊会员");
+    const tier = locale === "en" ? "Lifetime Ultimate" : "永久至尊会员";
+    const benefit = locale === "en" ? "Unlimited downloads of member‑only resources" : "会员专享资源无限下载";
+    expect(html).toContain(`<b>${tier}</b><small>${benefit}</small>`);
     expect(html).toContain(locale === "en" ? "Close offer" : "关闭特惠");
     expect(html).toContain(locale === "en" ? "Subscribe" : "点击订阅");
     expect(html).toContain(locale === "en" ? "View offer" : "查看限时特惠");
