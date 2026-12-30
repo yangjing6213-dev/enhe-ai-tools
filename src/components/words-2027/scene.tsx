@@ -74,7 +74,7 @@ function Messages({ letter, onEnd }: { letter: Letter; onEnd: () => void }) {
   return (
     <div className="wl-words">
       <div className="wl-line" style={{ fontSize }}>
-        <span className="wl-dedication">{letter.to}，</span>
+        <span className="wl-dedication">{letter.to}：</span>
         <RotatingText ref={rotating} texts={letter.lines} auto={false} loop={false}
           highlight highlightColor="rgba(244, 63, 94, 0.55)" animatePresenceInitial
           mainClassName="wl-rotate" staggerDuration={0.013} onNext={setIndex} />
@@ -97,7 +97,7 @@ function Memories({ letter, replay }: { letter: Letter; replay: () => void }) {
   const items = useMemo(() => letter.photos.map((image, i) => ({ image, alt: "回忆 " + (i + 1) })), [letter.photos]);
   return (
     <div className="wl-gallery" role="region" aria-label="回忆相册">
-      <h2>{letter.from ? "来自 " + letter.from + " 的" : "我们的"}回忆</h2>
+      <h2>{letter.from ? "来自 " + letter.from + " 的" : "我们的"}美好记忆</h2>
       {simple ? (
         <div className="wl-album" onScroll={e => {
           const rail = e.currentTarget;
@@ -157,8 +157,9 @@ function Player({ song, sample, settings }: { song: Song | null; sample: boolean
     const audio = audioRef.current;
     if (!current || !audio) return;
     const url = musicSource(current);
+    audio.autoplay = !settings?.current.paused;
     audio.src = url;
-    if (!settings?.current.paused) play(audio);
+    if (audio.autoplay) play(audio);
     return () => {
       audio.pause();
       audio.removeAttribute("src");
@@ -211,7 +212,10 @@ function Player({ song, sample, settings }: { song: Song | null; sample: boolean
           const audio = audioRef.current!;
           if (settings) settings.current.paused = !audio.paused;
           if (audio.paused) play(audio);
-          else audio.pause();
+          else {
+            audio.autoplay = false;
+            audio.pause();
+          }
         }}>{status === "playing" ? <Pause size={16}/> : <Play size={16}/>}</button>
         <ElasticSlider value={volume} onChange={setVolume} valuePosition="none" ariaLabel="音乐音量"
           rightIcon={null} thickness={4} activeThickness={8} rangeColor="#fff" />

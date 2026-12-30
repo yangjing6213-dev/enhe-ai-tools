@@ -32,6 +32,7 @@ test("2027 photo letter previews fifteen local photos, ten lines and a replay wi
   await expect.poll(() => audio.evaluate(el => (el as HTMLAudioElement).currentTime)).toBeGreaterThan(0);
   const original = await audio.getAttribute("src");
   await page.getByLabel("送给谁", { exact: true }).fill("阿星");
+  await page.getByLabel("你的署名", { exact: true }).fill("知夏");
   await expect(audio).toHaveAttribute("src", original!);
   const [picker] = await Promise.all([
     page.waitForEvent("filechooser"), page.getByRole("button", { name: /选择 15 张照片/ }).click(),
@@ -82,7 +83,7 @@ test("2027 photo letter previews fifteen local photos, ten lines and a replay wi
   await page.mouse.down();
   await page.mouse.move(x, y + 110, { steps: 10 });
   await page.mouse.up();
-  await expect(preview.locator(".wl-dedication")).toHaveText("阿星，");
+  await expect(preview.locator(".wl-dedication")).toHaveText("阿星：");
   const greeting = preview.locator(".wl-dedication");
   const text = preview.locator(".wl-rotate");
   const fontSize = await greeting.evaluate(el => getComputedStyle(el).fontSize);
@@ -98,6 +99,7 @@ test("2027 photo letter previews fifteen local photos, ten lines and a replay wi
   await expect(preview.locator(".text-rotate-sr-only")).toHaveText("一起去看海吧", { timeout: 45_000 });
   await expect(text).toHaveCSS("font-size", fontSize);
   await expect(preview.locator(".wl-gallery")).toBeVisible({ timeout: 8_000 });
+  await expect(preview.locator(".wl-gallery h2")).toHaveText("来自 知夏 的美好记忆");
   await expect(preview.locator(".wl-gallery")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(preview.getByRole("link", { name: "恩禾 ENHE AI 官网" })).toBeVisible();
   await preview.getByText("再看一次").click();
@@ -129,9 +131,10 @@ test("photo letter keeps drafts through login, charges once and restores a gener
       `,
       resolveDir: process.cwd(), loader: "tsx",
     },
+    define: { "process.env": JSON.stringify({ NODE_ENV: "production" }) },
     format: "iife", bundle: true, write: false, outfile: "editor.js", jsx: "automatic", minify: true,
   });
-  const link = baseURL + path + "/share#" + "a".repeat(64);
+  const link = "https://www.enhe-tech.com.cn" + path + "/share#" + "a".repeat(64);
   const requests: string[] = [];
   const shares: { letter: Letter; orderId?: string }[] = [];
   let confirmed = false;
@@ -197,9 +200,24 @@ test("photo letter keeps drafts through login, charges once and restores a gener
   await generate.click();
   await expect(page.getByText("订单尚未支付")).toBeVisible();
   await expect(page.getByLabel("分享链接", { exact: true })).toHaveCount(0);
+  const qr = page.getByRole("img", { name: "作品分享二维码" });
+  const save = page.getByRole("link", { name: "保存二维码" });
+  await expect(qr).toHaveCount(0);
+  await expect(save).toHaveCount(0);
   confirmed = true;
   await generate.click();
   await expect(page.getByLabel("分享链接", { exact: true })).toHaveValue(link);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(qr).toBeVisible();
+  await expect(qr).toHaveAttribute("src", /^data:image\/png;base64,/);
+  const png = await qr.getAttribute("src");
+  await expect(save).toHaveAttribute("href", png!);
+  const [download] = await Promise.all([page.waitForEvent("download"), save.click()]);
+  expect(download.suggestedFilename()).toMatch(/\.png$/);
+  expect(readFileSync(await download.path()).toString("base64")).toBe(png!.split(",")[1]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  expect(requests.filter(r => r.includes("/checkout"))).toHaveLength(1);
+  expect(shares).toHaveLength(2);
   expect(shares[1].orderId).toBe("mock-order");
   expect(shares[1].letter.song?.src).toMatch(/^data:audio\/mpeg;base64,/);
   expect(await fingerprint(shares[1].letter)).toBe(checkout!.digest);
@@ -210,12 +228,14 @@ test("photo letter keeps drafts through login, charges once and restores a gener
   await page.goto(path + "?orderId=another-order");
   await expect(page.getByLabel("分享链接", { exact: true })).toHaveValue(link);
   expect(shares).toHaveLength(2);
+  await expect(qr).toHaveAttribute("src", png!);
   expect(requests).toContain("GET /api/words-2027/share?orderId=another-order");
   await page.goto(path + "?member=1");
   await prepare();
   await expect(page.getByLabel("支付方式")).toHaveCount(0);
   await page.getByRole("button", { name: "免费生成分享链接" }).click();
   await expect(page.getByLabel("分享链接", { exact: true })).toHaveValue(link);
+  await expect(qr).toHaveAttribute("src", png!);
   expect(shares).toHaveLength(3);
   expect(shares[2].orderId).toBeUndefined();
   expect(requests.filter(r => r.includes("/checkout"))).toHaveLength(1);
@@ -268,10 +288,31 @@ test("shared photo letter keeps the ENHE link through playback and uses a privat
     return image.naturalWidth > 0;
   })).toBe(true);
   expect((await mark.boundingBox())?.width).toBeLessThanOrEqual(48);
-  await expect(page.locator(".wl-player audio")).toHaveJSProperty("loop", true);
+  const audio = page.locator(".wl-player audio");
+  await expect(audio).toHaveJSProperty("loop", true);
+  await expect(audio).toHaveJSProperty("autoplay", true);
+  const pause = page.getByRole("button", { name: "暂停音乐" });
+  const blocked = page.getByText("轻点画面播放音乐", { exact: true });
+  await expect(pause.or(blocked)).toBeVisible();
+  if (await blocked.isVisible()) {
+    await page.locator(".wl-intro").click({ position: { x: 5, y: 105 } });
+  }
+  await expect(audio).toHaveJSProperty("paused", false);
+  await page.getByRole("button", { name: "暂停音乐" }).click();
+  await expect(audio).toHaveJSProperty("paused", true);
   await page.locator(".wl-stub b").click();
-  await expect(page.locator(".wl-dedication")).toHaveText("阿星，");
+  await expect(page.locator(".wl-dedication")).toHaveText("阿星：");
   await expect(mark).toBeVisible();
-  await expect(page.locator(".wl-player audio")).toHaveJSProperty("paused", false);
+  await expect(audio).toHaveJSProperty("paused", true);
+  await page.getByRole("button", { name: "播放音乐" }).click();
+  await expect(audio).toHaveJSProperty("paused", false);
+  // A recipient who follows a same-site link can start playback without tapping the ticket.
+  await page.route("**/open-letter", route => route.fulfill({
+    contentType: "text/html", body: '<a href="' + path + '/share#' + token + '">Open</a>',
+  }));
+  await page.goto("/open-letter");
+  await page.getByRole("link", { name: "Open" }).click();
+  await expect(pause).toBeVisible({ timeout: 15000 });
+  await expect.poll(() => audio.evaluate(el => (el as HTMLAudioElement).currentTime)).toBeGreaterThan(0);
   expect(outbound).toEqual([]);
 });

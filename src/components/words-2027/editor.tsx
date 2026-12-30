@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Copy, Expand, ExternalLink, Film, Images, Link2, LockKeyhole, MessageCircleHeart, Music2, Plus, RotateCcw, X } from "lucide-react";
+import Image from "next/image";
+import { QRCodeCanvas } from "qrcode.react";
+import { Copy, Download, Expand, ExternalLink, Film, Images, Link2, LockKeyhole, MessageCircleHeart, Music2, Plus, RotateCcw, X } from "lucide-react";
 import { demoPhotos, defaultLines, fingerprint, maxShareBytes, validateLetter, type Letter, type Song } from "@/lib/words-2027/letter";
 import { wordsOrderPath, wordsPath, wordsPrice } from "@/lib/words-2027/product";
 import { draft, photoSource, readSong } from "./files";
@@ -38,7 +40,15 @@ function shareUrl(value: unknown) {
 
 function ShareResult({ url }: { url: string }) {
   const field = useRef<HTMLInputElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [png, setPng] = useState("");
   const [feedback, setFeedback] = useState("");
+
+  useEffect(() => {
+    // Keep the full link (including its private fragment) on this device.
+    if (canvas.current) setPng(canvas.current.toDataURL("image/png"));
+  }, [url]);
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
@@ -50,11 +60,19 @@ function ShareResult({ url }: { url: string }) {
   }
   return (
     <section className={`${styles.panel} ${styles.result}`}>
-      <h2>分享链接已生成</h2>
-      <p>拿到链接的人都能看到这份作品。请只发给你信任的人，并保存好链接。</p>
+      <h2>作品已生成</h2>
+      <figure className={styles.qr}>
+        <QRCodeCanvas ref={canvas} value={url} size={636} level="M" marginSize={4}
+          style={{ width: "100%", height: "auto" }} hidden={Boolean(png)} aria-label="作品分享二维码" />
+        {png && <Image src={png} alt="作品分享二维码" width={212} height={212} unoptimized />}
+        <figcaption>扫码打开作品，也可以长按保存二维码</figcaption>
+      </figure>
       <input ref={field} aria-label="分享链接" readOnly value={url} onFocus={e => e.target.select()}/>
-      <button className={styles.primary} onClick={copy}><Copy size={18}/>复制链接</button>
-      <p role="status">{feedback}</p>
+      <div className={styles.shareActions}>
+        <button className={styles.primary} onClick={copy}><Copy size={17}/>复制链接</button>
+        {png && <a href={png} download="ENHE-2027.png"><Download size={17}/>保存二维码</a>}
+      </div>
+      <p role="status">{feedback || "链接和二维码都能打开作品，请只发给信任的人。"}</p>
       <div>
         <a href={url} target="_blank" rel="noopener noreferrer">打开作品<ExternalLink size={15}/></a>
         <a href={wordsPath}>另做一份</a>
@@ -268,7 +286,7 @@ export function LetterEditor({ owner, songs, orderId, resume, freeAccess }: {
             <button onClick={() => setVersion(v => v + 1)}><RotateCcw size={16}/>重播</button>
             <button onClick={() => { setExpanded(true); dialog.current?.showModal(); }}><Expand size={16}/>全屏预览</button>
           </div>
-          <p className={styles.hint}><LockKeyhole size={15}/>免费预览只在本机进行，生成链接时才会上传照片、留言和音乐。拿到链接的人都能看到作品，请保护好隐私。</p>
+          <p className={styles.hint}><LockKeyhole size={15}/>免费预览只在本机进行，生成链接时才会上传照片、留言和音乐。生成后可复制链接或保存二维码，请只分享给信任的人。</p>
         </div>
 
         <div className={styles.panel}>
