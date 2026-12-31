@@ -197,8 +197,9 @@
   aspect-ratio: 3 / 1;
   filter: none;
   object-fit: contain;
-  /* Keep the visible mark centered against the search control. */
-  transform: translateY(0);
+  /* Preserve the home link's hit area and the neighboring controls' alignment. */
+  transform-origin: left center;
+  transform: scale(0.9);
 }
 
 .redesign-brand-region {
@@ -2152,7 +2153,6 @@ html[data-enhe-early-menu="nav"] .tool-detail-mobile-purchase-bar,
     background: #fff;
     border-radius: 3px;
     box-shadow: 0 0 0 3px #fff;
-    transform: none;
   }
 
   .redesign-header[data-home="true"] .redesign-header-search,

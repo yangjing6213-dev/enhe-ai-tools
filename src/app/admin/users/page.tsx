@@ -1,6 +1,7 @@
 ﻿import Link from "next/link";
 import { AdminContentShell, AdminSection, inputClass, selectClass } from "@/app/admin/admin-ui";
 import { buildAdminUserPageHref, buildAdminUserWhere, parseAdminUserListParams } from "@/lib/admin-list";
+import { adminUserBadges, adminUserMemberships } from "@/lib/admin-user-membership";
 import { prisma } from "@/lib/db";
 import { getCurrentLocale, type Locale } from "@/lib/i18n";
 
@@ -15,7 +16,7 @@ const copy = {
     search: "搜索邮箱、手机号或昵称",
     allRoles: "全部角色",
     allStatus: "全部状态",
-    userRole: "普通用户",
+    userRole: "用户（含会员）",
     adminRole: "管理员",
     active: "启用",
     disabled: "禁用",
@@ -24,7 +25,7 @@ const copy = {
     previous: "上一页",
     next: "下一页",
     user: "用户",
-    role: "角色",
+    role: "角色 / 会员",
     status: "状态",
     activityData: "订单 / 使用数据",
     action: "操作",
@@ -43,7 +44,7 @@ const copy = {
     search: "Search email, phone, or nickname",
     allRoles: "All roles",
     allStatus: "All statuses",
-    userRole: "User",
+    userRole: "User (incl. members)",
     adminRole: "Admin",
     active: "Active",
     disabled: "Disabled",
@@ -52,7 +53,7 @@ const copy = {
     previous: "Previous",
     next: "Next",
     user: "User",
-    role: "Role",
+    role: "Role / Tier",
     status: "Status",
     activityData: "Orders / Usage",
     action: "Action",
@@ -68,12 +69,14 @@ const copy = {
 export default async function AdminUsersPage({ searchParams }: { searchParams: AdminUsersSearchParams }) {
   const [params, locale] = await Promise.all([searchParams, getCurrentLocale()]);
   const t = copy[locale];
+  const now = new Date();
   const filters = parseAdminUserListParams(params);
   const where = buildAdminUserWhere(filters);
   const [users, total] = await Promise.all([
     prisma.user.findMany({
       where,
       include: {
+        memberships: adminUserMemberships(now),
         _count: { select: { orders: true, comments: true, downloadLogs: true, toolUsageLogs: true } }
       },
       orderBy: { createdAt: "desc" },
@@ -150,7 +153,11 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: A
                   <p title={`${user.email ?? t.noEmail} · ${user.phone ?? t.noPhone}`} className="enhe-admin-user-secondary mt-1 truncate text-xs text-[#8B95A7]">{user.email ?? t.noEmail} · {user.phone ?? t.noPhone}</p>
                   <p className="enhe-admin-user-secondary mt-1 truncate text-xs text-[#8B95A7]" title={t.registeredAt.replace("{date}", formatDate(user.createdAt, locale))}>{t.registeredAt.replace("{date}", formatDate(user.createdAt, locale))}</p>
                 </div>
-                <div className="min-w-0"><span className="enhe-admin-user-badge">{roleLabel(user.role, locale)}</span></div>
+                <div className="flex min-w-0 flex-wrap items-center gap-1">
+                  {adminUserBadges(user, now, locale).map((label) => (
+                    <span key={label} className="enhe-admin-user-badge">{label}</span>
+                  ))}
+                </div>
                 <div className="min-w-0"><span className={`enhe-admin-user-badge ${user.status === "active" ? "is-active" : "is-disabled"}`}>{statusLabel(user.status, locale)}</span></div>
                 <div className="enhe-admin-user-secondary min-w-0 truncate text-xs leading-6 text-[#8B95A7]" title={formatCounts(t.counts, user._count.orders, user._count.comments, user._count.downloadLogs, user._count.toolUsageLogs)}>
                   {formatCounts(t.counts, user._count.orders, user._count.comments, user._count.downloadLogs, user._count.toolUsageLogs)}
@@ -170,11 +177,6 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: A
       </AdminContentShell>
     </AdminSection>
   );
-}
-
-function roleLabel(role: string, locale: Locale) {
-  if (role === "admin") return copy[locale].adminRole;
-  return copy[locale].userRole;
 }
 
 function statusLabel(status: string, locale: Locale) {

@@ -149,26 +149,29 @@ async function stopFundedSeoAuditRuns(
   });
 }
 
+export function activeMembershipWhere(now: Date): Prisma.MembershipWhereInput {
+  return {
+    status: "active",
+    startTime: { lte: now },
+    OR: [{ isLifetime: true }, { endTime: { gt: now } }],
+    AND: [{ OR: [
+      { sourceOrderId: null },
+      { sourceOrder: { is: {
+        orderStatus: "activated",
+        refundRecords: { none: { status: "pending" } },
+        OR: [
+          { paymentTransaction: { is: null } },
+          { paymentTransaction: { is: { refundState: null } } },
+          { paymentTransaction: { is: { refundState: "provider_rejected" } } },
+        ],
+      } } },
+    ] }],
+  };
+}
+
 async function findActiveMembership(db: Pick<Prisma.TransactionClient, "membership">, userId: string, now: Date) {
   const periods = await db.membership.findMany({
-    where: {
-      userId,
-      status: "active",
-      startTime: { lte: now },
-      OR: [{ isLifetime: true }, { endTime: { gt: now } }],
-      AND: [{ OR: [
-        { sourceOrderId: null },
-        { sourceOrder: { is: {
-          orderStatus: "activated",
-          refundRecords: { none: { status: "pending" } },
-          OR: [
-            { paymentTransaction: { is: null } },
-            { paymentTransaction: { is: { refundState: null } } },
-            { paymentTransaction: { is: { refundState: "provider_rejected" } } },
-          ],
-        } } },
-      ] }],
-    },
+    where: { userId, ...activeMembershipWhere(now) },
   });
   return selectActiveMembership(periods, now);
 }

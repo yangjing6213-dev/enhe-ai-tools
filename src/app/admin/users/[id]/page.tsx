@@ -5,6 +5,7 @@ import { AdminContentShell, AdminSection, Field, inputClass, selectClass, Submit
 import { HoldDeleteForm } from "@/components/hold-delete-form";
 import { PasswordInput } from "@/components/password-input";
 import { decideAdminUserHardDelete, getAdminUserProtectedRecordCount, type AdminUserProtectedCounts } from "@/lib/admin-delete-protection";
+import { adminUserBadges, adminUserMemberships } from "@/lib/admin-user-membership";
 import { prisma } from "@/lib/db";
 import { getCurrentLocale, type Locale } from "@/lib/i18n";
 
@@ -22,14 +23,14 @@ const copy = {
     noEmail: "未绑定邮箱",
     noPhone: "未绑定手机号",
     adminRole: "管理员",
-    userRole: "普通用户",
+    userRole: "用户",
     active: "启用",
     disabled: "禁用",
     counts: "{orders} 个订单 · {comments} 条评论",
     usageCounts: "下载 {downloads} 次 · AI账号服务使用 {usages} 次",
     registeredAt: "注册于 {date}",
     nickname: "昵称",
-    role: "角色",
+    role: "权限角色",
     status: "状态",
     saveUser: "保存用户",
     resetPassword: "重置密码",
@@ -54,7 +55,7 @@ const copy = {
     usageCounts: "{downloads} downloads · {usages} AI account service uses",
     registeredAt: "Registered {date}",
     nickname: "Nickname",
-    role: "Role",
+    role: "Access role",
     status: "Status",
     saveUser: "Save user",
     resetPassword: "Reset password",
@@ -69,9 +70,11 @@ const copy = {
 export default async function AdminUserDetailPage({ params, searchParams }: AdminUserDetailPageProps) {
   const [{ id }, query, locale] = await Promise.all([params, searchParams, getCurrentLocale()]);
   const t = copy[locale];
+  const now = new Date();
   const user = await prisma.user.findUnique({
     where: { id },
     include: {
+      memberships: adminUserMemberships(now),
       _count: {
         select: {
           orders: true,
@@ -105,6 +108,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Admi
     }
   });
   if (!user) notFound();
+  const identity = [...adminUserBadges(user, now, locale), statusLabel(user.status, locale)].join(" · ");
 
   const protectedCounts = {
     orders: user._count.orders,
@@ -163,7 +167,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Admi
             </p>
           </div>
           <div className="enhe-admin-user-metadata grid min-w-0 max-w-full gap-1 text-right text-sm text-[#8B95A7]">
-            <span className="enhe-admin-user-meta-item truncate" title={`${roleLabel(user.role, locale)} · ${statusLabel(user.status, locale)}`}>{roleLabel(user.role, locale)} · {statusLabel(user.status, locale)}</span>
+            <span className="enhe-admin-user-meta-item truncate" title={identity}>{identity}</span>
             <span className="enhe-admin-user-meta-item truncate" title={formatCounts(t.counts, user._count.orders, user._count.comments)}>{formatCounts(t.counts, user._count.orders, user._count.comments)}</span>
             <span className="enhe-admin-user-meta-item truncate" title={formatUsageCounts(t.usageCounts, user._count.downloadLogs, user._count.toolUsageLogs)}>{formatUsageCounts(t.usageCounts, user._count.downloadLogs, user._count.toolUsageLogs)}</span>
             <span className="enhe-admin-user-meta-item truncate">{user.isTestData ? (locale === "en" ? "Test data" : "测试数据") : (locale === "en" ? "Production data" : "生产数据")}</span>
@@ -235,11 +239,6 @@ export default async function AdminUserDetailPage({ params, searchParams }: Admi
       </AdminContentShell>
     </AdminSection>
   );
-}
-
-function roleLabel(role: string, locale: Locale) {
-  if (role === "admin") return copy[locale].adminRole;
-  return copy[locale].userRole;
 }
 
 function statusLabel(status: string, locale: Locale) {

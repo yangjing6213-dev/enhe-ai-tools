@@ -104,7 +104,7 @@ test("homepage polish stays readable, responsive, and interactive without extern
     const brandWidth = (await brand.boundingBox())?.width ?? 0;
     expect(brandWidth).toBe(width === 320 ? 118 : width < 768 ? 152 : 170);
     const markWidth = (await brand.locator(".redesign-brand-mark").boundingBox())!.width;
-    expect(markWidth).toBeCloseTo(width < 768 ? brandWidth * 0.85 : 170, 1);
+    expect(markWidth).toBeCloseTo((width < 768 ? brandWidth * 0.85 : 170) * 0.9, 1);
 
     if (width < 768) {
       const layout = await page.locator(".redesign-header-inner").evaluate((inner) => {

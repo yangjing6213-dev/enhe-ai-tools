@@ -74,9 +74,9 @@ test("public header replaces the search link, opens recommendations, and submits
         };
       });
       if (width < 768) {
-        expect(layout.logo.width).toBeCloseTo((width === 320 ? 118 : 152) * 0.85, 1);
+        expect(layout.logo.width).toBeCloseTo((width === 320 ? 118 : 152) * 0.85 * 0.9, 1);
       } else {
-        expect(layout.logo.width).toBe(170);
+        expect(layout.logo.width).toBeCloseTo(153, 1);
       }
       const menuTrigger = header.getByRole("button", { name: english ? "Menu" : "菜单" });
       if (width < 900) {
@@ -149,7 +149,7 @@ test("homepage header brand and search align with the software catalog content e
   });
 
   expect(Math.abs(headerPositions.brandLeft - catalogContentLeft)).toBeLessThanOrEqual(1);
-  expect(Math.abs(headerPositions.searchLeft - headerPositions.brandRight - 16)).toBeLessThanOrEqual(1);
+  expect(Math.abs(headerPositions.searchLeft - headerPositions.brandRight - 33)).toBeLessThanOrEqual(1);
 });
 
 test("public headers align the brand and search with the shared content edge on every page", async ({ page }) => {
@@ -172,7 +172,7 @@ test("public headers align the brand and search with the shared content edge on 
     });
 
     expect(Math.abs(headerPositions.brandLeft - catalogContentLeft), `${route} logo alignment`).toBeLessThanOrEqual(1);
-    expect(Math.abs(headerPositions.searchLeft - headerPositions.brandRight - 16), `${route} search alignment`).toBeLessThanOrEqual(1);
+    expect(Math.abs(headerPositions.searchLeft - headerPositions.brandRight - 33), `${route} search alignment`).toBeLessThanOrEqual(1);
     expect(headerPositions.searchRight, `${route} search must not overlap navigation`).toBeLessThanOrEqual(headerPositions.navigationLeft);
   }
 });
