@@ -18,6 +18,7 @@ export const maxPhotoCaptionEnLength = 48;
 export const maxLineEnLength = 72;
 export const maxSongNameLength = 320;
 export const featuredSong = "Shade - Josh Woodward";
+export const featuredTrack: Song = { name: featuredSong, src: "/words-2027/music/" + encodeURIComponent(featuredSong + ".mp3") };
 
 export function acceptsAudioHeader(type: string, bytes: Uint8Array) {
   const signature = String.fromCharCode(...bytes.subarray(0, 12));

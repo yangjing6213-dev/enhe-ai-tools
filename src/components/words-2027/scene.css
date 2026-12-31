@@ -4,6 +4,7 @@
   font: 500 16px/1.5 "Microsoft YaHei", "微软雅黑", sans-serif;
   --paper: #fff5df; --red: #e63250;
 }
+.wl-scene[data-step=loading] { position: absolute; inset: 0; background: transparent; }
 .wl-scene *, .wl-scene *::before, .wl-scene *::after { box-sizing: border-box; }
 .wl-scene button {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0;

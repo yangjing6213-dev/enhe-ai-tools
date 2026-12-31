@@ -293,6 +293,62 @@ test("photo letter keeps drafts through login, charges once and restores a gener
 });
 
 
+test("a preloaded WeChat bridge starts music before photos arrive and preserves a manual pause", async ({ page, baseURL }) => {
+  const [song] = songOptions(readdirSync("public/words-2027/music"));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/*", route => {
+    const req = route.request();
+    const url = new URL(req.url());
+    if (url.origin !== baseURL) return route.abort();
+    if (url.pathname === "/api/words-2027/open") return route.fulfill({
+      headers: { "X-Words-Music": "featured" },
+      json: { to: "小禾", from: "知夏", photos: demoPhotos, lines: Array(10).fill("你好"), song },
+    });
+    if (url.pathname === "/open-letter") return route.fulfill({
+      contentType: "text/html", body: '<a href="' + path + '/share#' + "b".repeat(64) + '">Open</a>',
+    });
+    return req.method() === "GET" ? route.continue() : route.abort();
+  });
+  await page.addInitScript(() => {
+    // Model an already injected WeChat bridge and a slow JSON body after the response headers.
+    const json = Response.prototype.json;
+    Response.prototype.json = async function () {
+      if (this.url.endsWith("/api/words-2027/open")) {
+        await new Promise(resolve => window.addEventListener("photos-ready", resolve, { once: true }));
+      }
+      return json.call(this);
+    };
+    let ready = false;
+    Object.defineProperty(window, "WeixinJSBridge", { value: {
+      invoke(method: string, _: unknown, done: (result: object) => void) {
+        if (method !== "getNetworkType") return;
+        setTimeout(() => { ready = true; done({ err_msg: "network_type:wifi" }); }, 80);
+      },
+    } });
+    Object.defineProperty(HTMLMediaElement.prototype, "autoplay", { writable: true, value: false });
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      if (!ready) return Promise.reject(new DOMException("Not ready", "NotAllowedError"));
+      return play.call(this);
+    };
+  });
+  await page.goto("/open-letter");
+  await page.getByRole("link", { name: "Open" }).click();
+  const audio = page.locator(".wl-player audio");
+  await expect(audio).toHaveCount(1, { timeout: 12_000 });
+  await expect.poll(() => audio.evaluate(el => (el as HTMLAudioElement).currentTime)).toBeGreaterThan(0);
+  await expect(page.locator(".wl-ticket")).toHaveCount(0);
+  await page.getByRole("button", { name: "暂停音乐" }).click();
+  const paused = await audio.evaluate(el => (el as HTMLAudioElement).currentTime);
+  await page.evaluate(() => window.dispatchEvent(new Event("photos-ready")));
+  await expect(page.locator(".wl-ticket")).toBeVisible();
+  await page.evaluate(() => document.dispatchEvent(new Event("WeixinJSBridgeReady")));
+  await page.locator(".wl-stub b").click();
+  await expect(page.locator(".wl-dedication")).toBeVisible();
+  await expect(audio).toHaveJSProperty("paused", true);
+  expect(await audio.evaluate(el => (el as HTMLAudioElement).currentTime)).toBeCloseTo(paused, 1);
+});
+
 test("shared photo letter recovers an interrupted start on the first interaction", async ({ page, baseURL }) => {
   const [preset] = songOptions(readdirSync("public/words-2027/music"));
   const data = readFileSync("public" + decodeURIComponent(preset.src)).toString("base64");

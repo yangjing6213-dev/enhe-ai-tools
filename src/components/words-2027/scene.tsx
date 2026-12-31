@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowRight, Clapperboard, Music2, Pause, Play, RotateCcw } from "lucide-react";
-import { defaultLines, defaultLinesEn, featuredSong, type Letter, type Song } from "@/lib/words-2027/letter";
+import { defaultLines, defaultLinesEn, featuredSong, featuredTrack, type Letter, type Song } from "@/lib/words-2027/letter";
 import FoldText from "./react-bits/FoldText";
 import GridMotion from "./react-bits/GridMotion";
 import TearTicket from "./react-bits/TearTicket";
@@ -138,6 +138,12 @@ function Memories({ letter, replay, english }: { letter: Letter; english: boolea
   );
 }
 
+type WeChatWindow = Window & {
+  WeixinJSBridge?: {
+    invoke(method: "getNetworkType", params: object, callback: (result?: { err_msg?: string }) => void): void;
+  };
+};
+
 function musicSource(song: Song) {
   if (song.src.startsWith("/words-2027/music/")) return song.src;
   // Site policy allows local blobs. Offline letters carry all audio bytes in the file.
@@ -160,7 +166,8 @@ function Player({ song, sample, settings, english, toggle }: {
   const [track, setTrack] = useState<Song | null>(null);
   const [status, setStatus] = useState<"paused" | "playing" | "blocked" | "error">("paused");
   const [fileError, setFileError] = useState("");
-  const current = track ?? song;
+  // The default song can arrive first via headers, then again with the photos.
+  const current = track ?? (song?.src === featuredTrack.src ? featuredTrack : song);
 
   const play = useCallback(async (audio: HTMLAudioElement) => {
     const source = audio.src;
@@ -185,7 +192,22 @@ function Player({ song, sample, settings, english, toggle }: {
     const startup = new AbortController();
     const { signal } = startup;
     const start = () => {
-      if (audio.autoplay && audio.paused && !audio.error && !document.hidden) void play(audio);
+      // WebKit may report paused=false for a pending request. Only "playing" confirms it started.
+      if (!signal.aborted && audio.autoplay && !audio.error && !document.hidden) void play(audio);
+    };
+    const wechatReady = () => {
+      start();
+      // WeChat can inject the bridge before React mounts. Retry when its network is ready.
+      const bridge = (window as WeChatWindow).WeixinJSBridge;
+      if (!bridge?.invoke || signal.aborted || !audio.autoplay) return;
+      try {
+        bridge.invoke("getNetworkType", {}, result => {
+          if (result?.err_msg === "network_type:offline") return;
+          start();
+        });
+      } catch {
+        // Embedded browsers without bridge access still have native playback and touch controls.
+      }
     };
     const interact = (event: Event) => {
       if (event.target instanceof Element && event.target.closest(".wl-player button:not(.wl-language), .wl-player a")) return;
@@ -195,18 +217,19 @@ function Player({ song, sample, settings, english, toggle }: {
 
     // Listen before play(): a mobile browser can interrupt startup without rejecting it as blocked.
     const scene = audio.closest(".wl-scene");
-    for (const event of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) {
+    for (const event of ["touchstart", "touchend", "pointerdown", "pointerup", "click", "keydown"]) {
       scene?.addEventListener(event, interact, { capture: true, passive: true, signal });
     }
     audio.addEventListener("playing", () => startup.abort(), { signal });
     audio.addEventListener("canplay", start, { once: true, signal });
     document.addEventListener("visibilitychange", start, { signal });
-    document.addEventListener("WeixinJSBridgeReady", start, { once: true, signal });
+    document.addEventListener("WeixinJSBridgeReady", wechatReady, { once: true, signal });
+    window.addEventListener("online", start, { signal });
     window.addEventListener("pageshow", start, { signal });
 
     audio.autoplay = !settings?.current.paused;
     audio.src = url;
-    start();
+    wechatReady();
     return () => {
       startup.abort();
       audio.pause();
@@ -264,14 +287,14 @@ function Player({ song, sample, settings, english, toggle }: {
 }
 
 export function LetterScene({ letter, sample = false, settings, english: initialEnglish = false }: {
-  letter: Letter; sample?: boolean; settings?: PlayerSettings; english?: boolean;
+  letter: Letter | null; sample?: boolean; settings?: PlayerSettings; english?: boolean;
 }) {
   const [english, setEnglish] = useState(initialEnglish);
   const [stage, setStage] = useState<"ticket" | "words" | "gallery">("ticket");
   const [vertical, setVertical] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const showGallery = useCallback(() => setStage("gallery"), []);
-  useEffect(() => { setStage("ticket"); }, [letter.coverIndex]);
+  useEffect(() => { setStage("ticket"); }, [letter?.coverIndex]);
   useEffect(() => {
     const resize = new ResizeObserver(([{ contentRect }]) => {
       // This flag controls the direction of the tear. Both ticket layouts are wide.
@@ -282,21 +305,21 @@ export function LetterScene({ letter, sample = false, settings, english: initial
     return () => resize.disconnect();
   }, []);
   return (
-    <div className="wl-scene" ref={root} lang={english ? "en" : "zh-CN"} data-step={stage} data-vertical={vertical}>
-      <div className="wl-wall" aria-hidden>
+    <div className="wl-scene" ref={root} lang={english ? "en" : "zh-CN"} data-step={letter ? stage : "loading"} data-vertical={vertical}>
+      {letter && <div className="wl-wall" aria-hidden>
         <GridMotion items={letter.photos} rows={vertical ? 5 : 4} aspectRatio={vertical ? 1.09 : 1.31}
           dim={0.23} gap={vertical ? 9 : 14} speed={18} radius={10} angle={-12} spotlight={0.55} fade={0} />
-      </div>
-      <div className="wl-screen" />
-      <a className="wl-mark" href="https://www.enhe-tech.com.cn/" target="_blank" rel="noopener noreferrer"
+      </div>}
+      {letter && <div className="wl-screen" />}
+      {letter && <a className="wl-mark" href="https://www.enhe-tech.com.cn/" target="_blank" rel="noopener noreferrer"
         aria-label={english ? "ENHE AI homepage" : "恩禾 ENHE AI 官网"} title={english ? "ENHE AI" : "恩禾 ENHE AI 官网"}
-        style={{ backgroundImage: 'url("/words-2027/enhe-logo.png")' }} />
-      <Player song={letter.song} sample={sample} settings={settings} english={english} toggle={() => setEnglish(value => !value)}/>
-      {stage === "ticket" && <div className="wl-intro">
+        style={{ backgroundImage: 'url("/words-2027/enhe-logo.png")' }} />}
+      <Player song={letter ? letter.song : featuredTrack} sample={sample} settings={settings} english={english} toggle={() => setEnglish(value => !value)}/>
+      {letter && stage === "ticket" && <div className="wl-intro">
         <Ticket letter={letter} english={english} vertical={vertical} onOpen={() => setStage("words")}/>
       </div>}
-      {stage === "words" && <Messages letter={letter} english={english} onEnd={showGallery} />}
-      {stage === "gallery" && <Memories letter={letter} english={english} replay={() => setStage("ticket")} />}
+      {letter && stage === "words" && <Messages letter={letter} english={english} onEnd={showGallery} />}
+      {letter && stage === "gallery" && <Memories letter={letter} english={english} replay={() => setStage("ticket")} />}
     </div>
   );
 }

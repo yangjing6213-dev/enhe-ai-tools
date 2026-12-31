@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { featuredTrack } from "@/lib/words-2027/letter";
 import { canExport, orderSelect, privateHeaders, wordsError } from "@/lib/words-2027/orders";
 import { readBody, readShared } from "@/lib/words-2027/share";
 
@@ -17,5 +18,8 @@ export async function POST(request: Request) {
     const order = await prisma.order.findFirst({ where: { id: record.orderId, userId: usage.userId }, select: orderSelect });
     if (!order || !canExport(order, usage.userId)) return missing();
   }
-  return Response.json(record.letter, { headers: privateHeaders });
+  // Only signal the public default track after access checks, before the photo payload arrives.
+  const headers = new Headers(privateHeaders);
+  if (record.letter.song?.src === featuredTrack.src) headers.set("X-Words-Music", "featured");
+  return Response.json(record.letter, { headers });
 }

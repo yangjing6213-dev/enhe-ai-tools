@@ -8,6 +8,7 @@ import styles from "./shared-letter.module.css";
 
 export function SharedLetter({ english = false }: { english?: boolean }) {
   const [letter, setLetter] = useState<Letter | null>(null);
+  const [openingWithMusic, setOpeningWithMusic] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -17,6 +18,7 @@ export function SharedLetter({ english = false }: { english?: boolean }) {
       current = new AbortController();
       const { signal } = current;
       setLetter(null);
+      setOpeningWithMusic(false);
       setError("");
       const token = location.hash.slice(1);
       if (!/^[a-f0-9]{64}$/.test(token)) {
@@ -30,10 +32,14 @@ export function SharedLetter({ english = false }: { english?: boolean }) {
         });
         if (result.status === 404) { setError(english ? "This link is incomplete or the letter is no longer available." : "分享链接不完整或作品已不可用。"); return; }
         if (!result.ok) throw new Error("Unavailable");
+        if (!signal.aborted && result.headers.get("X-Words-Music") === "featured") setOpeningWithMusic(true);
         const data = await result.json() as Letter;
         if (!signal.aborted) setLetter(data);
       } catch {
-        if (!signal.aborted) setError(english ? "Check your connection and refresh the page." : "作品暂时无法打开，请检查网络后刷新页面。");
+        if (!signal.aborted) {
+          setOpeningWithMusic(false);
+          setError(english ? "Check your connection and refresh the page." : "作品暂时无法打开，请检查网络后刷新页面。");
+        }
       }
     }
     void open();
@@ -46,7 +52,8 @@ export function SharedLetter({ english = false }: { english?: boolean }) {
 
   return (
     <div role="main" lang={english ? "en" : "zh-CN"} className={styles.viewer}>
-      {letter ? <LetterScene letter={letter} english={english} /> :
+      {(letter || openingWithMusic) && <LetterScene letter={letter} english={english} />}
+      {!letter &&
         <div role="status">
           <strong>{english ? "2027 · A note for you" : "2027"}</strong>
           <p>{error || (english ? "Loading your memories…" : "正在装入回忆…")}</p>
