@@ -293,6 +293,7 @@ export function LetterScene({ letter, sample = false, settings, english: initial
   const [stage, setStage] = useState<"ticket" | "words" | "gallery">("ticket");
   const [vertical, setVertical] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const wallPhotos = useMemo(() => letter?.photos.filter(Boolean), [letter?.photos]);
   const showGallery = useCallback(() => setStage("gallery"), []);
   useEffect(() => { setStage("ticket"); }, [letter?.coverIndex]);
   useEffect(() => {
@@ -307,7 +308,7 @@ export function LetterScene({ letter, sample = false, settings, english: initial
   return (
     <div className="wl-scene" ref={root} lang={english ? "en" : "zh-CN"} data-step={letter ? stage : "loading"} data-vertical={vertical}>
       {letter && <div className="wl-wall" aria-hidden>
-        <GridMotion items={letter.photos} rows={vertical ? 5 : 4} aspectRatio={vertical ? 1.09 : 1.31}
+        <GridMotion items={wallPhotos} rows={vertical ? 5 : 4} aspectRatio={vertical ? 1.09 : 1.31}
           dim={0.23} gap={vertical ? 9 : 14} speed={18} radius={10} angle={-12} spotlight={0.55} fade={0} />
       </div>}
       {letter && <div className="wl-screen" />}
@@ -319,7 +320,9 @@ export function LetterScene({ letter, sample = false, settings, english: initial
         <Ticket letter={letter} english={english} vertical={vertical} onOpen={() => setStage("words")}/>
       </div>}
       {letter && stage === "words" && <Messages letter={letter} english={english} onEnd={showGallery} />}
-      {letter && stage === "gallery" && <Memories letter={letter} english={english} replay={() => setStage("ticket")} />}
+      {letter && stage === "gallery" && (wallPhotos?.length === letter.photos.length
+        ? <Memories letter={letter} english={english} replay={() => setStage("ticket")} />
+        : <div className="wl-words" role="status">{english ? "Loading your memories…" : "正在装入回忆…"}</div>)}
     </div>
   );
 }

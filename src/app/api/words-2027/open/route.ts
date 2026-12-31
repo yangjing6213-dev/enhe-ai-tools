@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { featuredTrack } from "@/lib/words-2027/letter";
 import { canExport, orderSelect, privateHeaders, wordsError } from "@/lib/words-2027/orders";
 import { readBody, readShared } from "@/lib/words-2027/share";
+import { streamLetter } from "./letter-stream";
 
 export const runtime = "nodejs";
 
@@ -21,5 +22,6 @@ export async function POST(request: Request) {
   // Only signal the public default track after access checks, before the photo payload arrives.
   const headers = new Headers(privateHeaders);
   if (record.letter.song?.src === featuredTrack.src) headers.set("X-Words-Music", "featured");
+  if (request.headers.get("Accept") === "application/x-ndjson") return streamLetter(record.letter, headers);
   return Response.json(record.letter, { headers });
 }

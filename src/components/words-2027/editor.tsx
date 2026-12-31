@@ -371,7 +371,7 @@ export function LetterEditor({ owner, songs, orderId, resume, freeAccess, englis
   };
 
   const heading = <header className={styles.heading}>
-    <h1><em>{english ? "Just" : "特别"}</em>{english ? " for You" : "想对你说"}</h1>
+    <h1><em>{english ? "Just" : "我特别想"}</em>{english ? " for You" : "对你说"}</h1>
     <p>{english ? "Tuck the words you really want to say inside this movie ticket." : "把你特别想对 TA 说的话，藏在这张电影票里。"}</p>
   </header>;
   const lang = english ? "en" : "zh-CN";

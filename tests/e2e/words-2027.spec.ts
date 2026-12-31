@@ -18,7 +18,8 @@ test("photo letter previews fifteen local photos, ten lines and a replay without
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(path, { timeout: 60_000 });
-  await expect(page.locator("h1")).toHaveText("特别想对你说");
+  await expect(page.locator("h1")).toHaveText("我特别想对你说");
+  await expect(page.locator("h1 em")).toHaveText("我特别想");
   await expect(page.getByText("把你特别想对 TA 说的话，藏在这张电影票里。", { exact: true })).toBeVisible();
   await expect(page.locator(".wl-headline strong")).toHaveText("我特别想");
   await expect(page.locator(".wl-title")).toHaveText("对你说的话");
@@ -297,6 +298,65 @@ test("photo letter keeps drafts through login, charges once and restores a gener
   expect(requests.filter(r => r.includes("/checkout"))).toHaveLength(2);
 });
 
+
+test("shared photo letter opens its selected cover and keeps playback state as the remaining photos stream in", async ({ page, baseURL }) => {
+  const siteFonts: string[] = [];
+  page.on("request", req => {
+    if (new URL(req.url()).pathname.startsWith("/fonts/")) siteFonts.push(new URL(req.url()).pathname);
+  });
+  const token = "e".repeat(64);
+  const [song] = songOptions(readdirSync("public/words-2027/music"));
+  const first = {
+    to: "小禾", from: "知夏", lines: Array(10).fill("你好"), coverIndex: 6, song,
+    photos: demoPhotos.map((photo, i) => [0, 1, 6].includes(i) ? photo : ""),
+  };
+  const rest = { photos: demoPhotos.map((photo, i) => first.photos[i] ? "" : photo), song: null };
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/*", route => {
+    const req = route.request();
+    return new URL(req.url()).origin === baseURL && req.method() === "GET" ? route.continue() : route.abort();
+  });
+  await page.addInitScript(({ first, rest }) => {
+    const original = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : String(input), location.href);
+      if (url.pathname !== "/api/words-2027/open") return original(input, init);
+      const request = new Request(input, init);
+      Object.assign(window, { letterRequest: {
+        method: request.method, accept: request.headers.get("Accept"), body: await request.json(),
+      } });
+      const line = (value: unknown) => new TextEncoder().encode(JSON.stringify(value) + "\n");
+      const body = new ReadableStream({
+        start(controller) {
+          controller.enqueue(line(first));
+          window.addEventListener("photos-ready", () => {
+            controller.enqueue(line(rest));
+            controller.close();
+          }, { once: true });
+        },
+      });
+      return new Response(body, { headers: {
+        "Content-Type": "application/x-ndjson; charset=utf-8", "X-Words-Music": "featured",
+      } });
+    };
+  }, { first, rest });
+  const wallPhotos = () => page.locator(".wl-wall img").evaluateAll(images =>
+    Array.from(new Set(images.filter(img => (img as HTMLImageElement).naturalWidth).map(img => img.getAttribute("src")))).sort());
+  await page.goto(path + "/share#" + token);
+  await expect(page.locator(".wl-headline figure > div")).toHaveCSS("background-image", /07\.webp/, { timeout: 20_000 });
+  expect(await page.evaluate(() => Reflect.get(window, "letterRequest"))).toEqual({
+    method: "POST", accept: "application/x-ndjson", body: { token },
+  });
+  await expect.poll(wallPhotos).toEqual(first.photos.filter(Boolean));
+  await page.getByRole("button", { name: "Switch to English" }).click();
+  await page.locator(".wl-stub b").click();
+  await page.getByRole("button", { name: "Pause slideshow" }).click();
+  await page.evaluate(() => window.dispatchEvent(new Event("photos-ready")));
+  await expect.poll(wallPhotos).toEqual(demoPhotos);
+  expect(siteFonts).toEqual([]);
+  await expect(page.getByRole("button", { name: "Resume slideshow" })).toBeVisible();
+  await expect(page.locator(".wl-player audio")).toHaveAttribute("src", song.src);
+});
 
 test("a preloaded WeChat bridge starts music before photos arrive and preserves a manual pause", async ({ page, baseURL }) => {
   const [song] = songOptions(readdirSync("public/words-2027/music"));

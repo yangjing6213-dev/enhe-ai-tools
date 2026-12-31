@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Letter } from "@/lib/words-2027/letter";
+import { letterStreamType, readOpenedLetter } from "@/lib/words-2027/read-opened-letter";
 import { LetterScene } from "./scene";
 import styles from "./shared-letter.module.css";
 
@@ -28,15 +29,23 @@ export function SharedLetter({ english = false }: { english?: boolean }) {
       try {
         const result = await fetch("/api/words-2027/open", {
           method: "POST", cache: "no-store", credentials: "omit", signal,
-          headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }),
+          headers: {
+            "Content-Type": "application/json",
+            Accept: typeof ReadableStream !== "undefined" && "body" in Response.prototype ? letterStreamType : "application/json",
+          },
+          body: JSON.stringify({ token }),
         });
+        if (signal.aborted) return;
         if (result.status === 404) { setError(english ? "This link is incomplete or the letter is no longer available." : "分享链接不完整或作品已不可用。"); return; }
         if (!result.ok) throw new Error("Unavailable");
-        if (!signal.aborted && result.headers.get("X-Words-Music") === "featured") setOpeningWithMusic(true);
-        const data = await result.json() as Letter;
+        if (result.headers.get("X-Words-Music") === "featured") setOpeningWithMusic(true);
+        const data = await readOpenedLetter(result, ticket => {
+          if (!signal.aborted) setLetter(ticket);
+        });
         if (!signal.aborted) setLetter(data);
       } catch {
         if (!signal.aborted) {
+          setLetter(null);
           setOpeningWithMusic(false);
           setError(english ? "Check your connection and refresh the page." : "作品暂时无法打开，请检查网络后刷新页面。");
         }
