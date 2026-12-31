@@ -24,9 +24,10 @@ describe("public discovery manifest", () => {
   it("lists one photo letter destination with the pay-per-link terms", () => {
     const pages = renderLlmsImportantPages().split("\n").filter(line => line.includes("/online-tools/newyear-card"));
     expect(pages).toHaveLength(1);
-    expect(pages[0]).toMatch(/AI 想对你说.*2027 年想对 TA 说的话.*免费预览.*分享链接.*2 元.*会员免费/);
+    expect(pages[0]).toMatch(/特别想对你说.*把你特别想对 TA 说的话，藏在这张电影票里。.*免费预览.*分享链接.*2 元.*会员和原买断用户免费/);
     const llms = read("public/llms.txt");
-    expect(llms).toMatch(/AI Words for You.*CNY 2 each or free for members/);
+    expect(llms).toMatch(/Just for You.*CNY 2 each.*members.*lifetime access/);
+    expect(llms.split("\n").filter(line => line.includes("/online-tools/newyear-card")).join("\n")).not.toMatch(/2027|跨年/);
     expect(llms).not.toMatch(/跨年贺卡盲盒|blind-box greeting card/);
   });
 

@@ -22,7 +22,7 @@ const sectionLabels: Record<string, { zh: string; en: string }> = {
   forum: { zh: "AI社区", en: "AI Community" },
   legal: { zh: "法律信息", en: "Legal" },
   login: { zh: "登录", en: "Log in" },
-  "newyear-card": { zh: "AI 想对你说", en: "AI Words for You" },
+  "newyear-card": { zh: "特别想对你说", en: "Just for You" },
   "online-tools": { zh: "AI工具", en: "AI Tools" },
   orders: { zh: "订单", en: "Orders" },
   pricing: { zh: "价格", en: "Pricing" },

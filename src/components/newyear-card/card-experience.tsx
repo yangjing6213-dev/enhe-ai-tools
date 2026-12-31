@@ -18,7 +18,7 @@ type Stage = "ticket" | "words" | "gallery";
 const SONG_IDS = NEWYEAR_MUSIC.filter((m) => m.id !== "none").map((m) => m.id);
 
 function placeholder(i: number, a: string, b: string) {
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='600' height='750'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='${a}'/><stop offset='1' stop-color='${b}'/></linearGradient></defs><rect width='600' height='750' fill='url(#g)'/><text x='300' y='385' font-size='90' text-anchor='middle' fill='rgba(255,255,255,.85)'>✦</text><text x='300' y='460' font-size='34' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='rgba(255,255,255,.9)'>2027 · ${i + 1}</text></svg>`;
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='600' height='750'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='${a}'/><stop offset='1' stop-color='${b}'/></linearGradient></defs><rect width='600' height='750' fill='url(#g)'/><text x='300' y='385' font-size='90' text-anchor='middle' fill='rgba(255,255,255,.85)'>✦</text><text x='300' y='460' font-size='34' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='rgba(255,255,255,.9)'>PHOTO · ${i + 1}</text></svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
@@ -103,7 +103,7 @@ export function CardExperience({ data, photos: localPhotos, customAudio, fullscr
 
       <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-5 pb-28 pt-10 text-center"
         style={{ paddingTop: "max(2.5rem, env(safe-area-inset-top))" }}>
-        <p className="text-[11px] font-bold tracking-[.45em]" style={{ color: theme.sub }}>HAPPY NEW YEAR · 2027</p>
+        <p className="text-[11px] font-bold tracking-[.45em]" style={{ color: theme.sub }}>HAPPY NEW YEAR</p>
 
         {stage === "ticket" && (
           <>
@@ -120,7 +120,7 @@ export function CardExperience({ data, photos: localPhotos, customAudio, fullscr
                 <span className="text-[10px] font-bold tracking-[.4em]" style={{ color: theme.sub }}>ENHE NEW YEAR TICKET</span>
                 <span className="text-4xl">🎟️</span>
                 <span className="text-2xl font-black">致 {data.to}</span>
-                <span className="text-sm" style={{ color: theme.sub }}>2027 年度关键词 · {data.kw}</span>
+                <span className="text-sm" style={{ color: theme.sub }}>年度关键词 · {data.kw}</span>
                 <span className="mt-1 rounded-full px-4 py-1.5 text-xs font-bold text-white" style={{ background: theme.accent }}>{theme.name} · {theme.en}</span>
               </div>
             </TearTicket>
@@ -152,7 +152,7 @@ export function CardExperience({ data, photos: localPhotos, customAudio, fullscr
             <h2 className="text-[26px] font-black">致 {data.to} · {data.kw}</h2>
             <p className="mt-1 max-w-[320px] text-sm" style={{ color: theme.sub }}>{data.msg}</p>
             <div className="mt-2 h-[46dvh] min-h-[300px] w-full">
-              <CircularGallery items={photos.map((image, i) => ({ image, text: `2027 · ${i + 1}`, alt: `跨年照片 ${i + 1}` }))}
+              <CircularGallery items={photos.map((image, i) => ({ image, text: `PHOTO · ${i + 1}`, alt: `跨年照片 ${i + 1}` }))}
                 bend={3} textColor={theme.fg} borderRadius={0.06} scrollSpeed={2} autoScroll={0.6} openOnClick />
             </div>
             <p className="text-sm font-bold" style={{ color: theme.sub }}>— {data.from || "爱你的人"} · 拖动看看每一张</p>
@@ -162,7 +162,7 @@ export function CardExperience({ data, photos: localPhotos, customAudio, fullscr
 
         {!data.paid && <p className="pointer-events-none absolute inset-x-0 top-[54%] z-10 -rotate-12 text-center text-2xl font-black tracking-widest opacity-25">预览 ENHE</p>}
         <p className="mt-6 text-xs" style={{ color: theme.sub }}>
-          <Link href="/online-tools/newyear-card" className="font-bold underline decoration-dotted underline-offset-4">AI 想对你说</Link> · 也为重要的人做一张
+          <Link href="/online-tools/newyear-card" className="font-bold underline decoration-dotted underline-offset-4">特别想对你说</Link> · 也为重要的人做一张
         </p>
       </div>
 

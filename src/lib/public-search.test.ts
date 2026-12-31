@@ -37,14 +37,14 @@ describe("public search", () => {
     });
   });
 
-  it("opens the photo letter editor from a published 2027 search result", async () => {
+  it("opens the photo letter editor from its new name in search results", async () => {
     vi.stubEnv("DATABASE_URL", "postgresql://fixture.invalid/test");
     findTools.mockResolvedValueOnce([{
-      id: "photo-letter", slug: "newyear-card", name: "AI 想对你说", englishName: "AI Words for You",
-      shortDescription: `2027 年想对 TA 说的话。免费预览，生成分享链接每次 ${wordsPrice} 元，会员免费。`, content: "", category: null, type: "online",
+      id: "photo-letter", slug: "newyear-card", name: "特别想对你说", englishName: "Just for You",
+      shortDescription: `把你特别想对 TA 说的话，藏在这张电影票里。免费预览，生成分享链接每次 ${wordsPrice} 元，会员和原买断用户免费。`, content: "", category: null, type: "online",
     }]);
-    const results = await searchPublicContent("2027", "zh");
-    expect(results[0]).toMatchObject({ id: "tool-photo-letter", title: "AI 想对你说", type: "online", href: "/online-tools/newyear-card" });
+    const results = await searchPublicContent("特别想对你说", "zh");
+    expect(results[0]).toMatchObject({ id: "tool-photo-letter", title: "特别想对你说", type: "online", href: "/online-tools/newyear-card" });
     expect(results[0].excerpt).toContain("生成分享链接每次 2 元");
   });
 

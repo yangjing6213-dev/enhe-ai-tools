@@ -190,11 +190,11 @@ describe("public slug helpers", () => {
     expect(buildCanonicalAiNewsPath(article, "en")).toBe("/en/ai-news/openai-agent-workflow-update");
   });
 
-  it("links each catalog to its own 2027 photo letter editor", () => {
+  it("links each catalog to its own photo letter editor", () => {
     const tool = {
       slug: "newyear-card",
-      name: "AI 想对你说",
-      englishName: "AI Words for You",
+      name: "特别想对你说",
+      englishName: "Just for You",
       type: "online" as const
     };
 

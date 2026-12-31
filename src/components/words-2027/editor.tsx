@@ -97,7 +97,7 @@ function ShareResult({ url, english }: { url: string; english: boolean }) {
       <input ref={field} aria-label={english ? "Share link" : "分享链接"} readOnly value={url} onFocus={e => e.target.select()}/>
       <div className={styles.shareActions}>
         <button className={styles.primary} onClick={copy}><Copy size={17}/>{english ? "Copy link" : "复制链接"}</button>
-        {png && <a href={png} download="ENHE-2027.png"><Download size={17}/>{english ? "Save QR code" : "保存二维码"}</a>}
+        {png && <a href={png} download="ENHE-photo-letter.png"><Download size={17}/>{english ? "Save QR code" : "保存二维码"}</a>}
       </div>
       <p role="status">{feedback || (english ? "Anyone with the link or QR code can view your letter. Only share it with people you trust." : "链接和二维码都能打开作品，请只发给信任的人。")}</p>
       <div>
@@ -371,8 +371,8 @@ export function LetterEditor({ owner, songs, orderId, resume, freeAccess, englis
   };
 
   const heading = <header className={styles.heading}>
-    <h1><em>AI</em> {english ? "Words for You" : "想对你说"}</h1>
-    <p>{english ? "Tuck your photos and a message for 2027 inside a movie ticket." : "2027 年想对 TA 说的话，藏在这张电影票里。"}</p>
+    <h1><em>{english ? "Just" : "特别"}</em>{english ? " for You" : "想对你说"}</h1>
+    <p>{english ? "Tuck the words you really want to say inside this movie ticket." : "把你特别想对 TA 说的话，藏在这张电影票里。"}</p>
   </header>;
   const lang = english ? "en" : "zh-CN";
   if (url) return <div className={styles.editor} lang={lang}>

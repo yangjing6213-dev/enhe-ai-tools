@@ -104,7 +104,7 @@ export function BlindBox({ data, customBg, customAudio, fullscreen = false }: { 
     const isMain = opened === i;
     return isMain ? (
       <>
-        <span className={`${textCls} font-bold tracking-[.4em] ${big ? "text-[11px]" : "text-[8px]"}`} style={{ color: sub }}>YOUR KEYWORD · 2027</span>
+        <span className={`${textCls} font-bold tracking-[.4em] ${big ? "text-[11px]" : "text-[8px]"}`} style={{ color: sub }}>YOUR KEYWORD</span>
         <span className={`${textCls} font-black leading-tight ${big ? "text-[64px]" : "text-[26px]"}`} style={{ color: theme.accent }}>{data.kw}</span>
         <span className={`${textCls} font-medium leading-relaxed ${big ? "max-w-[280px] text-[17px]" : "text-[10px]"}`} style={{ color: fg }}>{data.msg}</span>
         <span className={`${textCls} font-bold ${big ? "mt-1 text-[15px]" : "text-[10px]"}`} style={{ color: sub }}>— {data.from || "爱你的人"}</span>
@@ -153,7 +153,7 @@ export function BlindBox({ data, customBg, customAudio, fullscreen = false }: { 
       ))}
 
       <div className="relative z-10 mx-auto flex w-full max-w-[460px] flex-1 flex-col justify-center">
-        <p className={`${textCls} text-center text-[11px] font-bold tracking-[.45em]`} style={{ color: sub }}>HAPPY NEW YEAR · 2027</p>
+        <p className={`${textCls} text-center text-[11px] font-bold tracking-[.45em]`} style={{ color: sub }}>HAPPY NEW YEAR</p>
         <h2 className={`${textCls} mt-2 text-center text-[27px] font-black leading-snug`}>
           {opened === null ? <>有一份跨年盲盒<br />等你亲手拆开</> : <>致 {data.to}</>}
         </h2>
@@ -235,7 +235,7 @@ export function BlindBox({ data, customBg, customAudio, fullscreen = false }: { 
             </div>
           </div>
           <p className={`${textCls} ny-anim relative z-10 mt-5 text-sm font-bold`} style={{ color: sub, animation: "ny-rise .6s ease-out .9s both" }}>
-            {opened === view ? `致 ${data.to} · 2027` : "给你的小惊喜"}
+            {opened === view ? `致 ${data.to}` : "给你的小惊喜"}
           </p>
           <button type="button" onClick={() => setView(null)}
             className="ny-anim relative z-10 mt-4 min-h-11 rounded-full px-6 py-2.5 text-sm font-black shadow-lg backdrop-blur"

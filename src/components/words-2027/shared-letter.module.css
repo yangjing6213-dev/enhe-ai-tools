@@ -11,5 +11,5 @@
   font: 500 16px/1.6 "Microsoft YaHei", "微软雅黑", sans-serif;
 }
 .viewer > [role=status] { padding: 24px; }
-.viewer > [role=status] strong { font-size: 48px; color: #ff627b; }
+.viewer > [role=status] strong { font-size: clamp(22px, 8vw, 48px); color: #ff627b; }
 .viewer > [role=status] a { display: inline-block; margin-top: 16px; text-decoration: underline; }

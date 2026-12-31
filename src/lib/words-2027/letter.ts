@@ -47,11 +47,11 @@ export const defaultLines = [
   "后来我翻了好多次相册。",
   "才发现，我最喜欢的那张，",
   "是你笑得有点糊的那张。",
-  "新的一年，想和你慢慢过。",
+  "往后的日子，想和你慢慢过。",
   "散很多步，吃很多顿晚饭。",
   "也去看那片没看完的海。",
   "下一张照片，换我牵你的手。",
-  "2027，还是想和你一起。",
+  "以后的每一页，都想和你一起。",
 ];
 export const defaultLinesEn = [
   "Do you remember that sunset?",
@@ -59,11 +59,11 @@ export const defaultLinesEn = [
   "I’ve looked through those photos so many times.",
   "And it turns out my favorite one",
   "is the blurry one of you laughing.",
-  "This year, I want to take it slow with you.",
+  "I want to take life slowly with you.",
   "Lots of walks, lots of dinners together.",
   "And a trip back to see the rest of that coastline.",
   "In the next photo, it’s my turn to hold your hand.",
-  "In 2027, I still want to be with you.",
+  "I want you in every chapter that follows.",
 ];
 export const demoPhotos = Array.from({ length: 15 }, (_, i) => "/words-2027/demo/" + String(i + 1).padStart(2, "0") + ".webp");
 

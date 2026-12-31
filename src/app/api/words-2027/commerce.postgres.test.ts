@@ -80,7 +80,8 @@ describe.skipIf(!url)("Words payment and sharing on PostgreSQL", () => {
 
   it("preserves one product and one active 2 yuan spec after seed reruns", async () => {
     const tool = await db.tool.findUniqueOrThrow({ where: { slug: "newyear-card" }, include: { priceSpecs: true } });
-    expect(tool.name).toBe("AI 想对你说");
+    expect(tool.name).toBe("特别想对你说");
+    expect(tool.englishName).toBe("Just for You");
     expect(tool.onlineUrl).toBe("/online-tools/newyear-card");
     const active = tool.priceSpecs.filter(spec => spec.status === "active");
     expect(active).toHaveLength(1);

@@ -60,7 +60,7 @@ export async function POST(request: Request) {
     });
     await tx.adminAuditLog.create({
       data: {
-        ...workBinding(userId, digest), summary: "订单已绑定一份「AI 想对你说」分享作品。",
+        ...workBinding(userId, digest), summary: "订单已绑定一份「特别想对你说」分享作品。",
         metadata: { orderId: order.id },
       },
     });

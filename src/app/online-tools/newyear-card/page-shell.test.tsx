@@ -26,7 +26,9 @@ it.each([
   expect(page.props.children.props.children.props).toMatchObject({
     owner: "owner", orderId: "order-1", resume: true, freeAccess: false, english: locale === "en",
   });
-  const { alternates } = route.generateMetadata();
+  const { alternates, title, description } = route.generateMetadata();
+  expect(title).toContain(locale === "zh" ? "特别想对你说" : "Just for You");
+  expect(`${title} ${description}`).not.toMatch(/2027|AI 想对你说|AI Words for You/);
   const origin = new URL(String(alternates?.canonical)).origin;
   expect(alternates?.canonical).toBe(origin + path);
   expect(alternates?.languages).toMatchObject({

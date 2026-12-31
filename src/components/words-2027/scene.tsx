@@ -26,15 +26,15 @@ function Ticket({ letter, vertical, onOpen, english }: { letter: Letter; english
           <span>ADMIT ONE</span>
           <b>{english ? "TEAR" : "撕 开"} {vertical ? <ArrowDown/> : <ArrowRight/>}</b>
           <div className="wl-bars" />
-          <span>№ 01012027</span>
+          <span>№ 00520</span>
         </div>}
       >
         <div className="wl-print">
-          <div className="wl-cinema"><Clapperboard size={20}/> {english ? "PRIVATE SCREENING" : "私人放映票"} <i/> <span>01 JAN 2027</span></div>
+          <div className="wl-cinema"><Clapperboard size={20}/> {english ? "PRIVATE SCREENING" : "私人放映票"} <i/> <span>{english ? "Valid for life" : "有效期：一辈子"}</span></div>
           <div className="wl-headline">
             <div>
-              <strong>2027</strong>
-              <div className="wl-title">{english ? "A note for you" : "想对你说的话"}</div>
+              <strong>{english ? "Just for You" : "我特别想"}</strong>
+              <div className="wl-title">{english ? "A photo letter" : "对你说的话"}</div>
             </div>
             <figure>
               <div style={{ backgroundImage: 'url("' + letter.photos[letter.coverIndex ?? 0] + '")' }} />

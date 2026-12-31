@@ -24,13 +24,13 @@ describe("ToolCard pricing", () => {
         ...software,
         type: "online",
         slug: "newyear-card",
-        name: "AI 想对你说",
+        name: "特别想对你说",
         priceSpecs: [{ price: wordsPrice, status: "active" }],
       }} />,
     );
 
     expect(html).toContain('href="/online-tools/newyear-card"');
-    expect(html).toContain('src="/api/product-covers/newyear-card?v=2027"');
+    expect(html).toContain('src="/api/product-covers/newyear-card?v=letter-1"');
     expect(html).toContain("¥2.00");
     expect(html).toContain("免费预览");
     expect(html).toContain("会员免费");

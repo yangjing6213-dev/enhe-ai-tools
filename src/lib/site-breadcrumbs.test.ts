@@ -3,12 +3,15 @@ import { describe, expect, it } from "vitest";
 
 describe("site breadcrumbs", () => {
   it("keeps the new name of the existing photo letter URL before and after hydration", () => {
-    for (const title of [undefined, "AI 想对你说 · 2027 年想对 TA 说的话 | ENHE AI"]) {
+    for (const title of [undefined, "特别想对你说 · 把你特别想对 TA 说的话，藏在这张电影票里。 | ENHE AI"]) {
       expect(getPageBreadcrumbs("/online-tools/newyear-card", "zh", title)).toEqual([
         { href: "/", label: "首页", current: false },
-        { href: "/online-tools/newyear-card", label: "AI 想对你说", current: true },
+        { href: "/online-tools/newyear-card", label: "特别想对你说", current: true },
       ]);
     }
+    expect(getPageBreadcrumbs("/en/online-tools/newyear-card", "en").at(-1)).toEqual({
+      href: "/en/online-tools/newyear-card", label: "Just for You", current: true,
+    });
   });
 
   it.each(["legal/privacy-policy", "product-paths/media-generation", "online-tools/seo-geo-audit"])(

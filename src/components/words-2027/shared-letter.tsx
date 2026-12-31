@@ -55,7 +55,7 @@ export function SharedLetter({ english = false }: { english?: boolean }) {
       {(letter || openingWithMusic) && <LetterScene letter={letter} english={english} />}
       {!letter &&
         <div role="status">
-          <strong>{english ? "2027 · A note for you" : "2027"}</strong>
+          <strong>{english ? "Just for You" : "特别想对你说"}</strong>
           <p>{error || (english ? "Loading your memories…" : "正在装入回忆…")}</p>
           {error && <Link href={english ? "/en/online-tools/newyear-card" : "/online-tools/newyear-card"}>{english ? "Make my own ticket" : "制作我的电影票"}</Link>}
         </div>}

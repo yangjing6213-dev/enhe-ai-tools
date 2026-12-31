@@ -7,7 +7,11 @@ const sample: Letter = {
   song: null,
 };
 
-describe("2027 photo letter", () => {
+describe("photo letter", () => {
+  it("keeps both sets of template messages independent of a calendar year", () => {
+    expect([...defaultLines, ...defaultLinesEn].join(" ")).not.toMatch(/\b20\d{2}\b/);
+  });
+
   it("prefers the requested recording only when its file is available", () => {
     const others = ["A.mp3", "B.mp3", "C.mp3", "D.mp3", "E.mp3", "SOURCES.md"];
     expect(songOptions(others).map(song => song.name)).toEqual(["A", "B", "C", "D", "E"]);

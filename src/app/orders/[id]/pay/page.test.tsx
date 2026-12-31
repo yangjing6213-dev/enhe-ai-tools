@@ -58,7 +58,7 @@ describe("first order payment QR display", () => {
   it("returns the paid per-work order to its editor without offering a permanent download", async () => {
     mocks.findFirst.mockResolvedValue({
       ...pendingOrder(), orderType: "software_download", orderStatus: "activated", amount: "1.00",
-      toolPriceSpecName: "单次生成分享链接", tool: { slug: "newyear-card", name: "AI 想对你说", type: "online" },
+      toolPriceSpecName: "单次生成分享链接", tool: { slug: "newyear-card", name: "特别想对你说", type: "online" },
     });
     const html = await renderPaymentPage();
     expect(html).toContain('/online-tools/newyear-card?orderId=local-qr-order');
@@ -71,7 +71,7 @@ describe("first order payment QR display", () => {
   it("preserves a prior buyout without directing it to a single-use draft", async () => {
     mocks.findFirst.mockResolvedValue({
       ...pendingOrder(), orderType: "software_download", orderStatus: "activated", amount: "9.90",
-      toolPriceSpecName: "买断（跨年+春节通用）", tool: { slug: "newyear-card", name: "AI 想对你说", type: "online" },
+      toolPriceSpecName: "买断（跨年+春节通用）", tool: { slug: "newyear-card", name: "特别想对你说", type: "online" },
     });
     const html = await renderPaymentPage();
     expect(html).toContain('href="/online-tools/newyear-card"');

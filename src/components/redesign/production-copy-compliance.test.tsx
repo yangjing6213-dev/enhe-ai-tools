@@ -70,7 +70,7 @@ describe("ENHE Phase 2C.1.2 production copy compliance", () => {
       "AI 工作流",
       "AI服务",
       "AI表格清洗",
-      "AI 想对你说",
+      "特别想对你说",
       "AI应用场景",
       "SEO智能巡检",
     ]);
@@ -79,7 +79,7 @@ describe("ENHE Phase 2C.1.2 production copy compliance", () => {
       "AI Workflow",
       "AI Services",
       "AI Table Cleaner",
-      "AI Words for You",
+      "Just for You",
       "AI Use Cases",
       "Smart SEO Audit",
     ]);

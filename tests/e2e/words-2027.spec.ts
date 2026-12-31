@@ -5,7 +5,7 @@ import { demoPhotos, fingerprint, songOptions, type Letter } from "../../src/lib
 
 const path = "/online-tools/newyear-card";
 
-test("2027 photo letter previews fifteen local photos, ten lines and a replay without checkout", async ({ page, baseURL }) => {
+test("photo letter previews fifteen local photos, ten lines and a replay without checkout", async ({ page, baseURL }) => {
   test.setTimeout(115_000);
   const errors: string[] = [];
   const orders: string[] = [];
@@ -18,7 +18,12 @@ test("2027 photo letter previews fifteen local photos, ten lines and a replay wi
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(path, { timeout: 60_000 });
-  await expect(page.getByRole("heading", { level: 1, name: "AI 想对你说" })).toBeVisible();
+  await expect(page.locator("h1")).toHaveText("特别想对你说");
+  await expect(page.getByText("把你特别想对 TA 说的话，藏在这张电影票里。", { exact: true })).toBeVisible();
+  await expect(page.locator(".wl-headline strong")).toHaveText("我特别想");
+  await expect(page.locator(".wl-title")).toHaveText("对你说的话");
+  await expect(page.locator(".wl-cinema span")).toHaveText("有效期：一辈子");
+  await expect(page.locator(".wl-ticket")).not.toContainText("2027");
   await expect(page.getByText(/网站会员免费.*非会员每份 2 元/)).toBeVisible();
   await expect(page.getByText(/生成链接时才会上传/)).toBeVisible();
   await expect(page.locator(".wl-wall img").first()).toBeVisible({ timeout: 15_000 });
