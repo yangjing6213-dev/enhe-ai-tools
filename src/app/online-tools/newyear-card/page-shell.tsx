@@ -8,7 +8,7 @@ import type { Locale } from "@/lib/dictionaries";
 import { buildLocalePath, buildPageMetadata } from "@/lib/seo";
 import { songOptions } from "@/lib/words-2027/letter";
 import { hasFreeAccess } from "@/lib/words-2027/orders";
-import { wordsPath, wordsPrice } from "@/lib/words-2027/product";
+import { wordsPath, wordsPrice, wordsTitleZh } from "@/lib/words-2027/product";
 
 export type WordsEditorPageProps = {
   searchParams: Promise<{ orderId?: string | string[]; resume?: string | string[] }>;
@@ -17,7 +17,7 @@ export type WordsEditorPageProps = {
 export function wordsEditorMetadata(locale: Locale) {
   const english = locale === "en";
   return buildPageMetadata({
-    title: english ? "Just for You · A Photo Letter | ENHE AI" : "我特别想对你说 · 送给 TA 的私人放映票 | 恩禾 ENHE AI",
+    title: english ? "Just for You · A Photo Letter | ENHE AI" : `${wordsTitleZh} | 恩禾 ENHE AI`,
     description: english
       ? `Turn 15 photos, 10 messages and a song into a personal photo letter. Preview for free. Share links cost CNY ${wordsPrice} each and are free for members.`
       : `选 15 张照片和一首歌，写 10 句心里话，让 TA 撕开电影票看见你们的回忆。免费预览，网站会员免费生成分享链接，非会员每份 ${wordsPrice} 元。`,

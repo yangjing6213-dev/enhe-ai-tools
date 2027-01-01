@@ -44,7 +44,7 @@ describe("ENHE Phase 2C.1 production wiring", () => {
     expect(home).toContain("<EnheRedesignProductShowcase");
     expect(home).toContain("<EnheRedesignExperienceReviews");
     expect(home).not.toContain("<EnheRedesignBrandValue");
-    expect(readSource("components/redesign/enhe-redesign-footer.tsx")).toContain("<EnheRedesignBrandValue locale={locale} />");
+    expect(readSource("components/redesign/enhe-redesign-footer.tsx")).toContain("<EnheRedesignBrandValue locale={locale} showBrandDefinition={showBrandDefinition} />");
   });
 
   it("keeps AI Skills and ComfyUI in navigation while the empty projects path remains available", () => {

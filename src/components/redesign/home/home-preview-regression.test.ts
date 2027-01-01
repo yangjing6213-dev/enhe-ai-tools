@@ -137,7 +137,7 @@ describe("bilingual homepage candidate preview", () => {
     expect(render).toContain("<EnheRedesignProductShowcase locale={locale} products={featuredProducts} />");
     expect(render).toContain("<EnheRedesignExperienceReviews locale={locale} featuredComments={featuredComments} />");
     expect(render).not.toContain("<EnheRedesignBrandValue");
-    expect(readCandidate("components/redesign/enhe-redesign-footer.tsx")).toContain("<EnheRedesignBrandValue locale={locale} />");
+    expect(readCandidate("components/redesign/enhe-redesign-footer.tsx")).toContain("<EnheRedesignBrandValue locale={locale} showBrandDefinition={showBrandDefinition} />");
     expect(home).not.toContain("LOCAL CANDIDATE");
     expect(brandValue).toContain("HOME_COPY");
     expect(brandValue).toContain("HOME_COPY[locale]");

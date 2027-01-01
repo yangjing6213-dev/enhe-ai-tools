@@ -82,10 +82,12 @@ export function EnheRedesignFooter({
   locale,
   filing,
   showMascot = true,
+  showBrandDefinition = false,
 }: {
   locale: RedesignLocale;
   filing?: ProductionFiling;
   showMascot?: boolean;
+  showBrandDefinition?: boolean;
 }) {
   const copy = FOOTER_COPY[locale];
   const filingEntries = [filing?.icp, filing?.publicSecurity].filter(
@@ -93,7 +95,7 @@ export function EnheRedesignFooter({
   );
 
   return (
-    <footer className="redesign-footer" data-locale={locale} aria-label={copy.ariaLabel}>
+    <footer className="redesign-footer" data-locale={locale} data-brand-definition={showBrandDefinition || undefined} aria-label={copy.ariaLabel}>
       {showMascot ? <span className="redesign-footer-mascot" aria-hidden="true">
         <Image
           src="/images/mascots/enhe-dino-peek-mirrored.webp"
@@ -133,7 +135,7 @@ export function EnheRedesignFooter({
               <FavoriteSiteButton locale={locale} className="footer-social-bookmark" />
             </nav>
           </div>
-          <EnheRedesignBrandValue locale={locale} />
+          <EnheRedesignBrandValue locale={locale} showBrandDefinition={showBrandDefinition} />
         </div>
         <div className="footer-bottom">
           <div className="footer-navigation">

@@ -9,7 +9,7 @@ import {
   maxPhotoCaptionLength, maxShareBytes, validateLetter, type Letter, type Song,
 } from "@/lib/words-2027/letter";
 import { localeCookieMaxAge, localeCookieName } from "@/lib/locale-routing";
-import { wordsOrderPath, wordsPath, wordsPrice } from "@/lib/words-2027/product";
+import { wordsOrderPath, wordsPath, wordsPrice, wordsTitleZh } from "@/lib/words-2027/product";
 import { editorMessage } from "./editor-copy";
 import { draft, photoSource, readSong } from "./files";
 import { LetterScene } from "./scene";
@@ -526,6 +526,10 @@ export function LetterEditor({ owner, songs, orderId, resume, freeAccess, englis
           </div>
         </div>
       </div>
+      {!english && <section className={styles.gift}>
+        <h2>{wordsTitleZh}</h2>
+        <p>在「我想对你说·私人放映厅」，用 15 张照片、10 句心里话和一首歌，把共同的回忆做成一份有情绪价值的高级定制礼物。</p>
+      </section>}
       <dialog className={styles.dialog} ref={dialog} onClose={() => setExpanded(false)}>
         {expanded && <LetterScene letter={preview} settings={settings} english={english}/>}
         <button className={styles.close} aria-label={english ? "Back to editor" : "返回编辑"} onClick={() => dialog.current?.close()}>

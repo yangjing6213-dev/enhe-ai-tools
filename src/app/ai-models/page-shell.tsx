@@ -11,7 +11,7 @@ import {
   type SoftwareCatalogPage,
   type SoftwareCatalogSearchParams,
 } from "@/lib/redesign/software/software-production";
-import { absoluteUrl, buildBreadcrumbSchema, buildPageMetadata, buildLocalePath } from "@/lib/seo";
+import { absoluteUrl, buildBreadcrumbSchema, buildMetadataTitle, buildPageMetadata, buildLocalePath } from "@/lib/seo";
 
 const modelCopy = {
   zh: {
@@ -32,7 +32,7 @@ export async function generateAiModelPageMetadata(
   const request = parseSoftwareCatalogSearchParams(params);
   const path = request && request.page > 1 ? `/ai-models?page=${request.page}` : "/ai-models";
   const metadata = buildPageMetadata({
-    title: `${modelCopy[locale].title} - ${getDictionary(locale).brand}`,
+    title: buildMetadataTitle({ pageTitle: modelCopy[locale].title, brand: getDictionary(locale).brand }),
     description: process.env.DATABASE_URL?.trim()
       ? modelCopy[locale].description
       : locale === "en"

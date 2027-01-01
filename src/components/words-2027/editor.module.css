@@ -11,6 +11,9 @@
 }
 .editor :is(button, input, select, h1, h2) { font-family: var(--font-sans); }
 .heading { margin: 0 0 28px; text-align: center; }
+.gift { max-width: 42rem; margin: 32px auto 0; text-align: center; text-wrap: balance; }
+.gift h2 { font-size: clamp(18px, 2vw, 22px); font-weight: 700; line-height: 1.5; word-break: keep-all; }
+.gift p { margin-top: 8px; font-size: 15px; line-height: 1.8; }
 .heading h1 { font-size: clamp(26px, 3.3vw, 42px); font-weight: 800; line-height: 1.32; letter-spacing: -.025em; }
 .heading h1 em { color: var(--berry); font-size: 1.1em; font-weight: 700; font-style: normal; letter-spacing: -.055em; }
 .heading p { color: var(--muted); margin-top: 9px; font-size: clamp(14px,1.5vw,16px); }
@@ -126,4 +129,4 @@
   .editor[lang=en] .shareActions { flex-direction: column; }
   .editor[lang=en] .checkout label { font-size: 13px; }
 }
-:global(.dark) .heading, :global(.dark) .heading p, :global(.dark) .hint { color: #f8eee7; }
+:global(.dark) .heading, :global(.dark) .heading p, :global(.dark) .hint, :global(.dark) .gift { color: #f8eee7; }

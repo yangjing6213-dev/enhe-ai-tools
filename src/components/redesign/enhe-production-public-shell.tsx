@@ -128,8 +128,13 @@ export async function EnheRedesignPublicHeader({
   );
 }
 
-export function EnheRedesignPublicFooter({ locale, showMascot }: { locale: Locale; showMascot?: boolean }) {
-  const redesignLocale = toRedesignLocale(locale);
+const brandPages = new Set([
+  "/software", "/ai-models", "/ai-skills", "/forum", "/ai-news", "/ai-trends", "/about", "/online-tools/newyear-card",
+]);
 
-  return <EnheRedesignFooter locale={redesignLocale} filing={PRODUCTION_FILING[redesignLocale]} showMascot={showMascot} />;
+export async function EnheRedesignPublicFooter({ locale, showMascot }: { locale: Locale; showMascot?: boolean }) {
+  const redesignLocale = toRedesignLocale(locale);
+  const showBrandDefinition = locale === "zh" && brandPages.has((await headers()).get("x-enhe-pathname") ?? "");
+
+  return <EnheRedesignFooter locale={redesignLocale} filing={PRODUCTION_FILING[redesignLocale]} showMascot={showMascot} showBrandDefinition={showBrandDefinition} />;
 }

@@ -20,6 +20,8 @@ test("photo letter previews fifteen local photos, ten lines and a replay without
   await page.goto(path, { timeout: 60_000 });
   await expect(page.locator("h1")).toHaveText("我特别想对你说");
   await expect(page.locator("h1 em")).toHaveText("我特别想");
+  await expect(page.getByRole("heading", { name: "我特别想对你说 · 送给 TA 的私人放映票", exact: true })).toBeVisible();
+  await expect(page.getByText(/我想对你说·私人放映厅.*情绪价值.*高级定制/)).toBeVisible();
   await expect(page.getByText("把你特别想对 TA 说的话，藏在这张电影票里。", { exact: true })).toBeVisible();
   await expect(page.locator(".wl-headline strong")).toHaveText("我特别想");
   await expect(page.locator(".wl-title")).toHaveText("对你说的话");
@@ -193,7 +195,9 @@ test("photo letter keeps drafts through login, charges once and restores a gener
     if (url.origin !== baseURL) return route.abort();
     if (url.pathname === path) return route.fulfill({
       contentType: "text/html; charset=utf-8",
-      body: '<link rel="stylesheet" href="/editor.css"><div id="app"></div><script src="/editor.js"></script>',
+      // The isolated editor needs the public layout's standards mode and globals.css box sizing.
+      // Quirks mode matches distinct CSS module class names such as .h and .H.
+      body: '<!doctype html><style>* { box-sizing: border-box }</style><link rel="stylesheet" href="/editor.css"><div id="app"></div><script src="/editor.js"></script>',
     });
     if (url.pathname === "/editor.js" || url.pathname === "/editor.css") return route.fulfill({
       contentType: url.pathname.endsWith(".js") ? "text/javascript" : "text/css",
@@ -226,6 +230,8 @@ test("photo letter keeps drafts through login, charges once and restores a gener
   }
   await page.goto(path + "?guest=1");
   await prepare();
+  await expect(page.locator("#app dialog")).toHaveCount(1);
+  await expect(page.locator("#app dialog")).toBeHidden();
   await page.getByRole("button", { name: "选择票面照片" }).click();
   await page.getByRole("button", { name: "将第 15 张设为票面" }).click();
   const lastCaption = page.getByLabel("第 15 张照片的配文", { exact: true });

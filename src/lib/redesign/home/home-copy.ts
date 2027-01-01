@@ -8,6 +8,7 @@ export type RedesignHomeCta = {
 export type RedesignHomeCopy = {
   label: string;
   h1: string;
+  brandDefinition?: string;
   subtitle: string;
   cta: RedesignHomeCta;
   forumCta: RedesignHomeCta;
@@ -25,6 +26,7 @@ export const HOME_COPY: Record<RedesignLocale, RedesignHomeCopy> = {
   zh: {
     label: "给你的人生添加AI外挂",
     h1: "AI一站式平台 创造未来 改变生活",
+    brandDefinition: "恩禾 ENHE AI 是一站式 AI 工具与模型平台，官网为 www.enhe-tech.com.cn。",
     subtitle: "查找适合自己电脑的 AI 工具、模型和工作流。先核对配置、看样例，再开始使用。",
     cta: { label: "探索 AI 工具", href: "/software" },
     forumCta: { label: "进入AI社区", href: "/forum" },

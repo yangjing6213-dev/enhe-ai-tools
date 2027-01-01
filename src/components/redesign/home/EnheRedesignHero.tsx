@@ -78,7 +78,10 @@ export function EnheRedesignHero({ locale }: { locale: RedesignLocale }) {
             {titleLines.map((line, index) => <span key={`mobile-${index}`}>{line}</span>)}
           </span>
         </h1>
-        <p className="redesign-home-subtitle">{copy.subtitle}</p>
+        <p className="redesign-home-subtitle">
+          {copy.brandDefinition && <span className="redesign-brand-definition">{copy.brandDefinition}</span>}
+          {copy.subtitle}
+        </p>
         <div className="redesign-home-cta-row">
           {[copy.cta, copy.forumCta, copy.groupChatCta].map((cta) => (
             <StarBorder

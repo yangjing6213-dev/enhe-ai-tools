@@ -1,5 +1,6 @@
 export const wordsSlug = "newyear-card";
 export const wordsPath = "/online-tools/newyear-card";
+export const wordsTitleZh = "我特别想对你说 · 送给 TA 的私人放映票";
 export const wordsPrice = 2;
 export const wordsSpecName = "单次生成分享链接";
 export const legacyBuyoutPrice = 9.9;

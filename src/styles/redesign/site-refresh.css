@@ -1402,6 +1402,18 @@ body .redesign-footer nav {
   line-height: 1.06;
 }
 
+.redesign-brand-definition {
+  display: block;
+  text-wrap: balance;
+}
+
+.redesign-footer .redesign-home-brand-value-inner .redesign-brand-definition {
+  margin: 12px auto 0;
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
 .redesign-footer .footer-bottom {
   justify-content: center;
   margin-top: 32px;
@@ -2084,6 +2096,11 @@ html[data-enhe-early-menu="nav"] .tool-detail-mobile-purchase-bar,
 
   .redesign-footer[data-locale="en"] {
     height: 528px;
+  }
+
+  .redesign-footer[data-brand-definition] {
+    height: auto;
+    min-height: 448px;
   }
 
   .redesign-footer .footer-grid {
