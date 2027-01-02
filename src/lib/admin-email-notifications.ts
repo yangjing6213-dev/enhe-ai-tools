@@ -269,14 +269,16 @@ export async function sendNewOrderAdminEmail(orderId: string) {
   await sendOrderAdminEmail(orderId, "order_created");
 }
 
-export async function sendCustomerSupportAdminEmail(input: CustomerSupportEmailInput) {
+export async function sendCustomerSupportAdminEmail(input: CustomerSupportEmailInput): Promise<"accepted" | "partial"> {
   const config = getAdminAlertEmailConfig();
   if (!config.enabled) {
     throw new Error(config.skipReason ?? "admin email notifications are disabled");
   }
 
   const transporter = createTransporter(config);
-  await transporter.sendMail(buildAdminMailOptions(config, buildCustomerSupportEmail(input)));
+  const receipt = await transporter.sendMail(buildAdminMailOptions(config, buildCustomerSupportEmail(input)));
+  if (!receipt.accepted?.length) throw new Error("No support recipient accepted");
+  return receipt.rejected?.length ? "partial" : "accepted";
 }
 
 export async function sendOrderReceiptAdminEmail(

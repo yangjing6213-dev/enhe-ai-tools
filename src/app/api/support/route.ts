@@ -5,6 +5,7 @@ import {
 } from "@/lib/admin-email-notifications";
 import { consumeCustomerSupportRateLimit } from "@/lib/customer-support-rate-limit";
 import { normalizeSupportMessageInput } from "@/lib/customer-support";
+import { prisma } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -38,25 +39,41 @@ export async function POST(request: Request) {
     return jsonError("RATE_LIMITED", 429);
   }
 
-  const config = getAdminAlertEmailConfig();
-  if (!config.enabled) {
-    console.warn(`[support-email] unavailable: ${config.skipReason ?? "missing email configuration"}`);
-    return jsonError("EMAIL_UNAVAILABLE", 503);
-  }
-
+  const { message, email, locale, pagePath } = input;
+  const { enabled } = getAdminAlertEmailConfig();
+  // Save first so a slow or unavailable mail server cannot lose a message.
+  let savedId: string | undefined;
   try {
-    await sendCustomerSupportAdminEmail({
-      message: input.message,
-      email: input.email,
-      locale: input.locale,
-      pagePath: input.pagePath
+    const saved = await prisma.customerSupportMessage.create({
+      data: { message, email: email ?? null, locale, pagePath, emailStatus: enabled ? "pending" : "disabled" },
+      select: { id: true }
     });
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : "unknown error";
-    console.error(`[support-email] failed: ${reason}`);
-    return jsonError("EMAIL_UNAVAILABLE", 503);
+    savedId = saved.id;
+  } catch {
+    console.error("[support-inbox] could not save message");
   }
 
+  let emailStatus: "accepted" | "partial" | "failed" = "failed";
+  if (enabled) {
+    try {
+      emailStatus = await sendCustomerSupportAdminEmail({ message, email, locale, pagePath });
+    } catch {
+      console.error("[support-email] failed to confirm SMTP acceptance");
+    }
+    if (savedId) {
+      try {
+        await prisma.customerSupportMessage.update({
+          where: { id: savedId },
+          data: { emailStatus },
+          select: { id: true }
+        });
+      } catch {
+        console.error("[support-inbox] could not save email status");
+      }
+    }
+  }
+
+  if (!savedId && emailStatus === "failed") return jsonError("EMAIL_UNAVAILABLE", 503);
   return NextResponse.json({ ok: true }, { headers: noStoreHeaders });
 }
 

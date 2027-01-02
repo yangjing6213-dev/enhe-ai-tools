@@ -150,5 +150,6 @@ function normalizeSupportPagePath(value: string | undefined) {
     return "/";
   }
 
-  return value;
+  // Never copy query strings, URL fragments or private invitations into the inbox.
+  return value.split(/[?#]/, 1)[0].replace(/^(\/(?:en\/)?chat\/invite)\/.*$/i, "$1");
 }

@@ -24,6 +24,7 @@ const adminNav = [
       ["resourceCosts", "/admin/resource-costs"],
       ["messages", "/admin/messages"],
       ["transactionNotifications", "/admin/messages/transactions"],
+      ["support", "/admin/support"],
       ["manuals", "/admin/manuals"]
     ]
   },

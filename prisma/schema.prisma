@@ -1536,6 +1536,19 @@ model AdminAuditLog {
   @@map("admin_audit_logs")
 }
 
+model CustomerSupportMessage {
+  id          String   @id @default(cuid())
+  message     String
+  email       String?
+  locale      String
+  pagePath    String   @map("page_path")
+  emailStatus String   @map("email_status")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt, id])
+  @@map("customer_support_messages")
+}
+
 model Notification {
   id          String               @id @default(cuid())
   userId      String               @map("user_id")

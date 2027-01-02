@@ -47,6 +47,13 @@ describe("customer support content", () => {
     expect(supportMessageSchema.safeParse({ message: "Question", locale: "fr" }).success).toBe(false);
   });
 
+  it("keeps invitation codes, search parameters and URL fragments out of support records", () => {
+    for (const pagePath of ["/chat/invite/example?ref=page#part", "/en/chat/invite/example"]) {
+      expect(normalizeSupportMessageInput({ message: "Hi", locale: "en", pagePath }).pagePath)
+        .toBe(pagePath.startsWith("/en/") ? "/en/chat/invite" : "/chat/invite");
+    }
+  });
+
   it("normalizes whitespace, optional email, and the page path", () => {
     expect(
       normalizeSupportMessageInput({

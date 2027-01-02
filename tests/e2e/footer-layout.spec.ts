@@ -30,11 +30,36 @@ test("bookmark control keeps the same square frame as the social icons on hover"
 });
 
 test.describe("footer menu layout", () => {
+  test("opening Company moves the quick launcher clear of the email link without another scroll", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.goto("/en/software");
+    const footer = page.locator(".redesign-footer");
+    const launcher = page.locator(".site-floating-mobile-menu-toggle");
+    await expect(launcher).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await footer.evaluate(el => el.scrollIntoView({ block: "start", behavior: "instant" }));
+    const summary = footer.locator("summary").filter({ hasText: "Company" });
+    await summary.click();
+    const email = footer.getByRole("link", { name: "Contact Email" });
+    await expect(email).toBeVisible();
+    await expect.poll(async () => {
+      const button = await launcher.boundingBox();
+      const link = await email.boundingBox();
+      return !!button && !!link && (button.x >= link.x + link.width || button.x + button.width <= link.x ||
+        button.y >= link.y + link.height || button.y + button.height <= link.y);
+    }).toBe(true);
+    await email.click({ trial: true });
+  });
+
   for (const { locale, width } of [
     { locale: "zh", width: 1920 },
+    { locale: "zh", width: 1280 },
+    { locale: "zh", width: 1440 },
     { locale: "zh", width: 1024 },
     { locale: "zh", width: 390 },
     { locale: "en", width: 1920 },
+    { locale: "en", width: 1280 },
+    { locale: "en", width: 1440 },
     { locale: "en", width: 1024 },
     { locale: "en", width: 390 },
   ]) {
@@ -74,6 +99,10 @@ test.describe("footer menu layout", () => {
 
       for (const menu of await footer.locator(".footer-navigation details").all()) {
         const summary = menu.locator("summary");
+        if (width >= 1280) {
+          const left = await page.locator(".customer-support-widget").evaluate(el => el.getBoundingClientRect().left);
+          expect(await summary.evaluate(el => el.getBoundingClientRect().right)).toBeLessThanOrEqual(left - 8);
+        }
         await summary.click();
         await expect(menu).toHaveAttribute("open", "");
         const panel = menu.locator(".footer-group-links");
@@ -82,6 +111,10 @@ test.describe("footer menu layout", () => {
         expect(panelBounds).not.toBeNull();
         expect(panelBounds!.x).toBeGreaterThanOrEqual(0);
         expect(panelBounds!.x + panelBounds!.width).toBeLessThanOrEqual(width);
+        if (width >= 1280) {
+          const left = await page.locator(".site-floating-actions").evaluate(el => el.getBoundingClientRect().left);
+          expect(panelBounds!.x + panelBounds!.width).toBeLessThanOrEqual(left - 8);
+        }
         await expect
           .poll(() => footer.evaluate((element) => element.getBoundingClientRect().height))
           .toBe(initialHeight);

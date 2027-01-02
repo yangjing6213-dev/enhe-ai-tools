@@ -105,14 +105,22 @@ export function SiteFloatingActions({
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
     };
+    // Footer panels are absolutely positioned, so opening one does not resize the page.
+    const onFooterToggle = (event: Event) => {
+      if (mobile.matches && event.target instanceof Element && event.target.matches(".redesign-footer .footer-group")) {
+        schedule();
+      }
+    };
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
     observer?.observe(surface);
+    surface.addEventListener("toggle", onFooterToggle, true);
     window.addEventListener("scroll", schedule, { passive: true, capture: true });
     window.addEventListener("resize", schedule);
     update();
     return () => {
       cancelAnimationFrame(frame);
       observer?.disconnect();
+      surface.removeEventListener("toggle", onFooterToggle, true);
       window.removeEventListener("scroll", schedule, true);
       window.removeEventListener("resize", schedule);
       root.style.removeProperty("translate");

@@ -1341,7 +1341,8 @@ body .redesign-footer nav {
 }
 
 .redesign-footer-inner {
-  width: min(100% - 64px, calc(var(--enhe-content-max) + 480px));
+  --footer-max-width: calc(var(--enhe-content-max) + 480px);
+  width: min(100% - 64px, var(--footer-max-width));
 }
 
 .redesign-footer .footer-grid {
@@ -2073,6 +2074,8 @@ html[data-enhe-early-menu="nav"] .tool-detail-mobile-purchase-bar,
     grid-column: 3;
     grid-row: 1;
     gap: 16px;
+    /* Reserve the floating controls' column only until the outer gutter clears it. */
+    padding-inline-end: calc(clamp(0px, 92px - (100vw - var(--footer-max-width)) / 2, 52px) + env(safe-area-inset-right, 0px));
   }
 }
 

@@ -30,7 +30,7 @@ const widgetCopy = {
     success: "留言已发送，我们会尽快处理。",
     error: "暂时无法发送，请稍后重试或使用页面底部的公开联系邮箱。",
     rateLimited: "提交次数过多，请稍后再试。",
-    emailNotice: "填写邮箱后，我们可以直接通过邮件回复你。"
+    emailNotice: "留言和来源页面会保存到客服收件箱。留下邮箱，方便我们回复你。请勿发送密码或验证码。"
   },
   en: {
     launcherLabel: "Chat",
@@ -50,7 +50,7 @@ const widgetCopy = {
     success: "Your message has been sent. We will review it soon.",
     error: "The message could not be sent. Try again later or use the public email in the footer.",
     rateLimited: "Too many messages were submitted. Please try again later.",
-    emailNotice: "If you add an email address, we can reply directly by email."
+    emailNotice: "We save your message and the page it came from in our support inbox. Add an email for a reply. Never include passwords or verification codes."
   }
 } as const;
 

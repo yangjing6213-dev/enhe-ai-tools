@@ -53,6 +53,7 @@ const adminLabels: Record<string, { zh: string; en: string }> = {
   manuals: { zh: "手册", en: "Manuals" },
   messages: { zh: "消息", en: "Messages" },
   transactions: { zh: "交易通知", en: "Transaction notifications" },
+  support: { zh: "客服留言", en: "Support inbox" },
   "online-tools": { zh: "在线工具", en: "Online tools" },
   orders: { zh: "订单", en: "Orders" },
   payments: { zh: "支付审核", en: "Payments" },
